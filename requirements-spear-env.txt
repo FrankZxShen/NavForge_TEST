@@ -1,0 +1,9 @@
+# conda env: spear-env  (Python 3.11) — runs the SPEAR/UE editor-side scripts
+# create:  conda create -n spear-env python=3.11 -y && conda activate spear-env
+# then install SPEAR itself editable from the spear repo:  pip install -e /PATH/TO/spear/python
+numpy==2.0.2
+scipy==1.14.1
+opencv-python==4.10.0.84
+PyYAML==6.0.3
+msgpack
+msgpack-rpc-python

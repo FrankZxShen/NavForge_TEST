@@ -1,0 +1,24 @@
+SPEAR:
+  LAUNCH_MODE: "editor"
+  ENVIRONMENT_VARS:
+    VK_ICD_FILENAMES: "/usr/share/vulkan/icd.d/nvidia_icd.json"
+  INSTANCE:
+    EDITOR_EXECUTABLE: "/PATH/TO/UE5.5.4/Engine/Binaries/Linux/UnrealEditor"
+    EDITOR_UPROJECT: "/PATH/TO/spear/cpp/unreal_projects/SpearSim/SpearSim.uproject"
+    EDITOR_LAUNCH_MODE: "game"
+    COMMAND_LINE_ARGS:
+      resx: 512
+      resy: 512
+      nosound: null
+      stdout: null
+      fullstdoutlogoutput: null
+      nologtimes: null
+      renderoffscreen: null
+    CLIENT_INTERNAL_TIMEOUT_SECONDS: 60.0
+    INITIALIZE_CLIENT_MAX_TIME_SECONDS: 300.0
+SP_SERVICES:
+  INITIALIZE_ENGINE_SERVICE:
+    OVERRIDE_GAME_DEFAULT_MAP: True
+    GAME_DEFAULT_MAP: "/Game/Maps/InfinigenM1"
+    OVERRIDE_EDITOR_STARTUP_MAP: True
+    EDITOR_STARTUP_MAP: "/Game/Maps/InfinigenM1"
