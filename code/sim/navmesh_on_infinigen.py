@@ -9,6 +9,10 @@ import spear
 
 import sys as _sys
 N = int(_sys.argv[_sys.argv.index("--n") + 1]) if "--n" in _sys.argv else 1500
+OUT = os.environ.get(
+    "NAVFORGE_OUT",
+    os.path.realpath(os.path.join(os.path.dirname(__file__), "out")),
+)
 
 
 def seg_len(path):
@@ -118,8 +122,8 @@ if __name__ == "__main__":
                 npath = len(best_path[0])
                 geo, euclid, _ratio = best_path[1], best_path[2], best_path[3]
                 try:
-                    outdir = os.path.realpath(os.path.join(os.path.dirname(__file__), "out"))
-                    np.savetxt(os.path.join(outdir, "nav_path.csv"),
+                    os.makedirs(OUT, exist_ok=True)
+                    np.savetxt(os.path.join(OUT, "nav_path.csv"),
                                np.asarray(best_path[0], dtype=np.float64), delimiter=",",
                                header="x,y,z", comments="")
                     spear.log(f"[PATH] saved {npath}-pt path detour={_ratio:.2f}x -> nav_path.csv")
@@ -128,10 +132,9 @@ if __name__ == "__main__":
 
     # save points for local visualization (viz_navmesh.py)
     if pts.shape[0] > 0:
-        outdir = os.path.realpath(os.path.join(os.path.dirname(__file__), "out"))
-        os.makedirs(outdir, exist_ok=True)
-        np.savetxt(os.path.join(outdir, "nav_points.csv"), pts, delimiter=",", header="x,y,z", comments="")
-        spear.log(f"[SAVED] {os.path.join(outdir, 'nav_points.csv')}")
+        os.makedirs(OUT, exist_ok=True)
+        np.savetxt(os.path.join(OUT, "nav_points.csv"), pts, delimiter=",", header="x,y,z", comments="")
+        spear.log(f"[SAVED] {os.path.join(OUT, 'nav_points.csv')}")
 
     spear.log("================ NAVMESH-ON-INFINIGEN RESULTS ================")
     spear.log(f"[MAP]   /Game/Maps/InfinigenM1")

@@ -37,12 +37,13 @@ EYE = float(_arg("--eye", "135"))      # agent eye height above floor (cm)
 NFR = int(_arg("--frames", "8"))       # number of ego frames along the path
 W = H = 1024
 HERE = os.path.dirname(os.path.realpath(__file__))
-OUT = os.path.join(HERE, "out")
+OUT = os.environ.get("NAVFORGE_OUT", os.path.join(HERE, "out"))
 
 path = np.loadtxt(os.path.join(OUT, f"astar_path_{TAG}.csv"), delimiter=",", skiprows=1)
 zf = float(np.median(path[:, 2]))
 
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
     cfg = os.path.join(HERE, "user_config_editor.yaml")
     config = spear.get_config(user_config_files=[cfg])
     spear.configure_system(config=config)

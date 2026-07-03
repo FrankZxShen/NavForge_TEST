@@ -19,9 +19,13 @@ TAG = _arg("--tag", "scene")
 CX = float(_arg("--cx", "0")); CY = float(_arg("--cy", "0")); ZF = float(_arg("--zf", "0"))
 HALT = float(_arg("--halt", "1000")); FOV = float(_arg("--fov", "90"))
 W = H = 1024
-OUT = os.path.realpath(os.path.join(os.path.dirname(__file__), "out"))
+OUT = os.environ.get(
+    "NAVFORGE_OUT",
+    os.path.realpath(os.path.join(os.path.dirname(__file__), "out")),
+)
 
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
     cfg = os.path.realpath(os.path.join(os.path.dirname(__file__), "user_config_editor.yaml"))
     config = spear.get_config(user_config_files=[cfg])
     spear.configure_system(config=config)
