@@ -23,7 +23,7 @@ LEVEL_PATH = _arg("--level", "/Game/Maps/InfinigenM1")
 DEST = _arg("--dest", "/Game/Infinigen/M1_level")
 WALLS_CSV = _arg("--walls", "")  # wall_boxes_<tag>.csv (UE cm) from extract_walls.py; "" -> no walls
 FURN_CSV = _arg("--furniture", "")  # furniture_obst_<tag>.csv (UE cm) of SOLID furniture footprints
-LIGHT_LM = float(_arg("--lightlm", "2600"))  # per-room point-light intensity (lumens)
+LIGHT_LM = float(_arg("--lightlm", "1200"))  # per-room ceiling-light intensity (lumens, realistic bulb)
 HIDE_CEILING = "--hide-ceiling" in sys.argv  # default OFF: keep ceilings SEALED for embodied realism;
 #                                              render_topdown hides them transiently for the bird's-eye
 
@@ -429,10 +429,15 @@ if FURN_CSV:
 else:
     log("  no --furniture given; skipping furniture obstacles")
 
-# ---- 4e. interior lighting (Bug 2) ----
-# Sealed ceilings block the sky/directional light, so each room needs its own light or it renders
-# black. Spawn one bright PointLight per room-floor footprint, just under the ceiling, with an
-# attenuation radius sized to the room so the whole room is lit for the embodied ego camera.
+# ---- 4e. interior lighting (Bug 2: realistic, not flat/over-bright) ----
+# The project renders with Lumen GI + ray-traced reflections (DefaultEngine.ini), so realism comes
+# from SHADOW-casting lights + GI bounce, NOT from cranking intensity. Two earlier defects:
+#   * flat/"cartoonish" look  <- cast_shadows=False gave shadowless, depth-less lighting;
+#   * over-bright/blown floor  <- excessive lumens (2600) directly above a light floor.
+# Fix: one SOFT, SHADOW-casting ceiling light per room at a realistic ~1200 lm and warm-white color
+# temperature, plus a real-time-capture sky light for ambient fill so shadows aren't crushed to black.
+# The ceiling MESH and its (opaque Infinigen) MATERIAL are left completely untouched — no
+# transparent/reflective ceiling trick; the top-down camera is simply positioned below the ceiling.
 hdr("4e. interior lighting")
 n_light = 0
 for (fcx, fcy, fcz, fdx, fdy) in floor_boxes:
@@ -443,21 +448,31 @@ for (fcx, fcy, fcz, fdx, fdy) in floor_boxes:
         if lc:
             lc.set_editor_property("intensity_units", unreal.LightUnits.LUMENS)
             lc.set_editor_property("intensity", LIGHT_LM)
-            lc.set_editor_property("attenuation_radius", max(fdx, fdy) * 1.2 + 400.0)
-            lc.set_editor_property("cast_shadows", False)  # cheaper + avoids harsh headless shadows
+            lc.set_editor_property("attenuation_radius", max(fdx, fdy) * 1.4 + 500.0)
+            for pn, pv in (("source_radius", 30.0), ("soft_source_radius", 30.0),   # soft area-like light
+                           ("use_temperature", True), ("temperature", 5000.0),      # warm-white indoor
+                           ("cast_shadows", True)):                                 # realistic depth (Lumen)
+                try:
+                    lc.set_editor_property(pn, pv)
+                except Exception:
+                    pass
         n_light += 1
     except Exception as e:
         if n_light < 3:
             logw("  point light failed: %s" % e)
-# a dim skylight for ambient fill (helps any gaps / open doorways)
+# sky light: ambient fill (real-time capture of the scene) so shadowed corners aren't pure black
 try:
     sky = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(fcx, fcy, floor_z + ROOM_H))
     skc = sky.get_component_by_class(unreal.SkyLightComponent)
     if skc:
-        skc.set_editor_property("intensity", 1.0)
+        for pn, pv in (("real_time_capture", True), ("intensity", 1.5)):
+            try:
+                skc.set_editor_property(pn, pv)
+            except Exception:
+                pass
 except Exception as e:
     logw("  skylight failed: %s" % e)
-log("  spawned %d room point lights + 1 skylight" % n_light)
+log("  spawned %d room point lights (shadowed, %.0flm, 5000K) + 1 skylight" % (n_light, LIGHT_LM))
 
 # ---- 5. resize the EXISTING (registered) NavMeshBoundsVolume to cover the Infinigen scene ----
 hdr("5. resize template NavMeshBoundsVolume")

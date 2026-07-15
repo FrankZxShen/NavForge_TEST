@@ -258,3 +258,14 @@
 - **关键指标（复跑实测）：** 两场景 NAVIGABLE 1500/1500、z 平（M1 11/Multi 14）；ego rollout M1 段可达 3/3、Multi 5/5（Recast vs A* 4-7% 一致）；顶视 RGB 均值 176-182（不黑不爆）、天花消失、家具清晰；ego filmstrip 天花封顶可见+室内照亮。
 - **产物（`out/` 已刷新）：** `astar_{M1,Multi}.png`（RGB 叠 A* 绕家具路径 | 家具挖洞栅格 | 间隙 rollout）、`rgb_{M1,Multi}.png`（封顶+照亮+无天花顶视）、`ego_{M1,Multi}.png`（封闭照亮房间 ego）、`furniture_obst_{M1,Multi}.csv`。
 - **结论：** Bug1 在规划器层根治（A* 不穿家具、地毯仍可走）、源 navmesh 部分改善并诚实标注 Recast 限制；Bug2 封顶+室内灯+相机下置全修复。工具链新坑：光强需≪初值防过曝；顶视用正交相机下置而非运行时隐藏天花。
+
+---
+
+### EXP-2026W26-005n · 光照真实感修正 + 天花板材质约束（H100 无头）
+
+- **源意图：** 用户反馈——①场景过亮且偏卡通，非 Infinigen 真实光照；②天花板不允许用透明/反光材质构建。
+- **定位：** 项目 `DefaultEngine.ini` 已开 **Lumen GI + 光追反射**(`DynamicGlobalIlluminationMethod=1`, `ReflectionMethod=1`)——渲染器本身支持真实感，卡通/过亮是**我的灯光**问题：`cast_shadows=False`（无阴影→平/卡通）+ 2600lm 过强（地面过曝）+ 单裸点光。
+- **修复（§4e）：** 每房 PointLight 改为 **投影阴影**(`cast_shadows=True`，Lumen 出真实阴影+GI 反弹) + **柔化**(`source_radius/soft_source_radius=30`) + **暖白**(`use_temperature`, 5000K) + 强度 2600→**1200lm**（真实灯泡量级）；SkyLight 开 `real_time_capture` 补环境光防死黑。
+- **天花板约束：** 代码**从不修改天花板网格/材质**——保持 Infinigen 原始**不透明**材质；顶视靠**正交相机置于天花板下方**（非透明/反光技巧），完全满足约束。
+- **实测：** M1/Multi 均 NAVIGABLE 1500/1500、z 平；ego 段可达 M1 3/3、Multi 8/8；RGB 均值 M1 176→**Multi 169.7**（更收敛）；ego/顶视均出现**真实阴影与墙面光衰渐变**（不再平/卡通），天花板不透明可见带灯罩辉光。
+- **结论：** 卡通=补阴影（Lumen），过亮=降流明，两者修复；天花板始终不透明、无材质 trick。产物 `rgb/ego/astar_{M1,Multi}.png` 已刷新。

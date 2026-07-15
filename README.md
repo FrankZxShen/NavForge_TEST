@@ -169,12 +169,18 @@ open sky; and there was no interior lighting for sealed rooms.
 
 **Fix.**
 - Ceilings are **kept sealed** in the Level (`build_level` no longer hides them by default; the
-  `--hide-ceiling` flag is opt-in). Ego views now show real closed rooms.
-- **Interior lighting**: one `PointLight` per room (`--lightlm`, default **2600 lumens** — the first
-  attempt at 40000 lm blew the image to pure white) plus a `SkyLight`.
+  `--hide-ceiling` flag is opt-in). Ego views now show real closed rooms. The ceiling **mesh and its
+  (opaque Infinigen) material are never modified** — no transparent/reflective ceiling trick.
+- **Realistic interior lighting** (the project renders with Lumen GI + ray-traced reflections, so
+  realism comes from *shadows + GI bounce*, not brute intensity): one **shadow-casting** soft light
+  per room (`--lightlm`, default **1200 lm**, warm 5000 K, `source_radius` for soft shadows) plus a
+  real-time-capture `SkyLight` for ambient fill. Earlier defects and their cause: *flat/cartoonish* →
+  `cast_shadows=False`; *blown-out floor* → excessive lumens (2600, and a first try at 40000 went pure
+  white). With shadows on and ~1200 lm the scene reads as a real, naturally-lit room.
 - **Top-down still works** without any fragile runtime toggling: the orthographic camera is placed
   **just below the ceiling** (`--camz`, floor+225 < ceiling ~268/290). Anything above a down-looking
-  ortho camera is behind it and simply not rendered, so the roof drops out for free.
+  ortho camera is behind it and simply not rendered, so the roof drops out for free — again, no
+  material change to the ceiling.
 
 See `logs/research_log_2026-W26.md` (experiments `EXP-2026W26-005i … 005m`) for the full record,
 parameters, and troubleshooting.
