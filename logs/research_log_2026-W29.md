@@ -1,0 +1,61 @@
+# 🧪 实验周志：2026-W29
+
+- **起止日期：** 2026-07-13 ～ 2026-07-19
+- **本周核心 Vibe：**
+  NavForge 平台层（Infinigen→UE/SPEAR 可导航世界 + navmesh + A* + 具身 rollout）收官，评估 **Phase 0 (blindspot 假设 H1') 是否可验**，锁定下一步方向：`ue_bridge.py:SimEnv` + branch grounded 真值管线。
+
+---
+
+## 1. 本周概览
+
+- 承接 W26 的 NavForge 车道B（EXP-2026W26-005…005n）：栈搭建→三支柱接口→Infinigen 导入→navmesh→rooms-by-doors→A* 具身导航→家具障碍/光照/天花板 bug 修复→复现仓库 `NavForge_TEST`。
+- 本周产出：**Phase 0 可验性分析** + **下一步方向裁决**；更新 `idea.md` 现状；本地仓库同步。
+
+---
+
+## 2. 分析记录
+
+### EXP-2026W29-001 · Phase 0 (blindspot 假设 H1') 可验性评估
+
+- **源意图：** 用户问——目前 Phase 0 是否可验？下一步方向？
+- **Phase 0 定义（idea.md §4 + method.md H1'）：** 在**现成场景**上验证核心赌注——「预测器 M 对导航结果的**高置信误判** ↔ 策略 π 的失败」。M 只预测 branch 级导航结果（goal-progress / dead-end / k步可达 / 碰撞风险 / 目标可见性 / region 类型），grounded 真值由仿真器执行揭示 → blindspot score。
+
+- **Phase 0 五要素 现状盘点：**
+  | 要素 | 状态 | 证据 / 缺口 |
+  |---|---|---|
+  | (a) 可导航世界 + grounded 真值 | ✅ **就绪** | M1/Multi navmesh NAVIGABLE 1500/1500；`find_paths` 测地距（堵→空）；A* 避墙避家具；具身 rollout 段可达 M1 3/3、Multi 8/8 |
+  | (b) branch 数据集（采分支+标 grounded 结果） | ❌ **未建** | 有全部原子能力（采点/可达/测地/rollout/观测），但缺 branch 采样+结果标注管线 → `branches.parquet` |
+  | (c) 预测器 M（观测→结果预测） | ❌ **未建** | 新栈上无 M；Exp-A 的 latent-PE 是 HM3D 代理，非"结果预测器" |
+  | (d) 策略 π（有成败标签） | ❌ **未建** | 当前 rollout 是"沿 A* 走"，非可测成败的 π |
+  | (e) 相关性分析 blindspot(M)↔fail(π) | ❌ **未跑** | H1' 本体 |
+
+- **关键裁决：Phase 0 目前"不可直接端到端验"，但最硬的平台阻塞已清除、grounded 真值原子能力全部就位 → 状态 =「已解阻塞、就绪待建」。**
+  - ✅ **原阻塞解除**：W26 之前的唯一阻塞「多房间关门→navmesh 跨房不连通」已由 **rooms-by-doors**（墙障挖门洞 + 门缝保留）解决——跨房 A* 绕行 1.68–3.10x 证明确经门路由。
+  - ✅ **grounded 真值可即刻产出**：(b) 的 branch 真值管线所需原语（`get_random_points`/`find_paths`/reachable/A*/rollout/RGB-depth-semantic）全部验证可用。
+  - ⛔ **仍缺科学内核三件**：branch 数据集 (b)、最小 M (c)、最小 π (d) + 相关分析 (e)。
+  - 📎 **旁证**：Exp-A 已在 HM3D 上给出 E1（predict-verify 正交，r=-0.217, p=5e-11），是 blindspot 假设的**代理证据**；但 H1'（结果预测器形态、UE 新栈）本体未验。
+
+### EXP-2026W29-002 · 下一步方向裁决
+
+- **方向（按依赖顺序）：**
+  1. **`code/ue_bridge.py:SimEnv`（12 方法契约，最优先）** — 把 UE/SPEAR+navmesh+A*+观测 封成 SimEnv：`get_random_navigable_point / sample_navigable_point(_near) / snap_point(ProjectPointToNavigation) / geodesic_distance(find_paths 累加) / step_toward(沿路径走一步) / get_observation{rgb,depth,semantic,cam_pose} / get_multiview_observations / get_semantic_objects(Infinigen 工厂名→category)`。契约见 `头脑风暴/ue-bridge-contract-2026-06-25.md`；坐标系/朝向约定在 bridge 内部消化。**平台已就绪，这是纯封装工作。**
+  2. **branch grounded 真值管线**（复刻 `probe_with_rollback.py` → `probe_metadata.json`/`branches.parquet`）— 采 branch（起点+子目标/朝向），仿真执行标注 `geo_start/geo_end/geo_per_step[k]/is_dead_end/sem_ids/可见性/region`。= M2 集成判据 + Phase 0 的数据 (b)。
+  3. **Phase 0 本体**：最小 M（结果预测器）+ 最小 π（可成败）→ 相关分析 blindspot↔fail 验 H1'。
+- **推荐即刻做**：第 1 项 `ue_bridge.py:SimEnv`——它是 (b)(c)(d) 的共同前置，且平台已全部就绪，风险最低。
+
+---
+
+## 3. 平台层收官（承接 W26，今日 2026-07-15 完成的 bug 修复）
+
+- **家具障碍（Bug1）**：A* 规划器权威层挖家具足迹（地毯排除）→ 路径不穿家具（M1 1.37x / Multi 3.10x 绕行）；源 navmesh 加实体家具障碍盒（Recast slab-障碍部分 carve，诚实标注，根治需 NavModifierVolume）。详 W26/EXP-005m。
+- **光照真实感（Bug2）**：项目开 Lumen GI+光追；灯光改**投影阴影**+暖白 5000K+柔源+强度 2600→1200lm → 去卡通、去过曝，真实。详 W26/EXP-005n。
+- **天花板约束**：天花板网格/材质**从不修改**（Infinigen 原始不透明材质）；顶视靠**正交相机置于天花板下方**，非透明/反光 trick。
+- **复现仓库**：`/mnt/data/joey_tr/zhixuan/NavForge_TEST`（代码+日志+可视化产物+配置+README，路径已参数化 `NAVFORGE_OUT`）。
+
+---
+
+## 4. 下一步
+
+- [ ] **`code/ue_bridge.py:SimEnv`** — 12 方法对齐 `sage_bridge`，在 M1+Multi 上单元验证（`geodesic_distance` 通路有限/堵死 inf、`snap_point` 落 navmesh、`get_observation` 三 pass 非零）。
+- [ ] branch grounded 真值管线 → `branches.parquet`（M2 集成判据）。
+- [ ] Phase 0 本体：最小 M + 最小 π + blindspot↔fail 相关（H1'）。

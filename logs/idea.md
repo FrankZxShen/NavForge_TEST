@@ -1,0 +1,69 @@
+# 💡 Research Idea: NavForge
+
+> **Agent Instruction:** 本文件是项目核心。改代码/做实验前必读，确保动作符合研究逻辑。
+> 来源：`头脑风暴/idea-draft-v5-2026-06-22.md`(v5.2) 收敛而来 + Exp-A 已有证据。
+
+---
+
+## 1. 核心概述
+
+- **一句话总结：**
+  > 用导航结果预测器 M 的"高置信认知盲区(blindspot)"驱动一个 grounded-verified 的导航世界课程，决定"该造什么世界"来训练更鲁棒的导航/寻物策略 π；平台(UE/SPEAR)、任务(PointNav/ObjectNav/GOAT)、预测器(M)三者皆可替换。
+
+- **一段话摘要：**
+  现有场景生成(Holodeck/ProcTHOR/Infinigen/SAGE'26)解决"如何造合法场景"，但不回答"该造哪些场景最有助于训练导航 agent"。NavForge 的赌注：**M 最容易"高置信误判"的导航结构，往往是 π 最需要训练的结构**。生成器复用 Infinigen-Indoors(约束求解→天然 grounded)，真值由仿真器(UE/NavMesh)执行揭示，blindspot 信号回灌课程，形成闭环。核心贡献是 **blindspot 课程 + grounded verifier 闭环**，不与"生成"争 novelty。
+
+---
+
+## 2. 创新点(只押独有的)
+
+- **C1(主)**：world-model blindspot 作为"造什么世界"的信号。M 只预测 branch-level 导航结果(goal progress / dead-end / k步可达 / 碰撞风险 / 目标可见性 / region 类型)，由 grounded 真值校验 → blindspot score。
+- **C2(支撑)**：grounded verifier 闭环(physics/collision/navmesh/reachability/episode 有效性)，真值来自仿真器执行而非生成器自评。
+- **C3(主实验)**：What-Worlds-to-Build Bake-Off — 同预算比 Random / Diversity / Policy-regret / **M-blindspot**，看谁训出更强 OOD 导航 π。论文命门。
+- **C4(可选)**：predictor-agnostic — 换 backbone 复现 C1/C3。
+
+---
+
+## 3. 平台分工
+
+- **UE5 + SPEAR = 主仿真/训练**：导入 Infinigen 场景 → 渲染 RGB/depth/semantic、build NavMesh、采 episode、agent rollout、抽 branch grounded 真值。
+- **Infinigen-Indoors = 生成器(复用，非贡献)**：约束求解出合法布局；导出 USDC → UE。Builder 工作量 = 给约束补"导航结构"旋钮(dead-end/hub/窄通道/shortcut/遮挡)。
+- **Habitat/HM3D = 仅跨仿真验证/迁移**(泛化卖点)，不入主回路。
+
+---
+
+## 4. 实验设计(先验科学内核，再投闭环)
+
+- **Phase 0 · blindspot 假设(现成场景，最关键)** —— 见 §6 现状：**部分已完成**。
+- **Phase 1 · 生成→验收→可训 闭环可行性**(verifier pass / navmesh build / reachable 率 / 导入碰撞率 / 生成耗时)。
+- **Phase 2 · 生成世界能训出 π**(zero-shot / Random / Diversity / oracle 上界)。
+- **Phase 3 · Bake-Off(C3 主实验)**：in-dist held-out / OOD layout / OOD asset / OOD 视觉 / Habitat 迁移。
+- **Phase 4 · 机制分析** + 可选 predictor-agnostic / game-nav demo。
+- **主指标**：SR / SPL / SoftSPL / 碰撞率 / 路径比 / 回溯率。
+
+---
+
+## 5. 与现有工作差异(诚实)
+
+- Holodeck/ProcTHOR/Infinigen/SAGE'26：做"合法/agentic 场景生成"——**复用**，不争 novelty。
+- UED(PAIRED/PLR/ACCEL)：外环用 **regret**；我们正面比，主张 blindspot 在导航结构上更高效(C3)。
+- SimWorld Studio：用 **policy-success** 驱动；我们用 **blindspot**，生成器外置更可控。护城河 = `grounded verifier + 导航结构课程 + blindspot 信号` 的组合。
+
+---
+
+## 6. 实施现状(2026-07-15 更新)
+
+- **✅ Exp-A(2026-06-01，HM3D + DINOv2)**：验 E1(predict-verify 正交性)。偏相关 r(PE,U|VC)=**-0.217**(p=5e-11)，四象限/LOSO 全过 → 裁决 `GO_LAYER1`。**blindspot 携带超出视觉变化的 grounded 信息，C1 的 E1 子假设成立**（此为 blindspot 假设的**代理证据**）。代码见 `头脑风暴/Exp-A/exp_a/src`。
+- **✅ M1 管线**：Infinigen coarse → USDC(单场景 1.26GB) → UE5 渲染成功，布局 grounded 合法。
+- **方法决策(2026-06-26)**：弃 Exp-A 的 latent-PE，M 改为**导航结果预测器**(预测 goal-progress/dead-end/可达/碰撞/可见性)，验 **H1'**(高置信结果误判↔π失败)。Exp-A 管线复用、latent 结果留作 sanity。见 `method.md`§2、`Discussion.md`#2。
+- **✅ NavForge 平台层收官(W26 EXP-005…005n)**：Infinigen(M1 单室 / Multi 多室) → UE5+SPEAR **可导航世界**；Recast navmesh NAVIGABLE 1500/1500；RGB/depth/semantic 观测；**自建 A* 规划**（避墙+避家具，地毯保留可走）；**UE 内具身 rollout**（agent 实走 A* 路径，段可达 M1 3/3、Multi 8/8，Recast 交叉验证 <4-7% 一致）；家具障碍/光照真实感/天花板封顶 bug 均修（详 W26/EXP-005m,005n）。复现仓库 `NavForge_TEST`。
+- **✅ 原唯一阻塞已解除**：多房间关门→navmesh 跨房不连通 → 由 **rooms-by-doors**（墙障挖门洞、门缝保留、跨房 A* 绕行 1.68-3.10x 证经门路由）解决。
+- **Phase 0 可验性(2026-07-15 评估)**：**不可直接端到端验，但平台阻塞已清、grounded 真值原子能力全就位 =「已解阻塞、就绪待建」**。就绪：可导航世界+grounded 真值 (a)。仍缺科学内核三件：branch 结果数据集 (b)、最小结果预测器 M (c)、最小可成败 π (d) + 相关分析 (e)。详 `LOGS/2026-W29.md` EXP-001。
+- **复用路径(Track B)**：`code/ue_bridge.py` 复刻仿真接口 12 方法(契约见 `头脑风暴/ue-bridge-contract-2026-06-25.md`，与方法无关)；下游把 latent-PE 步骤换成结果预测+OPE/排序。
+
+---
+
+## 7. Agent 追踪专区
+
+- **[2026-06-26]** 项目从 `头脑风暴/` 收敛进本协议；模式 expert。当前瓶颈 = 关门导致 navmesh 不连通(Ubuntu headless)。
+- **[2026-07-15]** NavForge 平台层收官（navmesh+A*+具身 rollout+真实光照+封顶）；关门阻塞已由 rooms-by-doors 解除。**Phase 0 = 就绪待建**（缺 branch 数据集/M/π）。**下一步方向裁决**：① `ue_bridge.py:SimEnv`(12 方法，最优先，纯封装) → ② branch grounded 真值管线(`branches.parquet`, M2 判据) → ③ Phase 0 本体(最小 M+π+blindspot↔fail 验 H1')。详 `LOGS/2026-W29.md`。
