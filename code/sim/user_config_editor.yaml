@@ -1,10 +1,9 @@
 SPEAR:
   LAUNCH_MODE: "editor"
-  ENVIRONMENT_VARS:
-    VK_ICD_FILENAMES: "/usr/share/vulkan/icd.d/nvidia_icd.json"
+  ENVIRONMENT_VARS: {}
   INSTANCE:
-    EDITOR_EXECUTABLE: "/PATH/TO/UE5.5.4/Engine/Binaries/Linux/UnrealEditor"
-    EDITOR_UPROJECT: "/PATH/TO/spear/cpp/unreal_projects/SpearSim/SpearSim.uproject"
+    EDITOR_EXECUTABLE: "/Users/Shared/Epic Games/UE_5.5/Engine/Binaries/Mac/UnrealEditor.app"
+    EDITOR_UPROJECT: "/Users/zxshen/Documents/Unreal_controller/spear/cpp/unreal_projects/SpearSim/SpearSim.uproject"
     EDITOR_LAUNCH_MODE: "game"
     COMMAND_LINE_ARGS:
       resx: 512
@@ -16,9 +15,16 @@ SPEAR:
       renderoffscreen: null
     CLIENT_INTERNAL_TIMEOUT_SECONDS: 60.0
     INITIALIZE_CLIENT_MAX_TIME_SECONDS: 300.0
+    TEMP_DIR: "/private/tmp/navforge-spear"
 SP_SERVICES:
   INITIALIZE_ENGINE_SERVICE:
     OVERRIDE_GAME_DEFAULT_MAP: True
     GAME_DEFAULT_MAP: "/Game/Maps/InfinigenM1"
     OVERRIDE_EDITOR_STARTUP_MAP: True
     EDITOR_STARTUP_MAP: "/Game/Maps/InfinigenM1"
+  WORLD_REGISTRY_SERVICE:
+    # On macOS, imported static-mesh build tasks do not drain while the game
+    # world is paused. Keep it ticking; the simulation scripts still control
+    # advancement explicitly through SPEAR frames.
+    OVERRIDE_GAME_PAUSED: True
+    GAME_PAUSED: False
