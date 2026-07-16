@@ -1,22 +1,20 @@
 #
-# ue_bridge.py — UE5/SPEAR bridge implementing the ue-bridge-contract (2026-06-25) SimEnv surface,
-# so the Exp-A analysis stack (sample_branches / probe_with_rollback / compute_* / analyze) can run
-# on NavForge (Infinigen -> UE) worlds with the SAME method signatures as the Habitat sage_bridge.
+# ue_bridge.py — UE5/SPEAR bridge implementing the ue-bridge-contract (2026-06-25) SimEnv surface as a
+# DROP-IN for exp_a.src.sage_bridge.SimEnv, so the Exp-A analysis stack (sample_branches /
+# probe_with_rollback / compute_*) runs on NavForge (Infinigen -> UE) worlds with zero downstream change.
 #
-# It wraps the primitives already validated in W26 (EXP-005*):
-#   * Recast navmesh build + sampling + find_paths (grounded reachability / geodesic truth)
-#   * BP_CameraSensor RGB + depth(meters) + object-id passes (+ segmentation_service descs)
+# Wraps the primitives validated in W26 (EXP-005*): Recast navmesh build + sampling + find_paths
+# (grounded reachability / geodesic truth), and BP_CameraSensor RGB + depth(m) + object-id passes.
 #
-# Frame convention (self-consistent; handedness absorbed here so external semantics stay stable):
-#   positions : METERS, [x, y, z], UE world axes (x,y horizontal, z up).  UE native is cm -> /100 here.
-#   angle     : RADIANS, yaw about +z, 0 = +x, increasing toward +y.  get_observation points the camera
-#               along (cos a, sin a); step_toward derives new angle = atan2(dy, dx).  Consistent across
-#               get_observation / step_toward / multiview.  Internally yaw_deg = degrees(angle).
-#   depth     : METERS, forward positive (SPEAR sp_depth_meters_).
-#   cam_pose  : 4x4 world matrix (meters).
+# Convention — EXTERNAL frame matches Habitat (so `pt[1]` is HEIGHT, downstream unchanged):
+#   position : METERS, [x, y_up, z]  (index 1 = up).  Internally UE is z-up cm; converted at the boundary.
+#   angle    : RADIANS, yaw about the up axis, 0 faces +x; get_observation points the camera that way,
+#              step_toward derives angle = atan2(dz, dx).  Self-consistent across observe/step/multiview.
+#   depth    : METERS, forward positive (SPEAR sp_depth_meters_).
+#   cam_pose : 4x4 world matrix (meters, external frame).
 #
 # usage (spear-env, VK_ICD set, a built InfinigenM1 level loaded via user_config_editor.yaml):
-#   python ue_bridge.py --tag M1            # runs the unit self-test (acceptance §4 of the contract)
+#   python ue_bridge.py --tag M1            # runs the unit self-test (contract §4 acceptance)
 #
 import os, sys, json, math
 import numpy as np
@@ -54,6 +52,19 @@ class _Pathfinder:
 
 
 class SimEnv:
+    OFFNAV_CM = 60.0                               # endpoint farther than this from navmesh -> off-mesh
+
+    # ---- external(Habitat y-up, m) <-> UE(z-up, cm) --------------------------
+    @staticmethod
+    def _ue_cm(p_ext):
+        p = np.asarray(p_ext, dtype=np.float64)
+        return np.array([p[0], p[2], p[1]]) * CM   # ext[1]=up -> UE z; ext[2] -> UE y
+
+    @staticmethod
+    def _ext_m(p_ue_cm):
+        p = np.asarray(p_ue_cm, dtype=np.float64) / CM
+        return np.array([p[0], p[2], p[1]])        # UE z(up) -> ext[1]
+
     # ---------------------------------------------------------------- lifecycle
     def __init__(self, scene_id="M1", cfg=None):
         self.scene_id = scene_id
@@ -71,14 +82,22 @@ class SimEnv:
         self._us = self._game.unreal_service
 
         self._build_navmesh()
-        self._nav_pool = self._sample_pool(self._pool_n)             # (N,3) cm, for snap/sampling
+        self._nav_pool = self._sample_pool(self._pool_n)             # (N,3) UE cm
         assert self._nav_pool.shape[0] > 0, "empty navmesh"
-        self._floor_z_cm = float(np.median(self._nav_pool[:, 2]))
+        self._comp = self._label_components()                        # connected-component id per pool point
+        self._floor_z_cm = float(np.median(self._nav_pool[:, 2]))    # UE up (z)
+        self.floor_height = self._floor_z_cm / CM                    # external up value (== ext[1])
         self._spawn_camera()
         self.pathfinder = _Pathfinder(self)
-        self._agent = (self.sample_navigable_point(), 0.0)          # (pos[m], angle[rad])
+        self._agent = (self.sample_navigable_point(), 0.0)
         self._sem_registry = None
-        spear.log(f"[SimEnv] scene={scene_id} navpool={self._nav_pool.shape[0]} floor_z={self._floor_z_cm:.1f}cm")
+        spear.log(f"[SimEnv] scene={scene_id} navpool={self._nav_pool.shape[0]} floor_height={self.floor_height:.2f}m")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
 
     def _build_navmesh(self):
         us = self._us
@@ -118,6 +137,39 @@ class SimEnv:
             pass
         return np.asarray(pts, dtype=np.float64)
 
+    def _reachable_from(self, ue_pt_cm, n=1500, radius_cm=8000.0):
+        origin = np.asarray(ue_pt_cm, dtype=np.float64)[None, :]
+        with self._instance.begin_frame():
+            r = _guard(lambda: self._game.navigation_service.get_random_reachable_points_in_radius(
+                navigation_data=self._nav_data, num_points=n, origin_points=origin, radius=radius_cm),
+                np.zeros((0, 3)))
+        with self._instance.end_frame():
+            pass
+        return np.asarray(r, dtype=np.float64)
+
+    def _label_components(self):
+        # Label connected components WITHOUT find_paths (which throws on cross-component pairs and
+        # corrupts the frame). get_random_reachable_points_in_radius floods one component per seed;
+        # pool points near the flood are that component. Lets geodesic short-circuit cross-component
+        # to inf so find_paths only ever runs on guaranteed-reachable pairs.
+        P = self._nav_pool
+        N = len(P)
+        lab = -np.ones(N, dtype=int)
+        comp = 0
+        for i in range(N):
+            if lab[i] >= 0:
+                continue
+            reach = self._reachable_from(P[i])
+            lab[i] = comp
+            if reach.size:
+                d = np.min(np.linalg.norm(P[:, None, :] - reach[None, :, :], axis=2), axis=1)
+                lab[d < 40.0] = comp
+            comp += 1
+            if comp > 200:                                   # safety
+                break
+        spear.log(f"[SimEnv] navmesh components: {comp} (sizes top5={sorted(np.bincount(lab[lab>=0]).tolist(), reverse=True)[:5]})")
+        return lab
+
     def _spawn_camera(self):
         us = self._us
         with self._instance.begin_frame():
@@ -146,30 +198,23 @@ class SimEnv:
         _guard(lambda: self._instance.close())
 
     # ---------------------------------------------------------------- navmesh (grounded truth)
-    @property
-    def floor_height(self):
-        return self._floor_z_cm / CM
-
-    def sample_navigable_point(self):
-        p = self._nav_pool
-        near = p[np.abs(p[:, 2] - self._floor_z_cm) < 80.0]      # current floor only
-        pool = near if len(near) else p
-        return (pool[np.random.randint(len(pool))] / CM).tolist()
-
-    OFFNAV_CM = 60.0                                # endpoint farther than this from navmesh -> off-mesh
-
-    def _nearest_idx(self, pos):                    # -> (pool index, distance in cm)
-        q = np.asarray(pos, dtype=np.float64) * CM
+    def _nearest_idx(self, pos_ext):               # -> (pool index, distance cm) in UE space
+        q = self._ue_cm(pos_ext)
         d = np.linalg.norm(self._nav_pool - q, axis=1)
         i = int(np.argmin(d))
         return i, float(d[i])
 
+    def sample_navigable_point(self):
+        p = self._nav_pool
+        near = p[np.abs(p[:, 2] - self._floor_z_cm) < 80.0]         # current floor (UE z)
+        pool = near if len(near) else p
+        return self._ext_m(pool[np.random.randint(len(pool))])
+
     def snap_point(self, pos):
         i, _ = self._nearest_idx(pos)
-        return (self._nav_pool[i] / CM).tolist()
+        return self._ext_m(self._nav_pool[i])
 
     def _recover_frame(self):
-        # a server-side find_paths throw leaves the frame in an error state; clear it before more calls
         for _ in range(3):
             try:
                 with self._instance.begin_frame():
@@ -181,11 +226,11 @@ class SimEnv:
                 _guard(lambda: self._instance.step(num_frames=1))
 
     def get_path_points(self, a, b):
-        # find_paths THROWS (server-side) on off-navmesh endpoints and corrupts the frame, so guard with
-        # the cached pool and snap both endpoints to exact on-navmesh points before querying.
         ia, da = self._nearest_idx(a)
         ib, db = self._nearest_idx(b)
         if da > self.OFFNAV_CM or db > self.OFFNAV_CM:
+            return []
+        if self._comp[ia] != self._comp[ib]:               # different components -> no path (no find_paths)
             return []
         A = self._nav_pool[ia][None, :].astype(np.float64)
         B = self._nav_pool[ib][None, :].astype(np.float64)
@@ -201,63 +246,61 @@ class SimEnv:
             self._recover_frame()
             return []
         if paths and len(paths) > 0 and len(paths[0]) >= 1:
-            return (np.asarray(paths[0], dtype=np.float64) / CM).tolist()
+            return [self._ext_m(p).tolist() for p in np.asarray(paths[0], dtype=np.float64)]
         return []
 
     def geodesic_distance(self, a, b):
         pts = self.get_path_points(a, b)
         if len(pts) >= 2:
-            return _seg_len_cm(np.asarray(pts) * CM) / CM
+            return _seg_len_cm(np.asarray([self._ue_cm(p) / CM for p in pts]) * CM) / CM
         ia, da = self._nearest_idx(a)
         ib, db = self._nearest_idx(b)
         if da <= self.OFFNAV_CM and db <= self.OFFNAV_CM and ia == ib:
-            return 0.0                              # same navmesh cell
-        return float("inf")                         # off-mesh or no path -> unreachable
+            return 0.0
+        return float("inf")
 
-    def sample_navigable_point_near(self, pos, min_dist=1.0, max_dist=8.0, tries=64):
-        origin = np.asarray([np.asarray(pos) * CM], dtype=np.float64)
+    def sample_navigable_point_near(self, pos, min_dist=1.0, max_dist=8.0, max_tries=64):
+        origin = self._ue_cm(pos)[None, :]
         with self._instance.begin_frame():
             cand = _guard(lambda: self._game.navigation_service.get_random_reachable_points_in_radius(
-                navigation_data=self._nav_data, num_points=tries, origin_points=origin,
-                radius=max_dist * CM), np.zeros((0, 3)))
+                navigation_data=self._nav_data, num_points=int(max_tries),
+                origin_points=origin, radius=max_dist * CM), np.zeros((0, 3)))
         with self._instance.end_frame():
             pass
         cand = np.asarray(cand, dtype=np.float64)
-        np.random.shuffle(cand)
+        if cand.size:
+            np.random.shuffle(cand)
         for c in cand:
-            g = self.geodesic_distance(pos, (c / CM).tolist())
+            ext = self._ext_m(c)
+            g = self.geodesic_distance(pos, ext)
             if min_dist <= g <= max_dist:
-                return (c / CM).tolist()
+                return ext
         return None
 
     def step_toward(self, pos, angle, wpt, step_len=0.25):
         pts = self.get_path_points(pos, wpt)
         if len(pts) < 2:
-            return list(pos), angle, False
+            return np.asarray(pos, dtype=np.float64), angle, False
         P = np.asarray(pts, dtype=np.float64)
-        # march step_len meters along the polyline
-        remaining = step_len
-        cur = P[0].copy()
+        remaining, cur = step_len, P[0].copy()
         for nxt in P[1:]:
             seg = nxt - cur
-            L = np.linalg.norm(seg)
+            L = float(np.linalg.norm(seg))
             if L <= 1e-9:
                 cur = nxt; continue
             if L >= remaining:
-                cur = cur + seg * (remaining / L)
-                remaining = 0.0
-                break
-            remaining -= L
-            cur = nxt
-        new_pos = cur.tolist()
-        d = np.asarray(new_pos) - np.asarray(pos)
-        new_angle = float(math.atan2(d[1], d[0])) if np.linalg.norm(d[:2]) > 1e-6 else angle
-        reached = bool(np.linalg.norm(np.asarray(new_pos) - np.asarray(wpt)) < 0.3)
+                cur = cur + seg * (remaining / L); remaining = 0.0; break
+            remaining -= L; cur = nxt
+        new_pos = cur
+        d = new_pos - np.asarray(pos, dtype=np.float64)
+        new_angle = float(math.atan2(d[2], d[0])) if math.hypot(d[0], d[2]) > 1e-6 else angle  # ext horiz=(x,z)
+        reached = bool(np.linalg.norm(new_pos - np.asarray(wpt, dtype=np.float64)) < 0.3)
         return new_pos, new_angle, reached
 
     # ---------------------------------------------------------------- observation (UE render)
-    def _capture(self, pos, angle, pitch_deg=0.0):
-        x, y, z = float(pos[0]) * CM, float(pos[1]) * CM, float(pos[2]) * CM + EYE * CM
+    def _capture(self, pos_ext, angle, pitch_deg=0.0):
+        ue = self._ue_cm(pos_ext)
+        x, y, z = float(ue[0]), float(ue[1]), float(ue[2]) + EYE * CM
         yaw = math.degrees(angle)
         with self._instance.begin_frame():
             self._cam.K2_SetActorLocationAndRotation(
@@ -273,16 +316,16 @@ class SimEnv:
             rgb = np.asarray(self._rgb_c.read_pixels()["arrays"]["data"])[:, :, :3].astype(np.uint8)
             depth = np.asarray(self._dep_c.read_pixels()["arrays"]["data"])[:, :, 0].astype(np.float32)
             seg = np.asarray(self._seg_c.read_pixels()["arrays"]["data"])
-        # object-id image -> int32 (uint8 rgba id-packed; take first channel as id)
         semantic = seg[:, :, 0].astype(np.int32) if seg.ndim == 3 else seg.astype(np.int32)
-        return rgb, depth, semantic, self._cam_pose(pos, angle)
+        return rgb, depth, semantic, self._cam_pose(pos_ext, angle)
 
-    def _cam_pose(self, pos, angle):
-        # world matrix (meters): translation at eye + yaw about +z, camera forward = +x
+    def _cam_pose(self, pos_ext, angle):
+        # external frame (y-up): translation at eye height, yaw about +y; camera forward = +x
         c, s = math.cos(angle), math.sin(angle)
         T = np.eye(4, dtype=np.float64)
-        T[:3, :3] = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
-        T[:3, 3] = [float(pos[0]), float(pos[1]), float(pos[2]) + EYE]
+        T[:3, :3] = np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]])   # rotation about up(y)
+        p = np.asarray(pos_ext, dtype=np.float64)
+        T[:3, 3] = [p[0], p[1] + EYE, p[2]]
         return T
 
     def get_observation(self, pos, angle):
@@ -295,17 +338,16 @@ class SimEnv:
 
     # ---------------------------------------------------------------- agent state (rollback)
     def get_agent_state(self):
-        return {"pos": list(self._agent[0]), "angle": float(self._agent[1])}
+        return {"pos": np.asarray(self._agent[0]).tolist(), "angle": float(self._agent[1])}
 
     def set_agent_state(self, s):
-        self._agent = (list(s["pos"]), float(s["angle"]))
+        self._agent = (np.asarray(s["pos"], dtype=np.float64), float(s["angle"]))
 
     # ---------------------------------------------------------------- semantic registry
     def get_semantic_objects(self):
         if self._sem_registry is not None:
             return self._sem_registry
         reg = {}
-        # geom_<tag>.csv (offline USD extraction) -> id/category/center; y-flip to UE meters
         gp = os.path.join(self._out, f"geom_{self.scene_id}.csv")
         if os.path.exists(gp):
             with open(gp) as f:
@@ -315,27 +357,27 @@ class SimEnv:
                     if len(q) < 8:
                         continue
                     cls = q[0]
-                    cx, cy, cz = float(q[1]), -float(q[2]), float(q[3])   # UE_Y = -USD_Y, cm
-                    name = q[7]
-                    reg[i] = {"category": cls, "name": name,
-                              "center": [cx / CM, cy / CM, cz / CM], "n_points": None}
+                    cx, cy, cz = float(q[1]), -float(q[2]), float(q[3])   # UE cm (UE_Y=-USD_Y)
+                    center = self._ext_m([cx, cy, cz]).tolist()
+                    reg[i] = {"category": cls, "name": q[7], "center": center, "n_points": None}
         self._sem_registry = reg
         return reg
 
-    def sample_target_object(self, from_pos, rng=None, min_dist=1.0, max_dist=12.0, tries=64):
+    def sample_target_object(self, from_pos, rng=None, min_dist=1.0, max_dist=12.0, max_tries=64):
         reg = self.get_semantic_objects()
-        items = [v for v in reg.values() if v["category"] in ("furniture", "decor")]
+        items = [(k, v) for k, v in reg.items() if v["category"] in ("furniture", "decor")]
         if not items:
             return None
         rng = rng or np.random
         order = rng.permutation(len(items))
-        for k in order[:tries]:
-            obj = items[int(k)]
-            nav = self.snap_point(obj["center"])
+        for j in order[:max_tries]:
+            oid, obj = items[int(j)]
+            nav = self.snap_point(obj["center"])            # np.array
             g = self.geodesic_distance(from_pos, nav)
             if min_dist <= g <= max_dist:
-                return {"object_id": int(k), "category": obj["category"], "center": obj["center"],
-                        "nav_point": nav, "geo_dist": g}
+                return {"object_id": int(oid), "category": obj["category"],
+                        "center": np.asarray(obj["center"], dtype=np.float64),   # array (downstream .tolist())
+                        "nav_point": nav, "geo_dist": float(g)}
         return None
 
 
@@ -344,14 +386,16 @@ def _selftest(tag):
     env = SimEnv(scene_id=tag)
     ok = {}
     a = env.sample_navigable_point()
-    b = env.sample_navigable_point_near(a, 1.0, 8.0) or env.sample_navigable_point()
+    b = env.sample_navigable_point_near(a, 1.0, 8.0)
+    if b is None:
+        b = env.sample_navigable_point()
     g = env.geodesic_distance(a, b)
     ok["geodesic_finite_on_path"] = math.isfinite(g) and g > 0
-    # blocked query: a point far outside the house should be unreachable -> inf
-    far = [a[0] + 500.0, a[1] + 500.0, a[2]]
+    far = np.array([a[0] + 500.0, a[1], a[2] + 500.0])
     ok["geodesic_inf_when_blocked"] = not math.isfinite(env.geodesic_distance(a, far))
-    snapped = env.snap_point([a[0] + 0.3, a[1] + 0.3, a[2]])
-    ok["snap_on_navmesh"] = np.min(np.linalg.norm(env._nav_pool / CM - np.asarray(snapped), axis=1)) < 0.05
+    snapped = env.snap_point([a[0] + 0.3, a[1], a[2] + 0.3])
+    ok["snap_on_navmesh"] = np.min(np.linalg.norm(
+        np.array([env._ext_m(p) for p in env._nav_pool]) - np.asarray(snapped), axis=1)) < 0.05
     obs = env.get_observation(a, 0.0)
     ok["rgb_nonzero"] = bool(obs["rgb"].max() > 0 and obs["rgb"].std() > 1)
     df = obs["depth"][np.isfinite(obs["depth"])]
@@ -361,10 +405,11 @@ def _selftest(tag):
     ok["semantic_registry"] = len(reg) > 0
     np_, na_, reached = env.step_toward(a, 0.0, b, 0.25)
     ok["step_toward_moves"] = np.linalg.norm(np.asarray(np_) - np.asarray(a)) > 0.05
+    tgt = env.sample_target_object(a)
+    ok["sample_target_object"] = tgt is not None
     spear.log("================ SimEnv SELF-TEST ================")
-    spear.log(f"[SCENE] {tag}  floor_height={env.floor_height:.2f}m  geodesic(a,b)={g:.2f}m  "
-              f"|reg|={len(reg)}  rgb{obs['rgb'].shape} depth[{df.min():.2f},{df.max():.2f}]m "
-              f"sem_ids={np.unique(obs['semantic']).size}")
+    spear.log(f"[SCENE] {tag}  floor_height={env.floor_height:.2f}m  geodesic(a,b)={g:.2f}m  |reg|={len(reg)}  "
+              f"rgb{obs['rgb'].shape} depth[{df.min():.2f},{df.max():.2f}]m sem_ids={np.unique(obs['semantic']).size}")
     for k, v in ok.items():
         spear.log(f"  [{'PASS' if v else 'FAIL'}] {k}")
     spear.log(f"[VERDICT] {'ALL PASS' if all(ok.values()) else 'SOME FAIL'}  ({sum(ok.values())}/{len(ok)})")

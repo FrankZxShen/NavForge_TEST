@@ -67,8 +67,19 @@
 
 ---
 
+### EXP-2026W29-004 · branch grounded 真值管线 → `branches.parquet`（H100 无头）✅
+
+- **源意图：** 执行下一步方向②——用验收过的 SimEnv 驱动 Exp-A 分析栈，产出 grounded 真值 `branches.parquet`（M2 数据）。
+- **Agent 动作：** ①把 `ue_bridge.SimEnv` 改造成 **`sage_bridge.SimEnv` drop-in**（上下文管理器、**Habitat y-up**(对外 `pt[1]`=高度)、返回 np.array、`max_tries` 参数名）——单元验收从 8/8 升 **9/9**(+`sample_target_object`)。②写 `code/build_branches.py`：**零改动复用** Exp-A 纯函数 `sample_decision_points_for_scene / sample_branches_for_dp / probe_branch / compute_u_geo / compute_u_cov`，用 SimEnv 驱动 → `decision_points.json / branches_raw.json / probe_metadata.json / rgb/*.npy / branches.parquet`。
+- **踩坑纠错（关键）：** 多房间 Multi 下 `find_paths` **对同网但跨连通块(不同房间)的不可达对也服务端抛异常并污染帧** → 帧恢复级联崩坏 → 首轮 **0/3 DP**。修：**预计算连通块**——用 `get_random_reachable_points_in_radius`(不抛异常)从每个种子 flood 一个块、池点按邻近(<40cm)标块；`get_path_points` **跨块直接判 inf 不调 find_paths** → find_paths 只跑保证可达对，零抛异常。另修 `sample_target_object` 返回 center/nav_point 为 np.array(下游 `.tolist()` 需要)。装 `pyarrow/tqdm` 于 spear-env。
+- **产出（Multi，实测）：** **`branches.parquet` 12 分支 × 17 列**（scene/dp/branch id、branch_type、geo_dp_to_waypoint、target、**geo_start/geo_end/n_steps/is_dead_end**、**U_geo/U_cov/U**、n_sem_start/end）；DP=3、branch 类型 frontier6/target_biased3/random_far3；**U finite 12/12**、U∈[−1.031, 1.113]——进目标者 U>0(geo 3.98→2.40→U=1.11)、离目标者 U<0(3.98→5.52→U=−1.03)，grounded 效用信号有区分度；48 个 rgb/sem npy 观测(供 PE/VC 层)。
+- **结论：** **grounded 真值管线打通**——SimEnv 是 sage_bridge 真 drop-in，Exp-A 纯函数零改动复用，产出分析就绪 `branches.parquet`。Phase 0 数据 (b) 就位；(c)(d) 待建。
+
+---
+
 ## 4. 下一步
 
-- [x] **`code/ue_bridge.py:SimEnv`** — 12 方法契约实现 + Multi 单元验收 8/8 ✅（见 EXP-003）。
-- [ ] branch grounded 真值管线 → `branches.parquet`（复刻 `sample_branches.py`+`probe_with_rollback.py`，M2 集成判据）。
-- [ ] Phase 0 本体：最小 M + 最小 π + blindspot↔fail 相关（H1'）。
+- [x] **`code/ue_bridge.py:SimEnv`** — 12 方法契约 + Multi 单元验收 9/9 ✅（EXP-003）。
+- [x] **branch grounded 真值管线 → `branches.parquet`** — Exp-A 纯函数零改动复用，Multi 12 分支 U 有区分度 ✅（EXP-004）。
+- [ ] **规模化 + PE/VC + analyze**（M2 完整判据）：更多 DP/场景 → `compute_PE`(DINOv2)+`compute_VC` → `branches.parquet` 补 PE/VC 列 → `analyze` 看 r(PE,U|VC) 是否与 HM3D 同号显著。
+- [ ] Phase 0 本体：最小 M(结果预测器) + 最小 π + blindspot↔fail 相关（H1'）。
