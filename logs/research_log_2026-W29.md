@@ -83,3 +83,12 @@
 - [x] **branch grounded 真值管线 → `branches.parquet`** — Exp-A 纯函数零改动复用，Multi 12 分支 U 有区分度 ✅（EXP-004）。
 - [ ] **规模化 + PE/VC + analyze**（M2 完整判据）：更多 DP/场景 → `compute_PE`(DINOv2)+`compute_VC` → `branches.parquet` 补 PE/VC 列 → `analyze` 看 r(PE,U|VC) 是否与 HM3D 同号显著。
 - [ ] Phase 0 本体：最小 M(结果预测器) + 最小 π + blindspot↔fail 相关（H1'）。
+
+---
+
+### EXP-2026W29-005 · 已有结果可视化 + Exp-A 去留分析
+
+- **可视化（`code/viz_branches.py` → `branches_viz_Multi.png`）：** 3 联图——①空间：Multi 顶视 + 3 DP + 12 分支 dp→waypoint 箭头按 **U 发散着色**（进目标蓝/离目标红）+ 目标 X；②变化：每分支逐步 geodesic-to-target 折线（按 branch_type 分类色）——清晰二分（下降=接近/上升=远离）；③身份：U by branch_type strip+均值。
+- **读出的信号（关键 sanity）：** grounded U **按 branch_type 合理排序**——`target_biased μ=0.99`（全正、最高）> `frontier μ=0.49`（混合）> `random_far μ=0.35`（含 1 个 −0.8 离群）。即**目标偏置分支确实进目标(U>0)、frontier/random 有的远离(U<0)** → U 是有效 grounded 效用信号，管线产出可用。
+- **隐忧（诚实）：** 当前小样本里 U 相当**可由 branch_type/几何预测**（target_biased 恒进）。blindspot 假设要有意思，需 M **高置信误判**的结构性意外（看似进却被墙挡成 dead-end）——这类罕见、需更硬结构(dead-end/遮挡)+更多分支才显。
+- **Exp-A 去留分析（详见回复）：** E1（latent-PE⊥VC, r=−0.217 已过）是 precondition、**已完成**；但方法已 pivot 到**结果预测器 M**，Exp-A 的 latent-PE 是被取代的 M 形态。裁决建议：**停止扩 Exp-A(HM3D latent)**；分析栈复用但**repoint 到 UE 上的 outcome 形态**；下一里程碑 = 在 branches 上建**结果预测器 M** 测 blindspot（方法真核），而非复刻 Exp-A 的 r。
