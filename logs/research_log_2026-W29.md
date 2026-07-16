@@ -92,3 +92,18 @@
 - **读出的信号（关键 sanity）：** grounded U **按 branch_type 合理排序**——`target_biased μ=0.99`（全正、最高）> `frontier μ=0.49`（混合）> `random_far μ=0.35`（含 1 个 −0.8 离群）。即**目标偏置分支确实进目标(U>0)、frontier/random 有的远离(U<0)** → U 是有效 grounded 效用信号，管线产出可用。
 - **隐忧（诚实）：** 当前小样本里 U 相当**可由 branch_type/几何预测**（target_biased 恒进）。blindspot 假设要有意思，需 M **高置信误判**的结构性意外（看似进却被墙挡成 dead-end）——这类罕见、需更硬结构(dead-end/遮挡)+更多分支才显。
 - **Exp-A 去留分析（详见回复）：** E1（latent-PE⊥VC, r=−0.217 已过）是 precondition、**已完成**；但方法已 pivot 到**结果预测器 M**，Exp-A 的 latent-PE 是被取代的 M 形态。裁决建议：**停止扩 Exp-A(HM3D latent)**；分析栈复用但**repoint 到 UE 上的 outcome 形态**；下一里程碑 = 在 branches 上建**结果预测器 M** 测 blindspot（方法真核），而非复刻 Exp-A 的 r。
+
+---
+
+### EXP-2026W29-006 · 路线执行：规模化 branches + outcome-M 可行性（关键诊断）
+
+- **源意图：** PI 批准固化决策并开始路线（① 规模化 branches → ② outcome-M）；场景/HM3D 时机 Agent 定。
+- **① 规模化（`build_branches.py --dps 12`，Multi）：** 修 `find_paths` 帧污染根因——连通块标注的 **40cm 邻近阈值跨薄墙误连** → 改**可达 flood 最近池点 argmin 归属**(无阈值，墙分隔点永不是可走可达点的最近点，零误连)；另 `get_path_points` 把 find_paths **guard 进 frame** 保 end_frame 必闭。修后 **48 分支/48 probed 无崩**（原在 DP10 崩）。产出:48 分支、**U finite 39/48**、**dead_ends 3**、U∈[−1.03,1.18]、total_sem_objs 113。
+- **② outcome-M 可行性（`predict_outcome.py`，DINOv2-base CPU）：**
+  - **Gate(i) 失败**：DINOv2(**DP 起点视图**)→U LOO **Spearman −0.02, R²−0.79**（比预测均值还差）。
+  - **诊断（关键）**：同一 DP 的 K 个分支**共享同一起点视图**(dp_pos/dp_angle 相同)但 U 不同 → start-obs-only M **病态**(同输入异输出)。Gate(ii) 的"TRUE"(resid~geo_swing 0.53)是 M 预测≈均值的**假象**，不算数。
+  - **反证（无 UE）**：**分支条件化几何**(dp→waypoint vs dp→target 的 cos 等)→U LOO **Spearman 0.76, R²0.69**；`cos(branch,target)` 单特征与 U 相关 **0.835**。→ **U 在分支条件化下强可预测**。
+  - 图 `outcome_viz_Multi.png`：左(起点视图)散云 vs 右(分支几何)贴对角线。
+- **方法精化（重要）：** outcome-M 的输入必须**分支条件化**——**沿 waypoint 方向的 look-ahead 观测**(决策时可得)，而非共享的 DP 视图。这是 M 输入设计的关键一课。
+- **场景/HM3D 放量决策（Agent 定，维持"暂缓"）：** 放量门 **未达**——不是假设失败，而是 M 输入设计问题(可修)。**先修 M 输入(分支条件化 look-ahead 观测)重测**：观测-M 是否 (i) 预测 U、(ii) 在结构性意外(dead-end/遮挡)上出真 blindspot(相对几何基线的高置信误判)。达标再放量生成 Infinigen 场景。HM3D 仍不入回路。
+- **结论：** 路线两步执行完毕并得**可指导的诊断**：grounded U 有强可预测信号(几何 R²0.69)，但需**分支条件化观测**才能让世界模型-M 拿到；下一微步 = look-ahead 观测-M + blindspot(对比几何基线)。

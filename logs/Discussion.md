@@ -1,0 +1,65 @@
+# 💬 Discussion：当前问题讨论区
+
+> 发帖式讨论，每个 Thread 末尾写明决策性结论。
+
+## 0. 参与角色
+
+- **PI / 一作**：用户（博士）— 把方向、拍板关键决策、跑 Ubuntu 侧实验。
+- **Agent**：Claude — 代码实现、文档整理、分析；在 Mac 侧编排，产出 Ubuntu 可跑的脚本。
+- **环境**：Mac（讨论/可视化/小验证）｜ Ubuntu headless + H100（生成/渲染/训练，**无 GUI**）。
+
+---
+
+## Thread #1 — Infinigen 多房间 house 房门关闭 → navmesh 跨房不连通
+
+**当前问题（一句话）：**
+Infinigen 生成的多房间 house，房门可能是关闭的实体几何，导入 UE build NavMesh 后**房间之间不连通**，导致无法采集跨房间导航分支 → 阻塞 Track B（在 UE 复验 E1）。
+
+【Agent】【2026-06-26】
+- 约束：Ubuntu headless，**不能靠 GUI 截图验 navmesh**；连通性必须**程序化**判定。
+- 三条解法（优先级降序）：
+  1. **生成/导出侧(Blender)**：导出 USD 前，用 bpy 把门扇(PanelDoor 等)**移除或转开**——最稳，且不依赖 SPEAR。导航不需要真实门，开口即可。
+  2. **导入侧(UE)**：导入后检测门 actor 旋转/删除——需要 UE Python/SPEAR API。
+  3. **navmesh 侧**：调大 agent step height / 接受门洞——治标。
+- 先走 1。第一步：**清点门的表示**（门扇是不是独立 object？命名？包围盒？）才能安全地开/删。
+- SPEAR(UE↔Python 桥)此阶段**用不到**；它在后续 Track B 采数(渲染+navmesh 查询)时才需要。
+
+**决策（待 PI 确认/否决）：** 采解法 1。本周 EXP-2026W26-001 = 在 Blender 里清点门 → 移除门扇 → 重导 USD；连通性用程序化 navmesh 检查裁决。
+
+【PI】【2026-06-26】 清点结果：19 门相关 object = 10 个 `*Factory*.spawn_asset`(门扇本体, parent=door.00X/entrance) + 9 个 `door.00X`(无 parent, 门框/洞口)。**不移除，保持打开。**
+【Agent】【2026-06-26】 据此修正解法 1：从"移除门扇"改为"**旋转开门**"——只转 10 个 Factory 门扇绕铰链 90°(门框留着、视觉真实)。铰链在**局部坐标**定(宽度轴一端竖直边)，绕世界竖直轴转。`code/inspect_and_open_doors.py` 增 `--open rotate`。**结论：解法 1 = 旋转开门(非删除)。**
+
+---
+
+## Thread #3 — 批量生成出现不完整/缺结构场景
+
+【PI】【2026-06-26】 批量随机生成部分场景完全不完整、大量缺结构(俯视图：terrain 从右侧啃进室内)。
+【Agent】【2026-06-26】 根因(核 Infinigen 文档)：① **terrain 开着且与建筑相交**(批量命令缺 `terrain_enabled=False`)——图里现象主因，室内导航不需要 terrain；② **`fast_solve` 少求解步 → 随机难户型摆不全**(文档:sacrifices quality for speed)；③ **批量崩溃是已知的、无内置失败过滤**(文档:"scenes which crash")。
+- **解法两层**：A 生成端配置(每条加 `terrain_enabled=False`；正式集去 `fast_solve`；过量生成)；B **建 C2 verifier 筛坏场景**——`code/inspect_and_open_doors.py` 增 `--audit`(成分统计 + terrain/空场景标记，headless、先于 UE)。
+- **结论**：不追求 Infinigen 零失败；用 `terrain_enabled=False` + verifier 过滤。`--audit` 是 verifier v0。
+
+---
+
+## Thread #2 — 预测器 M 定位：弃 Exp-A latent-PE，改导航结果预测器
+
+【PI】【2026-06-26】 我们可能不需要 Exp-A 的方法（需调整）。
+【Agent】【2026-06-26】
+- 拆两层：**管线**（采样/probe/grounded 真值/统计 + ue_bridge 仿真接口）= 方法无关，复用；**方法核心**（Exp-A 的 DINOv2 自监督 latent-PE + E1 正交性）随 M 重定义而弃用。
+- **决策（PI 选定）**：M = **导航结果预测器**，预测 goal-progress / dead-end / k步可达 / 碰撞风险 / 目标可见性；blindspot = 高置信结果误判 / 分支误排序 / 选择 regret。验 **H1'**（高置信误判 ↔ π 失败/低 U），见 `method.md` §2–§3。
+- **影响**：`ue_bridge` 契约不变（仿真接口与方法无关）；下游不再用 latent-PE，改 OPE/排序；`run_all.py` 的 PE 步骤需替换为结果预测+OPE（待 house 连通后实现）。
+
+**结论：** 方法核心切换至导航结果预测器（已写入 `method.md`/`idea.md`）。Exp-A latent 结果保留为早期 sanity。
+
+---
+
+---
+## Thread #4 — Exp-A 去留 + outcome-M 路线 + 场景/HM3D 时机门（2026-07-15）
+【PI】【2026-07-15】 ①分析 Exp-A 是否值得继续；②先可视化已有结果。批准固化决策并开始路线；场景/HM3D 时机由 Agent 定。
+【Agent】【2026-07-15】
+- **Exp-A 去留裁决**：E1（latent-PE⊥VC, r=−0.217, p=5e-11, LOSO 过）是 blindspot 前提、**已完成**且为坚实 greenlight。但方法已 pivot 到**结果预测器 M**（Thread #2），Exp-A 的 latent-PE 是**被取代的 M 形态**。→ **停止扩 Exp-A（HM3D latent-PE），且不把"在 UE 复刻 Exp-A 的 r"当目标**（它复验被取代的 latent-M）。分析栈（sample/probe/compute_U/analyze/偏相关·LOSO）**复用**，repoint 到 outcome 形态。
+- **可视化确认**（`branches_viz_Multi.png`）：grounded U 按 branch_type 合理排序（target_biased μ0.99 > frontier 0.49 > random_far 0.35），进/离目标二分清晰 → U 是有效 grounded 效用信号。隐忧：小样本里 U 较可由几何预测，blindspot 要非平凡需更硬结构+更多分支。
+- **确认路线**：① 在**现有 UE 场景（M1+Multi）规模化 branches**（更多 DP）→ ② 建 **outcome-M**（从**观测** o_b 预测 U/结果，DINOv2 编码器 per method.md）测 **blindspot = 高置信预测误差**（BS_b，见 method.md §d），验 H1' 前驱（M 高置信误判是否落在结构性难分支）。
+- **场景/HM3D 时机门（Agent 定）**：
+  - **HM3D：暂不入回路**——只用于最终**跨仿真迁移**验证（泛化卖点，远期）；现在用它=倒退回被弃的 latent-M 路径。
+  - **更多 Infinigen 场景：暂不生成**——先在现有场景做 outcome-M 可行性。**放量门 = 可行性同时满足：(i) U 可由观测学习（LOSO 预测 vs 实测 U 显著正相关）；(ii) blindspot 非平凡存在（高置信残差落在结构性难分支）。** 满足则生成 ~10–30 Infinigen 场景做正式 dataset。
+**结论（待 PI 否决前有效）：** 停 Exp-A latent 复刻；复用分析栈转 UE outcome-M；HM3D 与放量生成**均延后**，由上述可行性门触发。

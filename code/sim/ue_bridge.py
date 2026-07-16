@@ -149,9 +149,12 @@ class SimEnv:
 
     def _label_components(self):
         # Label connected components WITHOUT find_paths (which throws on cross-component pairs and
-        # corrupts the frame). get_random_reachable_points_in_radius floods one component per seed;
-        # pool points near the flood are that component. Lets geodesic short-circuit cross-component
-        # to inf so find_paths only ever runs on guaranteed-reachable pairs.
+        # corrupts the frame protocol). get_random_reachable_points_in_radius floods one component per
+        # seed. Each reachable flood point is assigned to its NEAREST pool point (argmin, NO distance
+        # threshold): a wall-separated point is never the nearest to a walkable reachable point, so
+        # this never bridges across a wall (an earlier 40cm threshold did, causing false same-component
+        # pairs -> find_paths server-throw -> frame corruption). Pool points no flood point maps to stay
+        # singletons (conservative: geodesic to them returns inf, which is safe).
         P = self._nav_pool
         N = len(P)
         lab = -np.ones(N, dtype=int)
@@ -159,15 +162,16 @@ class SimEnv:
         for i in range(N):
             if lab[i] >= 0:
                 continue
-            reach = self._reachable_from(P[i])
+            reach = self._reachable_from(P[i], n=2500)
             lab[i] = comp
             if reach.size:
-                d = np.min(np.linalg.norm(P[:, None, :] - reach[None, :, :], axis=2), axis=1)
-                lab[d < 40.0] = comp
+                nearest = np.argmin(np.linalg.norm(P[:, None, :] - reach[None, :, :], axis=2), axis=0)
+                lab[np.unique(nearest)] = comp             # pool points that ARE a reachable point
             comp += 1
-            if comp > 200:                                   # safety
+            if comp > 400:                                   # safety
                 break
-        spear.log(f"[SimEnv] navmesh components: {comp} (sizes top5={sorted(np.bincount(lab[lab>=0]).tolist(), reverse=True)[:5]})")
+        sizes = sorted(np.bincount(lab[lab >= 0]).tolist(), reverse=True)[:5] if (lab >= 0).any() else []
+        spear.log(f"[SimEnv] navmesh components: {comp} (sizes top5={sizes})")
         return lab
 
     def _spawn_camera(self):
@@ -236,9 +240,9 @@ class SimEnv:
         B = self._nav_pool[ib][None, :].astype(np.float64)
         try:
             with self._instance.begin_frame():
-                paths = self._game.navigation_service.find_paths(
+                paths = _guard(lambda: self._game.navigation_service.find_paths(   # guard INSIDE frame
                     navigation_system=self._nav_sys, navigation_data=self._nav_data,
-                    num_paths=1, start_points=A, end_points=B)
+                    num_paths=1, start_points=A, end_points=B), None)
             with self._instance.end_frame():
                 pass
         except Exception as e:

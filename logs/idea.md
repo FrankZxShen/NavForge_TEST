@@ -66,4 +66,5 @@
 ## 7. Agent 追踪专区
 
 - **[2026-06-26]** 项目从 `头脑风暴/` 收敛进本协议；模式 expert。当前瓶颈 = 关门导致 navmesh 不连通(Ubuntu headless)。
-- **[2026-07-15]** NavForge 平台层收官（navmesh+A*+具身 rollout+真实光照+封顶）；关门阻塞已由 rooms-by-doors 解除。**Phase 0 = 就绪待建**（缺 branch 数据集/M/π）。**下一步方向裁决**：① `ue_bridge.py:SimEnv`(12 方法，最优先，纯封装) → ② branch grounded 真值管线(`branches.parquet`, M2 判据) → ③ Phase 0 本体(最小 M+π+blindspot↔fail 验 H1')。详 `LOGS/2026-W29.md`。
+- **[2026-07-15]** NavForge 平台层收官（navmesh+A*+具身 rollout+真实光照+封顶）；关门阻塞已由 rooms-by-doors 解除。**Phase 0 = 就绪待建**（缺 branch 数据集/M/π）。方向：① `ue_bridge.py:SimEnv`(12 方法) ✅ → ② branch grounded 真值管线(`branches.parquet`) ✅ → ③ Phase 0 本体。详 `LOGS/2026-W29.md`。
+- **[2026-07-15b]** 决策固化(Discussion #4)：**停扩 Exp-A latent-PE**、不复刻其 r；复用分析栈转 **UE outcome-M**（观测→预测 U，测 blindspot=高置信误差，验 H1' 前驱）。**HM3D 暂不入回路**（仅远期跨仿真迁移）；**更多 Infinigen 场景暂缓**，放量门=可行性满足 (i) U 可由观测 LOSO 学习 + (ii) blindspot 非平凡。路线：① 规模化 branches(M1+Multi) → ② outcome-M 可行性。
