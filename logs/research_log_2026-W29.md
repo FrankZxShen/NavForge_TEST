@@ -54,8 +54,21 @@
 
 ---
 
+### EXP-2026W29-003 · `code/ue_bridge.py:SimEnv` 实现 + 单元验收（H100 无头）✅
+
+- **源意图：** 执行下一步方向①——把 UE/SPEAR+navmesh+A*+观测封成 `SimEnv`（12 方法契约），下游 Exp-A 分析栈零改动可用。
+- **Agent 动作：** 写 `code/ue_bridge.py`（377 行）实现契约全部方法：`floor_height / pathfinder.get_random_navigable_point / sample_navigable_point(_near) / snap_point / geodesic_distance / get_path_points / step_toward / get_observation{rgb,depth,semantic,cam_pose} / get_multiview_observations / get_agent_state/set_agent_state / get_semantic_objects / sample_target_object`。坐标系在 bridge 内消化：对外**米制 + z-up + 角度(rad, 0=+x)**，内部 UE cm。
+- **踩坑纠错（3 个，均真 bug）：**
+  1. `segmentation_service.initialize()` **在 begin_frame 外**调用 → "entry point on game thread outside begin_frame" AssertionError 破坏帧协议 → 移进相机 spawn 的同一 begin_frame（对齐 embodied_rollout 可用写法）。
+  2. `find_paths` **无 `AddNavigationBuildLock`** → DYNAMIC navmesh 重建期查询 → 服务端异常 `KeyError:'points'`。加 build lock（对齐 navmesh_on_infinigen）后隔离 diag **前后相机均 n_paths=1**。
+  3. `find_paths` 对**离网/不可达端点服务端抛异常并污染帧**（自测 500m "堵死"点触发）→ 用缓存 nav 池**离网守卫**(端点距网 >60cm 直接判 inf，不调 find_paths) + 端点吸附到精确网点 + `try/except` 帧恢复(`_recover_frame`)。
+- **验收（契约 §4，Multi 实测）：** **ALL PASS 8/8** —— `geodesic_finite_on_path` / `geodesic_inf_when_blocked` / `snap_on_navmesh` / `rgb_nonzero` / `depth_metric`(2.24–5.42m) / `semantic_multi_id`(15 ids) / `semantic_registry`(210 obj) / `step_toward_moves`。floor_height=0.14m、geodesic(a,b)=6.78m、rgb 512×512×3。
+- **结论：** **SimEnv 单元验收通过**——UE 侧 12 方法契约就位，下游 `sample_branches/probe_with_rollback/compute_*` 可直接对接。M2 集成前置解除。
+
+---
+
 ## 4. 下一步
 
-- [ ] **`code/ue_bridge.py:SimEnv`** — 12 方法对齐 `sage_bridge`，在 M1+Multi 上单元验证（`geodesic_distance` 通路有限/堵死 inf、`snap_point` 落 navmesh、`get_observation` 三 pass 非零）。
-- [ ] branch grounded 真值管线 → `branches.parquet`（M2 集成判据）。
+- [x] **`code/ue_bridge.py:SimEnv`** — 12 方法契约实现 + Multi 单元验收 8/8 ✅（见 EXP-003）。
+- [ ] branch grounded 真值管线 → `branches.parquet`（复刻 `sample_branches.py`+`probe_with_rollback.py`，M2 集成判据）。
 - [ ] Phase 0 本体：最小 M + 最小 π + blindspot↔fail 相关（H1'）。
