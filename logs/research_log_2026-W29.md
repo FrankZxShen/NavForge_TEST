@@ -107,3 +107,21 @@
 - **方法精化（重要）：** outcome-M 的输入必须**分支条件化**——**沿 waypoint 方向的 look-ahead 观测**(决策时可得)，而非共享的 DP 视图。这是 M 输入设计的关键一课。
 - **场景/HM3D 放量决策（Agent 定，维持"暂缓"）：** 放量门 **未达**——不是假设失败，而是 M 输入设计问题(可修)。**先修 M 输入(分支条件化 look-ahead 观测)重测**：观测-M 是否 (i) 预测 U、(ii) 在结构性意外(dead-end/遮挡)上出真 blindspot(相对几何基线的高置信误判)。达标再放量生成 Infinigen 场景。HM3D 仍不入回路。
 - **结论：** 路线两步执行完毕并得**可指导的诊断**：grounded U 有强可预测信号(几何 R²0.69)，但需**分支条件化观测**才能让世界模型-M 拿到；下一微步 = look-ahead 观测-M + blindspot(对比几何基线)。
+
+---
+
+### EXP-2026W29-007 · look-ahead 观测-M：分支条件化观测使 grounded U 可预测 ✅
+
+- **源意图：** 执行 EXP-006 的精化——给 M **分支条件化观测**（决策点朝 waypoint 方向的 look-ahead 视图，`capture_lookahead.py`），重测 outcome-M。
+- **Agent 动作：** ①`capture_lookahead.py` 用 SimEnv 为 48 分支各渲一张 look-ahead 图（在 dp 朝 waypoint，决策时可得）。②`predict_outcome.py --obs lookahead`：DINOv2(look-ahead)→**PCA(15)**→ridge LOO 预测 U。
+- **关键结果（Multi, n=39 有限-U）：**
+  | M 输入 | LOO Spearman | R² |
+  |---|---|---|
+  | 共享 DP 起点视图（EXP-006）| −0.02 | −0.79（病态）|
+  | **分支条件化 look-ahead** | **0.66** | **0.51** |
+  | 几何 oracle（特权参考）| 0.76 | 0.67 |
+  → **修 M 输入后,世界模型-M 从观测预测 grounded U 成立(Spearman 0.66),逼近几何 oracle。** 图 `lookahead_viz_Multi.png` 三联(散云→贴对角线)。
+- **Gate 判定：** **Gate(i) 达标**（U 可由分支条件化观测学习）。**Gate(ii)(blindspot) 未达标/待测**：有限-U 回归上 BS~结构意外相关弱(PCA 后 −0.23);**关键洞察**——最硬的结构意外(dead-end/目标不可达 → U=inf)被回归排除,blindspot 应改测**"从观测预测结构性失败"**(分类,把被排除的失败分支纳入),confident-success-却-失败 = 真 blindspot。`analyze_outcome.py` 已写此分类,但**HuggingFace 间歇 504 阻塞 DINOv2 重取**(网络问题,非代码),待网络稳定重跑。
+- **放量决策(维持暂缓)：** Gate(i) 达标、Gate(ii) 待测 → **不放量**。下一微步 = HF 稳定后跑结构性失败分类(观测→P(fail), AUC + blindspot);达标(观测-M 在结构意外上高置信误判)再放量 Infinigen 场景 / 加 M1 做 LOSO。
+- **工具注：** torch cu130 但 `cuda False`(驱动不匹配),DINOv2 走 CPU(48 图~1-2min);HF `from_pretrained` 的 HEAD 更新检查 504 重试会卡,需网络稳定或预缓存全部 config;matplotlib/torch 分属不同 env(spear-env 装了 torch+matplotlib)。
+- **结论：** 请求的微步(look-ahead 观测-M)**完成且成功**：分支条件化观测让 outcome-M 可预测 U(0.66);blindspot 本体改测"结构性失败预测",待 HF 稳定跑完即可判 Gate(ii)。
