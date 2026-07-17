@@ -233,6 +233,45 @@ class SimEnv:
             medoid = idx[np.argmin(np.linalg.norm(P[idx] - P[idx].mean(0), axis=1))]
             flood_assign(P[medoid], int(lab[medoid]))
         lab[lab >= 0] = [find(l) for l in lab[lab >= 0]]
+
+        # pass 3: find_paths GROUND-TRUTH merge repair. The flood-based passes under-merge when a
+        # doorway is narrow relative to the reachable-region size (flood sampling is too sparse right
+        # at the bottleneck to place a matching pool point within the 30cm cap) -> spurious component
+        # splits that get_path_points would later report as inf (fake structural failures). For the
+        # closest cross-component point pair between every pair of components (capped so this stays
+        # bounded), ask find_paths directly (the actual authority) and union on a real path.
+        uniq0 = np.unique(lab[lab >= 0])
+        if 1 < len(uniq0) <= 60:
+            from scipy.spatial import cKDTree
+            order = np.argsort(-np.array([int((lab == c).sum()) for c in uniq0]))
+            uniq0 = uniq0[order]
+            big = uniq0[:12]                                    # only worth reconciling components with mass
+            calls = 0
+            for i, ca in enumerate(big):
+                if calls >= 40:
+                    break
+                for cb in big[i + 1:]:
+                    if calls >= 40 or find(int(ca)) == find(int(cb)):
+                        continue
+                    ia_all, ib_all = np.where(lab == ca)[0], np.where(lab == cb)[0]
+                    tb = cKDTree(P[ib_all][:, :2])
+                    dist, nn = tb.query(P[ia_all][:, :2], k=1)
+                    ia = ia_all[int(np.argmin(dist))]; ib = ib_all[int(nn[np.argmin(dist)])]
+                    A = P[ia][None, :].astype(np.float64); B = P[ib][None, :].astype(np.float64)
+                    calls += 1
+                    try:
+                        with self._instance.begin_frame():
+                            paths = _guard(lambda: self._game.navigation_service.find_paths(
+                                navigation_system=self._nav_sys, navigation_data=self._nav_data,
+                                num_paths=1, start_points=A, end_points=B), None)
+                        with self._instance.end_frame():
+                            pass
+                        if paths and len(paths) > 0 and len(paths[0]) >= 2:
+                            union(int(ca), int(cb))
+                    except Exception:
+                        self._recover_frame()
+            lab[lab >= 0] = [find(l) for l in lab[lab >= 0]]
+
         uniq, counts = (np.unique(lab[lab >= 0], return_counts=True) if (lab >= 0).any()
                         else (np.array([]), np.array([])))
         sizes = sorted(counts.tolist(), reverse=True)[:5]

@@ -74,3 +74,12 @@ Infinigen 生成的多房间 house，房门可能是关闭的实体几何，导�
 - **造硬结构不重建 level**:`SimEnv._spawn_blockers` 运行时 spawn 不透明 BlockAll cube 封门洞(`find_doorways.py` 自动检测),navmesh 照 carve,RGB 可见。
 - **Gate(ii) ✅(带 caveat)**(EXP-009):硬世界 96 分支出 4 个真 dead-end(2 个真不可达 pocket+2 个贴墙意图);**obs-M 全部以最高置信漏判**——失败分类 **AUC 0.174 ≪ 0.5**(z≈2.2),其中 2 例 look-ahead 完全是正常房间视野(视觉不可见的结构陷阱)→ **blindspot 非平凡且有结构(系统性把死端评得更"安全"),正是 H1' 现象学前驱**。caveat:正例仅 4,点估计不稳——失败稀缺性本身就是放量论据(要刻画 blindspot 分布需更多带陷阱的世界)。
 **结论(待 PI 否决前有效):放量解锁。** 路线:① M1+Multi 双场景 LOSO;② Infinigen 结构旋钮(dead-end/窄道/封门)生成 ~10–30 场景 + 失败富集采样(trap-biased);③ Phase 0 本体(最小 π,blindspot↔fail 验 H1')。
+
+---
+## Thread #6 — M1+Multi 双场景 LOSO:跨场景泛化不成立,放量②改路(2026-07-17)
+【PI】【2026-07-17】 启动 M1+Multi 双场景 LOSO 验证跨场景泛化。
+【Agent】【2026-07-17】
+- **M1 关卡重建**(level 槽换回,含全部 Bug1/2 修复)+ **第三处帧/连通性坑修复**:M1 自测首次 6/9,`_label_components` 把单室 navmesh 误判成两个近似对半的连通块(窄门瓶颈处 flood 采样密度不足,30cm 阈值欠合并——与 Multi 曾经的"误合并"相反的失败模式)。用 `find_paths` 真值核验最近跨块点对(25-27cm,全部证实连通)确认是标注 bug,加第三道 `find_paths` 核验合并遍修复,M1 自测转 9/9。
+- **M1 hard-world 域内独立复现 blindspot**:dead_ends=4(与 Multi EXP-009 一致),结构性失败分类 AUC=0.747(良好,与 Multi 域内 0.174 强烈反差,说明 blindspot 严重程度是场景相关的,不是固定常数)。
+- **跨场景零样本 LOSO(PCA/ridge 仅在训练场景拟合)不成立**:结构性失败 AUC 训 Multi→测 M1=0.648、训 M1→测 Multi=0.458(≈随机);U 回归方向不对称(M1→Multi Spearman 0.367 显著但 R²为负,反向 −0.14 不显著)。caveat:每方向正例仅 4,AUC 置信区间宽,是"不确定"而非"证伪"。
+**结论(待 PI 否决前有效):** 单场景 blindspot 已在 Multi/M1 两个独立场景复现,H1' 前驱证据扎实;但当前 obs-M(单场景训练的 ridge+DINOv2-PCA)是 scene-specific 的,尚未学到跨场景通用的"死端长什么样"。**放量②的目标调整**:不再是"零样本验证泛化",而是"多场景混合训练出跨场景通用 M"——需 Infinigen 结构旋钮生成 ~10-30 场景 + trap-biased 失败富集采样,训练集本身跨场景混合。

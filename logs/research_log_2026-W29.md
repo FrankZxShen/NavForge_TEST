@@ -166,3 +166,27 @@
 - **Gate(ii) 判定：达标(带样本量 caveat)。** blindspot 非平凡成立:真结构性失败存在、obs-M 以最高置信漏判、其中一半在视觉上不可见(真信息缺失,非模型弱)。caveat:正例仅 4,AUC 点估计不稳;**失败稀缺性本身就是放量的论据**——要刻画 blindspot 分布需要更多带陷阱结构的世界。
 - **放量裁决(Discussion #4 门槛)：Gate(i) ✅ + Gate(ii) ✅ → 放量解锁。** 下一步:① Multi/M1 双场景 LOSO(重建 level 槽为 M1);② Infinigen 结构旋钮(dead-end/窄道/封门)生成更多世界,失败富集采样(trap-biased frontier);③ Phase 0 本体(最小 π + blindspot↔fail 验 H1')。
 - **工具注：** 几何 oracle 在含 inf 特征(geo_dp_to_waypoint=inf)时 NaN,后续修 oracle 特征清洗;简单世界数据备份 `branches_bak_dps24_easy`(hard 数据在 `branches/`)。
+
+---
+
+### EXP-2026W29-010 · M1+Multi 双场景 LOSO:跨场景泛化的诚实读数(2026-07-17)
+
+- **源意图：** 按放量路线①,启动 M1+Multi 双场景 LOSO 验证跨场景泛化。
+- **M1 关卡重建：** level 槽换回 M1(dup+导入 USD+含全部 Bug1/2 修复的 `build_level_infinigen.py`,15 面墙+16 家具障碍盒+1200lm/5000K 真实光照),渲染/rollout 验收通过(A* 3/3 段可达)。
+- **关键 bug(第三处帧/连通性坑,已修)：** M1 首次 `SimEnv` 自测 6/9,`_label_components` 把单室navmesh 误判成两个几乎对半的连通块(1545/1323)。诊断脚本直接用 `find_paths` 核验最近的 5 对跨块点对(距离仅 25-27cm)——**全部真实连通**,证实是 flood 采样在窄门瓶颈处密度不足导致的欠合并(union-find 的 30cm 阈值对 M1 窄门缝过紧),与 Multi 相反的失败模式(该处欠合并、Multi 是曾经的误合并)。**修法**:在 `_label_components` 加第三道 `find_paths` 真值核验遍——对最大的若干连通块两两取最近跨块点对,`find_paths` 证实连通才合并(不会引入误合并,因为只在证实后才 union,调用数有上限)。修后 M1 单一连通块(3000/3000),自测 **9/9 ALL PASS**。
+- **数据产出(M1, dps24,与 Multi 同规模)：**
+  | 世界 | 读数 |
+  |---|---|
+  | **M1 easy**(geo 过滤采样)| Gate(i) obs-M Spearman 0.296(p=0.003,R²−0.03,弱于 Multi 的 0.61);几何 oracle 仅 0.50/R²0.15(单室几何多样性低,U 更难猜);dead_ends=0(印证"可达过滤→无失败"结论跨场景成立);(C) 有害分支 AUC 0.656 |
+  | **M1 hard**(2 封门+euclid 意图)| Gate(i) Spearman 0.384/R²0.08(几何 oracle 0.676/0.425);**dead_ends=4**(与 Multi 一致!);**(B) 结构性失败分类 AUC=0.747**(M1 域内,obs-M 能较好识别自家死端,与 Multi 域内 AUC=0.174 形成强烈反差);(C) 有害分支 AUC 0.761 |
+- **跨场景 LOSO(hard-world, `loso_outcome.py`,PCA/ridge 仅在训练场景上拟合)：**
+  | 方向 | (A) U回归 Spearman | (B) 结构性失败 AUC | (C) 有害分支 AUC |
+  |---|---|---|---|
+  | 训练 Multi → 测 M1 | −0.14(p=0.17,不显著)| 0.648 | 0.559 |
+  | 训练 M1 → 测 Multi | **0.367(p=0.0002,显著)但 R²=−0.14** | 0.458(≈随机)| 0.670 |
+- **诚实解读：**
+  1. **U 回归泛化不对称**:M1→Multi 保留了等级序(Spearman 显著)但绝对值失校准(R²为负);Multi→M1 完全不泛化。较可能的原因是 Multi(多房间、视觉更丰富)训出的 PCA 子空间偏向记忆 Multi 特有的纹理/布局,而 M1(单室、更简单)训出的子空间捕捉的是更通用的"开阔 vs 挡墙"规律,故更易迁移到复杂场景,反向则难。
+  2. **blindspot(结构性失败分类)零样本跨场景不成立,且方向不一致**:M1 域内 AUC 0.747 良好,但一迁移到 Multi 就跌到 0.458(≈随机);反向 Multi→M1 有 0.648 的部分迁移。**两个场景各自的域内 blindspot 都成立(EXP-009 的 0.174 与本次 M1 的 0.747,均显著偏离 0.5),但检测器本身不能零样本跨场景复用**——这与 H1' 核心假设(blindspot 存在)不矛盾,只说明当前 M(单场景训练的 ridge+DINOv2-PCA)是 scene-specific 的,尚未学到跨场景通用的"死端长什么样"。
+  3. **caveat(必须强调）**：每个方向的正例仅 4 个,AUC 置信区间极宽(Hanley-McNeil 下 n_pos=4 时 SE 常 >0.2),0.458 vs 0.648 的差异本身可能就在噪声范围内——**这是"不确定"而非"证伪跨场景泛化"**。
+- **对放量路线的指导：** 印证了 Discussion #4/#5 一直强调的"放量门"逻辑——单场景 blindspot 已两次独立复现(Multi EXP-009、M1 本次),H1' 前驱证据扎实;但 blindspot **检测器**的跨场景通用性需要更多场景+更多失败样本才能训出/验证,不能指望当前 n=96×2 场景的 ridge 探针零样本泛化。**下一步（放量路线②）从"验证泛化"改为"训一个跨场景通用的 M"**：需要 Infinigen 结构旋钮生成 ~10-30 场景 + trap-biased 失败富集采样,把训练集本身做成多场景混合(而非在 A 上训、零样本测 B),再评估 LOSO。
+- **工具产出：** `loso_outcome.py`(新增,跨场景 PCA/ridge 训测分离);`build_branches.py` 现在 easy/hard/M1/Multi 全部写 scene-tagged 副本(`branches_<tag>.{csv,parquet}` 等),避免共享文件名互相覆盖;M1 easy/hard 的 branches/lookahead 数据均备份(`bak_hard_M1_exp010`、`rgb/M1_easy_bak`、`rgb/M1_hard_bak`,`branches_M1_easy.*`)。

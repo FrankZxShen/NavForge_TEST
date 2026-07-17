@@ -96,9 +96,14 @@ def build(tag, out_dir, cfg):
                 metas[str(b["branch_id"])] = m
             print(f"[BUILD] probed {i+1}/{len(branches)} (branch {b['branch_id']}, {b['branch_type']})", flush=True)
 
-    json.dump({tag: dps}, open(os.path.join(bdir, "decision_points.json"), "w"), indent=2)
-    json.dump({tag: branches}, open(os.path.join(bdir, "branches_raw.json"), "w"), indent=2)
-    json.dump(metas, open(os.path.join(bdir, "probe_metadata.json"), "w"), indent=2)
+    # scene-tagged copies (so a second scene's build doesn't clobber the first, needed for LOSO)
+    # AND untagged "current scene" copies (kept for backward compat with single-scene scripts).
+    for fname, payload in [("decision_points.json", {tag: dps}),
+                          ("branches_raw.json", {tag: branches}),
+                          ("probe_metadata.json", metas)]:
+        json.dump(payload, open(os.path.join(bdir, fname), "w"), indent=2)
+        stem, ext = os.path.splitext(fname)
+        json.dump(payload, open(os.path.join(bdir, f"{stem}_{tag}{ext}"), "w"), indent=2)
 
     # ---- assemble analysis-ready parquet (grounded columns + U) ----
     all_ids = set()
@@ -129,6 +134,8 @@ def build(tag, out_dir, cfg):
     pq = os.path.join(bdir, "branches.parquet")
     df.to_parquet(pq)
     df.to_csv(os.path.join(bdir, "branches.csv"), index=False)
+    df.to_parquet(os.path.join(bdir, f"branches_{tag}.parquet"))       # scene-tagged (LOSO-safe)
+    df.to_csv(os.path.join(bdir, f"branches_{tag}.csv"), index=False)
 
     finite = df["U"].notna().sum() if "U" in df else 0
     print("================ BUILD BRANCHES RESULTS ================", flush=True)
