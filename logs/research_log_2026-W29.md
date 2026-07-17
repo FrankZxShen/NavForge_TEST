@@ -190,3 +190,19 @@
   3. **caveat(必须强调）**：每个方向的正例仅 4 个,AUC 置信区间极宽(Hanley-McNeil 下 n_pos=4 时 SE 常 >0.2),0.458 vs 0.648 的差异本身可能就在噪声范围内——**这是"不确定"而非"证伪跨场景泛化"**。
 - **对放量路线的指导：** 印证了 Discussion #4/#5 一直强调的"放量门"逻辑——单场景 blindspot 已两次独立复现(Multi EXP-009、M1 本次),H1' 前驱证据扎实;但 blindspot **检测器**的跨场景通用性需要更多场景+更多失败样本才能训出/验证,不能指望当前 n=96×2 场景的 ridge 探针零样本泛化。**下一步（放量路线②）从"验证泛化"改为"训一个跨场景通用的 M"**：需要 Infinigen 结构旋钮生成 ~10-30 场景 + trap-biased 失败富集采样,把训练集本身做成多场景混合(而非在 A 上训、零样本测 B),再评估 LOSO。
 - **工具产出：** `loso_outcome.py`(新增,跨场景 PCA/ridge 训测分离);`build_branches.py` 现在 easy/hard/M1/Multi 全部写 scene-tagged 副本(`branches_<tag>.{csv,parquet}` 等),避免共享文件名互相覆盖;M1 easy/hard 的 branches/lookahead 数据均备份(`bak_hard_M1_exp010`、`rgb/M1_easy_bak`、`rgb/M1_hard_bak`,`branches_M1_easy.*`)。
+
+---
+
+### EXP-2026W29-011 · 放量②执行:8 个 Infinigen 新场景入库,多场景数据批产中(2026-07-17,过夜跑批)
+
+- **源意图：** 按调整后的放量②路线(多场景混合训练跨场景通用 M),生成/导入 Infinigen 结构场景并批产 hard-world 分支数据。
+- **关键捷径(省数小时)：** 调研发现 `infinigen/outputs/indoors_dataset/10scenes/` 下已有 **10 个同批次生成完毕的多房间场景**(与 Multi 同配置 fast_solve,`fine/scene.blend` 就绪)——无需重跑 Blender 生成,只需 USD 导出。9 个未用场景并行导出(每个 ~8min/1.7-5GB),8 个成功;**743adc31(Trap7)几何损坏弃用**(footprint 溢出到 10^23 m,个别 mesh 变换退化,不值得修)。
+- **场景清单(Trap1-9,除 Trap7)：** Trap1=6cbac47b(5室,弧形墙),Trap2=2bcef6dc(6室),Trap3=5528dc02(5室),Trap4=c67cad4(5室,最小),Trap5=2052c843(5室),Trap6=22f47ddc(5室),Trap8=6401c066(6室),Trap9=d65ecde(**11室,24.5×24m,最大**)。全部完成:USD 导出→几何/墙体/家具提取(`extract_scene_geometry/walls/furniture`)→门洞检测(`find_doorways`,每场景 6-15 个)→封堵配置(`blockers_<tag>.json`)。
+- **Trap1 全链路验收通过：** UE 导入(171 墙障+56 家具障碍+1200lm 光照)→navmesh NAVIGABLE 1500/1500→A* 绕行 2.9x→具身 rollout 6/6 段可达→分支采样跑批中。
+- **本轮修的三个工程坑(全部影响批产稳定性)：**
+  1. **`pxr`(USD)只在 infinigen env**,spear-env 没有——提取脚本须用 infinigen env 跑。
+  2. **重场景单帧 RPC 超时(60s)崩整个采样进程**:Trap1 资产多(相机 teleport 后 asset streaming/着色器编译卡顿),`_capture` 的一次 end_frame 超时就把 96 分支进度全丢(结果只在最后统一写盘)。修:①`_capture` 加 **3 次重试+帧恢复**;②`build_branches` 探测循环**单分支失败容错**(跳过该分支继续,不丢已完成进度);③`capture_lookahead` 同样容错;④config `CLIENT_INTERNAL_TIMEOUT_SECONDS` 60→180(注:实际运行时仍按 60s 生效,该配置的传播机制存疑,但重试+容错已使其不再致命)。
+  3. **新场景忘生成 blockers 配置会直接 FileNotFoundError**——门洞检测/封堵配置是每个场景的前置步骤(已补全 9 场景)。
+- **批产参数决策:** 新场景 dps=12(48 分支/场景,而非 24/96)——8 场景 ×48=384 分支,加上已有 Multi/M1 hard 各 96,**总计 ~576 分支、预期 ~25-30 个真结构性失败**,数据量足够多场景混合训练;单场景耗时减半,过夜可全部跑完。
+- **过夜自动化:** `overnight_runner.sh`(setsid 脱离会话)——等 Trap1 完成→自动跑 `batch_remaining_scenes.sh`(Trap4→6→3→2→8→5→9 由小到大串行:dup→build_level→branches(hard)→lookahead,每场景带超时与失败跳过,状态写 `batch_status.log`)。
+- **明日续接:** ①查 `batch_status.log` 与各场景 `branches_<tag>.parquet`(dead_ends 计数);②混合训练版 outcome-M(所有场景 pooled,留一场景 LOSO 评估);③记 EXP-012,判多场景混合训练的跨场景泛化是否成立。

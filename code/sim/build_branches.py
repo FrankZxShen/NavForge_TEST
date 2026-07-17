@@ -91,7 +91,14 @@ def build(tag, out_dir, cfg):
 
         metas = {}
         for i, b in enumerate(branches):
-            m = probe_branch(env, b, cfg, rgb_dir)
+            try:
+                m = probe_branch(env, b, cfg, rgb_dir)
+            except Exception as e:
+                # a single branch's capture exhausting its retries (heavy scene, transient RPC
+                # hitch) shouldn't lose every branch already probed -> skip it, recover, continue.
+                print(f"[BUILD] probe FAILED branch {b['branch_id']}: {type(e).__name__}: {e}", flush=True)
+                env._recover_frame()
+                m = None
             if m is not None:
                 metas[str(b["branch_id"])] = m
             print(f"[BUILD] probed {i+1}/{len(branches)} (branch {b['branch_id']}, {b['branch_type']})", flush=True)

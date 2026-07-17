@@ -416,7 +416,22 @@ class SimEnv:
         return new_pos, new_angle, reached
 
     # ---------------------------------------------------------------- observation (UE render)
-    def _capture(self, pos_ext, angle, pitch_deg=0.0):
+    def _capture(self, pos_ext, angle, pitch_deg=0.0, max_tries=3):
+        # Heavy scenes occasionally blow the RPC round-trip budget on a single frame (asset
+        # streaming/shader compilation hitch just after level load, or a GPU-heavy view). That's
+        # transient, not corruption -> retry with frame recovery instead of killing the whole
+        # branch-building run over one slow frame.
+        last_exc = None
+        for attempt in range(max_tries):
+            try:
+                return self._capture_once(pos_ext, angle, pitch_deg)
+            except Exception as e:
+                last_exc = e
+                spear.log(f"  [_capture retry {attempt+1}/{max_tries}] {type(e).__name__}: {e}")
+                self._recover_frame()
+        raise last_exc
+
+    def _capture_once(self, pos_ext, angle, pitch_deg=0.0):
         ue = self._ue_cm(pos_ext)
         x, y, z = float(ue[0]), float(ue[1]), float(ue[2]) + EYE * CM
         yaw = math.degrees(angle)

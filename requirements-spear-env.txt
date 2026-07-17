@@ -7,3 +7,12 @@ opencv-python==4.10.0.84
 PyYAML==6.0.3
 msgpack
 msgpack-rpc-python
+# --- analysis stack (branch data + outcome-M + LOSO); DINOv2 runs on CPU fine ---
+pandas==2.2.3
+pyarrow==25.0.0
+matplotlib==3.11.0
+tqdm==4.68.4
+torch==2.13.0
+transformers==5.14.0
+# DINOv2 weights are pulled from ModelScope (HF may be unreachable), see README §4.3
+modelscope==1.38.1
