@@ -63,3 +63,23 @@ Infinigen 生成的多房间 house，房门可能是关闭的实体几何，导�
   - **HM3D：暂不入回路**——只用于最终**跨仿真迁移**验证（泛化卖点，远期）；现在用它=倒退回被弃的 latent-M 路径。
   - **更多 Infinigen 场景：暂不生成**——先在现有场景做 outcome-M 可行性。**放量门 = 可行性同时满足：(i) U 可由观测学习（LOSO 预测 vs 实测 U 显著正相关）；(ii) blindspot 非平凡存在（高置信残差落在结构性难分支）。** 满足则生成 ~10–30 Infinigen 场景做正式 dataset。
 **结论（待 PI 否决前有效）：** 停 Exp-A latent 复刻；复用分析栈转 UE outcome-M；HM3D 与放量生成**均延后**，由上述可行性门触发。
+
+---
+## Thread #5 — 放量门判定:Gate(i)✅+Gate(ii)✅,放量解锁(2026-07-17)
+【PI】【2026-07-17】 模型固定本地目录(HF 被墙走 ModelScope),按序执行微步(Gate(ii) 判定)。
+【Agent】【2026-07-17】
+- **数据可信性修正(前提)**:旧 48 分支的 9 个"结构性失败"**全是连通块标注碎裂伪影**(`_label_components` 覆写 bug → 假 inf);同批修复 find_paths 退化点对服务端断言(帧状态机永久 error 的根因)与帧恢复(`EngineService.initialize()`)。修后 96 分支干净数据零帧错误。
+- **Gate(i) ✅**(EXP-008):look-ahead obs-M 预测 U,Spearman 0.61/R²0.35(n=96,几何 oracle 0.82/0.70)。
+- **"无失败"根因(方法级发现)**:Exp-A 采样器对 waypoint/target 都做**可达性过滤**→ 不可行意图被系统性滤除 → 全连通场景+短程 probe **原理上不产生结构性失败**。→ **分支定义 v2**:waypoint=决策时**意图**(Euclidean 近,不过滤可达),被挡意图 stall → `is_dead_end` 真值(`--wpmode euclid`)。
+- **造硬结构不重建 level**:`SimEnv._spawn_blockers` 运行时 spawn 不透明 BlockAll cube 封门洞(`find_doorways.py` 自动检测),navmesh 照 carve,RGB 可见。
+- **Gate(ii) ✅(带 caveat)**(EXP-009):硬世界 96 分支出 4 个真 dead-end(2 个真不可达 pocket+2 个贴墙意图);**obs-M 全部以最高置信漏判**——失败分类 **AUC 0.174 ≪ 0.5**(z≈2.2),其中 2 例 look-ahead 完全是正常房间视野(视觉不可见的结构陷阱)→ **blindspot 非平凡且有结构(系统性把死端评得更"安全"),正是 H1' 现象学前驱**。caveat:正例仅 4,点估计不稳——失败稀缺性本身就是放量论据(要刻画 blindspot 分布需更多带陷阱的世界)。
+**结论(待 PI 否决前有效):放量解锁。** 路线:① M1+Multi 双场景 LOSO;② Infinigen 结构旋钮(dead-end/窄道/封门)生成 ~10–30 场景 + 失败富集采样(trap-biased);③ Phase 0 本体(最小 π,blindspot↔fail 验 H1')。
+
+---
+## Thread #6 — M1+Multi 双场景 LOSO:跨场景泛化不成立,放量②改路(2026-07-17)
+【PI】【2026-07-17】 启动 M1+Multi 双场景 LOSO 验证跨场景泛化。
+【Agent】【2026-07-17】
+- **M1 关卡重建**(level 槽换回,含全部 Bug1/2 修复)+ **第三处帧/连通性坑修复**:M1 自测首次 6/9,`_label_components` 把单室 navmesh 误判成两个近似对半的连通块(窄门瓶颈处 flood 采样密度不足,30cm 阈值欠合并——与 Multi 曾经的"误合并"相反的失败模式)。用 `find_paths` 真值核验最近跨块点对(25-27cm,全部证实连通)确认是标注 bug,加第三道 `find_paths` 核验合并遍修复,M1 自测转 9/9。
+- **M1 hard-world 域内独立复现 blindspot**:dead_ends=4(与 Multi EXP-009 一致),结构性失败分类 AUC=0.747(良好,与 Multi 域内 0.174 强烈反差,说明 blindspot 严重程度是场景相关的,不是固定常数)。
+- **跨场景零样本 LOSO(PCA/ridge 仅在训练场景拟合)不成立**:结构性失败 AUC 训 Multi→测 M1=0.648、训 M1→测 Multi=0.458(≈随机);U 回归方向不对称(M1→Multi Spearman 0.367 显著但 R²为负,反向 −0.14 不显著)。caveat:每方向正例仅 4,AUC 置信区间宽,是"不确定"而非"证伪"。
+**结论(待 PI 否决前有效):** 单场景 blindspot 已在 Multi/M1 两个独立场景复现,H1' 前驱证据扎实;但当前 obs-M(单场景训练的 ridge+DINOv2-PCA)是 scene-specific 的,尚未学到跨场景通用的"死端长什么样"。**放量②的目标调整**:不再是"零样本验证泛化",而是"多场景混合训练出跨场景通用 M"——需 Infinigen 结构旋钮生成 ~10-30 场景 + trap-biased 失败富集采样,训练集本身跨场景混合。

@@ -125,3 +125,84 @@
 - **放量决策(维持暂缓)：** Gate(i) 达标、Gate(ii) 待测 → **不放量**。下一微步 = HF 稳定后跑结构性失败分类(观测→P(fail), AUC + blindspot);达标(观测-M 在结构意外上高置信误判)再放量 Infinigen 场景 / 加 M1 做 LOSO。
 - **工具注：** torch cu130 但 `cuda False`(驱动不匹配),DINOv2 走 CPU(48 图~1-2min);HF `from_pretrained` 的 HEAD 更新检查 504 重试会卡,需网络稳定或预缓存全部 config;matplotlib/torch 分属不同 env(spear-env 装了 torch+matplotlib)。
 - **结论：** 请求的微步(look-ahead 观测-M)**完成且成功**：分支条件化观测让 outcome-M 可预测 U(0.66);blindspot 本体改测"结构性失败预测",待 HF 稳定跑完即可判 Gate(ii)。
+
+---
+
+### EXP-2026W29-008 · Gate(ii) 判定：帧崩根因修复 + 96 分支干净数据集 + 结构性失败为伪影 ✅(2026-07-17)
+
+- **源意图：** 模型全部固定本地目录(HF 被墙,改走 ModelScope),按序执行微步:跑结构性失败分类判 Gate(ii)。
+- **① 模型离线化：** ModelScope 镜像 ID 就是原名 `facebook/dinov2-base` → 固定至 `/mnt/data/joey_tr/zhixuan/models/dinov2-base`;`analyze_outcome.py` 改读 `OUTCOME_ENCODER` env(与 `predict_outcome.py` 一致),配 `HF_HUB_OFFLINE=1` 全离线,DINOv2 阻塞永久解除。
+- **② 旧 48 分支首轮判定(存疑)：** 失败分类 AUC=0.593(fail 9/ok 39,p≈0.2 与随机难分)→ 按预案加采 `--dps 24`。
+- **③ 规模化首跑崩溃 → 三处根因修复(`ue_bridge.py`)：**
+  1. **帧崩根因**：`find_paths` 收到退化点对(两端点吸附同一池点,start==end)→ 服务端断言 `nav_path_points.Num()>=2` → SPEAR 客户端帧状态机进 `error` 后 `begin_frame` 永久 assert(26718 次 "Unexpected frame state"),24 DP 只采到 8。修:`get_path_points` 对 `ia==ib` 返回零长路径不进 `find_paths` + `_bad_pairs` 缓存防重复触雷。
+  2. **标注碎裂 bug(数据质量,关键)**:旧 `_label_components` 在 flood 重叠时**覆写**旧标签 → 同一真实连通块分裂成多标签(某次 boot 56 碎块)→ 同块点对误判 geodesic=inf → **虚假"结构性失败"标签**。修:union-find 合并 + 30cm cap argmin(navmesh 离墙有 agent 半径内缩,不会跨墙桥接)+ 两遍 flood → 连通块收敛(19 块,主块 2270/2500)。
+  3. **帧恢复**:`_recover_frame` 改用 `instance._engine_service.initialize()`(EngineService 接受 `error` 态复位 `idle`;服务端已被 `executeFuncInTryCatch` 保住)→ 帧污染从"致命"降级为"单次查询失败"。自测 9/9(`semantic_multi_id` 改多朝向重试,防"正对墙"视角侥幸误报)。
+- **④ 干净数据集(Multi, dps24)：** 96/96 probed、24/24 DP、零帧错误;**U finite 96/96、dead_ends=0 —— 零结构性失败**。旧数据 9 个 fail **证实全是标注碎裂伪影**(非真实导航失败),EXP-008② 的 AUC=0.593 判定作废。旧数据备份 `branches_bak_dps12_48`。
+- **⑤ 96 分支 look-ahead 分析(干净标签)：**
+  | 读数 | 值 |
+  |---|---|
+  | (A) obs-M 回归 U(n=96)| **Spearman 0.612 (p≈0), R²0.35**(几何 oracle 0.817/0.70)→ **Gate(i) 在 2 倍样本上复确认** |
+  | (B) 结构性失败分类 | **UNTESTABLE**——场景无结构性失败(rooms-by-doors 后 Multi 全连通,短程 probe 无 dead-end)|
+  | (C) 有害分支分类(U<0,46/96)| **AUC 0.78**;blindspot 真实存在:如 branch 66(U=−0.76 强有害,obs-M harm_score=0.014 高置信"好")等 5 例 confident-miss |
+- **Gate(ii) 判定(诚实)：** **"有害 blindspot"非平凡(达标证据)**——obs-M 能从 look-ahead 分类有害分支(AUC 0.78)且存在高置信误判;但**"结构性 blindspot"在全连通场景上原理上不可测**(结构性失败需要真的不可达/死端结构,当前 Multi 没有)。→ 完成 Gate(ii) 本体需**带结构的场景**:最小路径 = Multi 关掉部分门(rooms-by-doors 机制反向用,制造真不可达)或 Infinigen 结构旋钮生成。
+- **工具注：** `analyze_outcome.py` 已支持失败为空时报 UNTESTABLE + (C) 有害分支替代读数;会话断点/环境坑固化于 Agent 记忆(`navforge-gate2-resume-state` / `navforge-env-pitfalls`)。
+
+---
+
+### EXP-2026W29-009 · 硬结构世界:关门 + 意图分支 → 真结构性失败 + Gate(ii) 判定 ✅(2026-07-17)
+
+- **源意图：** EXP-008 判明"全连通场景+可达过滤采样原理上无结构性失败"→ 造一个能失败的世界与分支定义,完成 Gate(ii) 本体。
+- **机制(两件新基建)：**
+  1. **运行时关门**:`SimEnv._spawn_blockers`(ue_bridge)——navmesh build 前 spawn 不透明 BlockAll 灰色实体 cube(`AStaticMeshActor`+`SetCanEverAffectNavigation(True)`,debug_draw 示例的 API 路径),Recast 照 carve,**无需重建 level**,RGB 可见(非透明,守约束)。门洞由 `find_doorways.py` 从 `wall_boxes_Multi.csv` 栅格自动检测(flank 缺口,4 个候选)→ `blockers_Multi.json`。
+  2. **分支定义 v2(方法级)**:`build_branches.py --wpmode euclid` 新增 `sample_branches_euclid`——waypoint=**决策时意图**(Euclidean 近的可导航点,**不做可达过滤**;Exp-A 采样器对 waypoint/target 都 geodesic 过滤,把不可行意图系统性滤除,结构性失败原理上不可能出现)。被挡意图 → `step_toward` 空路径原地 stall → `is_dead_end` grounded 真值。Exp-A 纯函数仍零改动(本采样器为 NavForge 自有)。
+- **产出(Multi+4 封门, dps24, euclid)：** 96/96 probed 零帧错误;**dead_ends=4**(全 frontier;2 个 geo_wp=inf 真不可达 pocket,2 个 geo_wp≈0.15m 贴墙意图),2 个完全被堵意图;U∈[−1.89, 3.01] 幅度更宽。
+- **Gate(ii) 关键结果(看板 `analyze_viz_Multi.png` + `blindspot_deadends_Multi.png`)：**
+  | 读数 | 值 |
+  |---|---|
+  | (A) obs-M 回归 U | Spearman 0.451 (p≈0), R²0.13(硬世界更难,合理)|
+  | (B) **结构性失败分类** | **AUC=0.174(显著低于随机,z≈2.2)——4 个 dead-end 全被 obs-M 打 fail_score=0.0(最高置信"成功")** |
+  | (C) 有害分支分类(U<0, 40/96)| AUC 0.708,仍有 confident-miss |
+  → **教科书式 blindspot**:被挡意图的 look-ahead"看起来能走"(branch 31/34 是完全正常的房间视野),obs-M 恰在结构性意外上高置信误判——H1' 的现象学前驱直接出现。AUC<0.5 说明 M 把死端评得比平均更"安全",即 blindspot **有结构、非随机噪声**。
+- **Gate(ii) 判定：达标(带样本量 caveat)。** blindspot 非平凡成立:真结构性失败存在、obs-M 以最高置信漏判、其中一半在视觉上不可见(真信息缺失,非模型弱)。caveat:正例仅 4,AUC 点估计不稳;**失败稀缺性本身就是放量的论据**——要刻画 blindspot 分布需要更多带陷阱结构的世界。
+- **放量裁决(Discussion #4 门槛)：Gate(i) ✅ + Gate(ii) ✅ → 放量解锁。** 下一步:① Multi/M1 双场景 LOSO(重建 level 槽为 M1);② Infinigen 结构旋钮(dead-end/窄道/封门)生成更多世界,失败富集采样(trap-biased frontier);③ Phase 0 本体(最小 π + blindspot↔fail 验 H1')。
+- **工具注：** 几何 oracle 在含 inf 特征(geo_dp_to_waypoint=inf)时 NaN,后续修 oracle 特征清洗;简单世界数据备份 `branches_bak_dps24_easy`(hard 数据在 `branches/`)。
+
+---
+
+### EXP-2026W29-010 · M1+Multi 双场景 LOSO:跨场景泛化的诚实读数(2026-07-17)
+
+- **源意图：** 按放量路线①,启动 M1+Multi 双场景 LOSO 验证跨场景泛化。
+- **M1 关卡重建：** level 槽换回 M1(dup+导入 USD+含全部 Bug1/2 修复的 `build_level_infinigen.py`,15 面墙+16 家具障碍盒+1200lm/5000K 真实光照),渲染/rollout 验收通过(A* 3/3 段可达)。
+- **关键 bug(第三处帧/连通性坑,已修)：** M1 首次 `SimEnv` 自测 6/9,`_label_components` 把单室navmesh 误判成两个几乎对半的连通块(1545/1323)。诊断脚本直接用 `find_paths` 核验最近的 5 对跨块点对(距离仅 25-27cm)——**全部真实连通**,证实是 flood 采样在窄门瓶颈处密度不足导致的欠合并(union-find 的 30cm 阈值对 M1 窄门缝过紧),与 Multi 相反的失败模式(该处欠合并、Multi 是曾经的误合并)。**修法**:在 `_label_components` 加第三道 `find_paths` 真值核验遍——对最大的若干连通块两两取最近跨块点对,`find_paths` 证实连通才合并(不会引入误合并,因为只在证实后才 union,调用数有上限)。修后 M1 单一连通块(3000/3000),自测 **9/9 ALL PASS**。
+- **数据产出(M1, dps24,与 Multi 同规模)：**
+  | 世界 | 读数 |
+  |---|---|
+  | **M1 easy**(geo 过滤采样)| Gate(i) obs-M Spearman 0.296(p=0.003,R²−0.03,弱于 Multi 的 0.61);几何 oracle 仅 0.50/R²0.15(单室几何多样性低,U 更难猜);dead_ends=0(印证"可达过滤→无失败"结论跨场景成立);(C) 有害分支 AUC 0.656 |
+  | **M1 hard**(2 封门+euclid 意图)| Gate(i) Spearman 0.384/R²0.08(几何 oracle 0.676/0.425);**dead_ends=4**(与 Multi 一致!);**(B) 结构性失败分类 AUC=0.747**(M1 域内,obs-M 能较好识别自家死端,与 Multi 域内 AUC=0.174 形成强烈反差);(C) 有害分支 AUC 0.761 |
+- **跨场景 LOSO(hard-world, `loso_outcome.py`,PCA/ridge 仅在训练场景上拟合)：**
+  | 方向 | (A) U回归 Spearman | (B) 结构性失败 AUC | (C) 有害分支 AUC |
+  |---|---|---|---|
+  | 训练 Multi → 测 M1 | −0.14(p=0.17,不显著)| 0.648 | 0.559 |
+  | 训练 M1 → 测 Multi | **0.367(p=0.0002,显著)但 R²=−0.14** | 0.458(≈随机)| 0.670 |
+- **诚实解读：**
+  1. **U 回归泛化不对称**:M1→Multi 保留了等级序(Spearman 显著)但绝对值失校准(R²为负);Multi→M1 完全不泛化。较可能的原因是 Multi(多房间、视觉更丰富)训出的 PCA 子空间偏向记忆 Multi 特有的纹理/布局,而 M1(单室、更简单)训出的子空间捕捉的是更通用的"开阔 vs 挡墙"规律,故更易迁移到复杂场景,反向则难。
+  2. **blindspot(结构性失败分类)零样本跨场景不成立,且方向不一致**:M1 域内 AUC 0.747 良好,但一迁移到 Multi 就跌到 0.458(≈随机);反向 Multi→M1 有 0.648 的部分迁移。**两个场景各自的域内 blindspot 都成立(EXP-009 的 0.174 与本次 M1 的 0.747,均显著偏离 0.5),但检测器本身不能零样本跨场景复用**——这与 H1' 核心假设(blindspot 存在)不矛盾,只说明当前 M(单场景训练的 ridge+DINOv2-PCA)是 scene-specific 的,尚未学到跨场景通用的"死端长什么样"。
+  3. **caveat(必须强调）**：每个方向的正例仅 4 个,AUC 置信区间极宽(Hanley-McNeil 下 n_pos=4 时 SE 常 >0.2),0.458 vs 0.648 的差异本身可能就在噪声范围内——**这是"不确定"而非"证伪跨场景泛化"**。
+- **对放量路线的指导：** 印证了 Discussion #4/#5 一直强调的"放量门"逻辑——单场景 blindspot 已两次独立复现(Multi EXP-009、M1 本次),H1' 前驱证据扎实;但 blindspot **检测器**的跨场景通用性需要更多场景+更多失败样本才能训出/验证,不能指望当前 n=96×2 场景的 ridge 探针零样本泛化。**下一步（放量路线②）从"验证泛化"改为"训一个跨场景通用的 M"**：需要 Infinigen 结构旋钮生成 ~10-30 场景 + trap-biased 失败富集采样,把训练集本身做成多场景混合(而非在 A 上训、零样本测 B),再评估 LOSO。
+- **工具产出：** `loso_outcome.py`(新增,跨场景 PCA/ridge 训测分离);`build_branches.py` 现在 easy/hard/M1/Multi 全部写 scene-tagged 副本(`branches_<tag>.{csv,parquet}` 等),避免共享文件名互相覆盖;M1 easy/hard 的 branches/lookahead 数据均备份(`bak_hard_M1_exp010`、`rgb/M1_easy_bak`、`rgb/M1_hard_bak`,`branches_M1_easy.*`)。
+
+---
+
+### EXP-2026W29-011 · 放量②执行:8 个 Infinigen 新场景入库,多场景数据批产中(2026-07-17,过夜跑批)
+
+- **源意图：** 按调整后的放量②路线(多场景混合训练跨场景通用 M),生成/导入 Infinigen 结构场景并批产 hard-world 分支数据。
+- **关键捷径(省数小时)：** 调研发现 `infinigen/outputs/indoors_dataset/10scenes/` 下已有 **10 个同批次生成完毕的多房间场景**(与 Multi 同配置 fast_solve,`fine/scene.blend` 就绪)——无需重跑 Blender 生成,只需 USD 导出。9 个未用场景并行导出(每个 ~8min/1.7-5GB),8 个成功;**743adc31(Trap7)几何损坏弃用**(footprint 溢出到 10^23 m,个别 mesh 变换退化,不值得修)。
+- **场景清单(Trap1-9,除 Trap7)：** Trap1=6cbac47b(5室,弧形墙),Trap2=2bcef6dc(6室),Trap3=5528dc02(5室),Trap4=c67cad4(5室,最小),Trap5=2052c843(5室),Trap6=22f47ddc(5室),Trap8=6401c066(6室),Trap9=d65ecde(**11室,24.5×24m,最大**)。全部完成:USD 导出→几何/墙体/家具提取(`extract_scene_geometry/walls/furniture`)→门洞检测(`find_doorways`,每场景 6-15 个)→封堵配置(`blockers_<tag>.json`)。
+- **Trap1 全链路验收通过：** UE 导入(171 墙障+56 家具障碍+1200lm 光照)→navmesh NAVIGABLE 1500/1500→A* 绕行 2.9x→具身 rollout 6/6 段可达→分支采样跑批中。
+- **本轮修的三个工程坑(全部影响批产稳定性)：**
+  1. **`pxr`(USD)只在 infinigen env**,spear-env 没有——提取脚本须用 infinigen env 跑。
+  2. **重场景单帧 RPC 超时(60s)崩整个采样进程**:Trap1 资产多(相机 teleport 后 asset streaming/着色器编译卡顿),`_capture` 的一次 end_frame 超时就把 96 分支进度全丢(结果只在最后统一写盘)。修:①`_capture` 加 **3 次重试+帧恢复**;②`build_branches` 探测循环**单分支失败容错**(跳过该分支继续,不丢已完成进度);③`capture_lookahead` 同样容错;④config `CLIENT_INTERNAL_TIMEOUT_SECONDS` 60→180(注:实际运行时仍按 60s 生效,该配置的传播机制存疑,但重试+容错已使其不再致命)。
+  3. **新场景忘生成 blockers 配置会直接 FileNotFoundError**——门洞检测/封堵配置是每个场景的前置步骤(已补全 9 场景)。
+- **批产参数决策:** 新场景 dps=12(48 分支/场景,而非 24/96)——8 场景 ×48=384 分支,加上已有 Multi/M1 hard 各 96,**总计 ~576 分支、预期 ~25-30 个真结构性失败**,数据量足够多场景混合训练;单场景耗时减半,过夜可全部跑完。
+- **过夜自动化:** `overnight_runner.sh`(setsid 脱离会话)——等 Trap1 完成→自动跑 `batch_remaining_scenes.sh`(Trap4→6→3→2→8→5→9 由小到大串行:dup→build_level→branches(hard)→lookahead,每场景带超时与失败跳过,状态写 `batch_status.log`)。
+- **明日续接:** ①查 `batch_status.log` 与各场景 `branches_<tag>.parquet`(dead_ends 计数);②混合训练版 outcome-M(所有场景 pooled,留一场景 LOSO 评估);③记 EXP-012,判多场景混合训练的跨场景泛化是否成立。

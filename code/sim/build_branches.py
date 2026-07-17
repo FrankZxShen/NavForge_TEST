@@ -17,7 +17,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)                                              # for ue_bridge
-EXPA = os.environ.get("EXPA_ROOT", "/PATH/TO/Exp-A")
+EXPA = os.environ.get("EXPA_ROOT", "/mnt/data/joey_tr/zhixuan/SAGE_Pro/头脑风暴/Exp-A")
 sys.path.insert(0, EXPA)                                             # for exp_a.src.*
 
 from exp_a.src.sample_decision_points import sample_decision_points_for_scene
@@ -27,11 +27,48 @@ from exp_a.src.compute_U import compute_u_geo, compute_u_cov
 from ue_bridge import SimEnv
 
 _DEF_OUT = os.environ.get("NAVFORGE_OUT",
-                          "/PATH/TO/NAVFORGE_OUT")
+                          "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out")
 
 
 def _arg(f, d):
     return sys.argv[sys.argv.index(f) + 1] if f in sys.argv else d
+
+
+def sample_branches_euclid(env, dp, cfg, rng, branch_id_offset):
+    # NavForge branch definition v2 (EXP-009): waypoint = decision-time INTENT — a navigable point
+    # EUCLIDEAN-near the DP, NOT reachability-filtered (exp_a's sampler filters by geodesic, which
+    # rejects every infeasible intent and so can never produce a structural failure). A blocked
+    # intent (closed door / wall between DP and waypoint) makes step_toward stall -> is_dead_end
+    # grounded label. Branch types mirror exp_a.sample_branches (target_biased / random_far / frontier).
+    K = cfg["K"]; wmin, wmax = cfg["waypoint_min_dist"], cfg["waypoint_max_dist"]
+    dp_pos = np.array(dp["pos"]); target_nav = np.array(dp["target"]["nav_point"])
+    P = np.asarray([env._ext_m(p) for p in env._nav_pool])           # external m, y-up
+    P = P[np.abs(P[:, 1] - env.floor_height) < 0.5]
+    d = np.linalg.norm(P - dp_pos, axis=1)
+    C = P[(d >= wmin) & (d <= wmax)]
+    if len(C) == 0:
+        return []
+    branches = []
+    tdir = target_nav - dp_pos
+    tdir = tdir / (np.linalg.norm(tdir) + 1e-9)
+    for bi, btype in enumerate(["target_biased"] + ["random_far"] + ["frontier"] * (K - 2)):
+        if btype == "target_biased":
+            delta = C - dp_pos
+            cos = (delta @ tdir) / (np.linalg.norm(delta, axis=1) + 1e-9)
+            wp = C[int(np.argmax(cos))]
+        elif btype == "random_far":
+            dC = np.linalg.norm(C - dp_pos, axis=1)
+            far = C[dC >= min(wmin * 1.5, wmax * 0.5)]
+            wp = (far if len(far) else C)[int(rng.integers(len(far) if len(far) else len(C)))]
+        else:
+            wp = C[int(rng.integers(len(C)))]
+        branches.append({
+            "dp_id": dp["dp_id"], "branch_id": branch_id_offset + len(branches), "branch_idx": bi,
+            "branch_type": btype, "waypoint": wp.tolist(), "dp_pos": dp["pos"], "dp_angle": dp["angle"],
+            "target": dp["target"],
+            "geo_dp_to_waypoint": float(env.geodesic_distance(dp_pos, wp)),   # inf allowed = blocked intent
+        })
+    return branches
 
 
 def build(tag, out_dir, cfg):
@@ -45,22 +82,35 @@ def build(tag, out_dir, cfg):
         dps = sample_decision_points_for_scene(env, tag, cfg, rng, dp_id_offset=0)
         print(f"[BUILD] decision points: {len(dps)}", flush=True)
 
+        sampler = sample_branches_euclid if cfg.get("wpmode") == "euclid" else sample_branches_for_dp
         branches, off = [], 0
         for dp in dps:
-            bs = sample_branches_for_dp(env, dp, cfg, rng, off)
+            bs = sampler(env, dp, cfg, rng, off)
             branches.extend(bs); off += len(bs)
         print(f"[BUILD] branches: {len(branches)}", flush=True)
 
         metas = {}
         for i, b in enumerate(branches):
-            m = probe_branch(env, b, cfg, rgb_dir)
+            try:
+                m = probe_branch(env, b, cfg, rgb_dir)
+            except Exception as e:
+                # a single branch's capture exhausting its retries (heavy scene, transient RPC
+                # hitch) shouldn't lose every branch already probed -> skip it, recover, continue.
+                print(f"[BUILD] probe FAILED branch {b['branch_id']}: {type(e).__name__}: {e}", flush=True)
+                env._recover_frame()
+                m = None
             if m is not None:
                 metas[str(b["branch_id"])] = m
             print(f"[BUILD] probed {i+1}/{len(branches)} (branch {b['branch_id']}, {b['branch_type']})", flush=True)
 
-    json.dump({tag: dps}, open(os.path.join(bdir, "decision_points.json"), "w"), indent=2)
-    json.dump({tag: branches}, open(os.path.join(bdir, "branches_raw.json"), "w"), indent=2)
-    json.dump(metas, open(os.path.join(bdir, "probe_metadata.json"), "w"), indent=2)
+    # scene-tagged copies (so a second scene's build doesn't clobber the first, needed for LOSO)
+    # AND untagged "current scene" copies (kept for backward compat with single-scene scripts).
+    for fname, payload in [("decision_points.json", {tag: dps}),
+                          ("branches_raw.json", {tag: branches}),
+                          ("probe_metadata.json", metas)]:
+        json.dump(payload, open(os.path.join(bdir, fname), "w"), indent=2)
+        stem, ext = os.path.splitext(fname)
+        json.dump(payload, open(os.path.join(bdir, f"{stem}_{tag}{ext}"), "w"), indent=2)
 
     # ---- assemble analysis-ready parquet (grounded columns + U) ----
     all_ids = set()
@@ -91,6 +141,8 @@ def build(tag, out_dir, cfg):
     pq = os.path.join(bdir, "branches.parquet")
     df.to_parquet(pq)
     df.to_csv(os.path.join(bdir, "branches.csv"), index=False)
+    df.to_parquet(os.path.join(bdir, f"branches_{tag}.parquet"))       # scene-tagged (LOSO-safe)
+    df.to_csv(os.path.join(bdir, f"branches_{tag}.csv"), index=False)
 
     finite = df["U"].notna().sum() if "U" in df else 0
     print("================ BUILD BRANCHES RESULTS ================", flush=True)
@@ -117,5 +169,9 @@ if __name__ == "__main__":
         n_views=3, view_angle_deg=60, store_rgb_size=128,
         dead_end_threshold=0.15, dead_end_consecutive=2, dead_end_penalty=-1.0, alpha=0.3,
         img_wh=256, nav_pool=2500,
+        wpmode=_arg("--wpmode", "geo"),                    # euclid -> intent waypoints (blocked allowed)
     )
+    blk = _arg("--blockers", "")
+    if blk:
+        cfg["blockers"] = json.load(open(blk))
     build(tag, _DEF_OUT, cfg)

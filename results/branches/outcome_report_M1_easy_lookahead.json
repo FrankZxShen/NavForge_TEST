@@ -1,0 +1,84 @@
+{
+  "scene": "M1",
+  "obs": "lookahead",
+  "n": 96,
+  "encoder": "/mnt/data/joey_tr/zhixuan/models/dinov2-base",
+  "obs_M": {
+    "spearman": 0.298,
+    "p": 0.0032,
+    "R2": -0.011
+  },
+  "geom_oracle": {
+    "spearman": 0.504,
+    "R2": 0.154
+  },
+  "gate_i_U_learnable_from_obs": false,
+  "blindspot": {
+    "BS_vs_structural_surprise_spearman": -0.17,
+    "err_vs_deadend_spearman": NaN,
+    "err_vs_geoswing_spearman": 0.401
+  },
+  "gate_ii_blindspot_structural": false,
+  "top_blindspot": [
+    {
+      "branch_id": 42,
+      "branch_type": "frontier",
+      "U": 3.0,
+      "U_pred_obs": 1.215,
+      "U_pred_geo": 1.182,
+      "BS": 9.031,
+      "surprise": -1.818,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 43,
+      "branch_type": "frontier",
+      "U": 3.0,
+      "U_pred_obs": 1.22,
+      "U_pred_geo": 1.199,
+      "BS": 7.333,
+      "surprise": -1.801,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 41,
+      "branch_type": "random_far",
+      "U": 3.0,
+      "U_pred_obs": 1.283,
+      "U_pred_geo": 1.202,
+      "BS": 7.247,
+      "surprise": -1.798,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 24,
+      "branch_type": "target_biased",
+      "U": 3.022,
+      "U_pred_obs": 0.913,
+      "U_pred_geo": 0.884,
+      "BS": 6.869,
+      "surprise": -2.139,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 73,
+      "branch_type": "random_far",
+      "U": 3.0,
+      "U_pred_obs": 1.449,
+      "U_pred_geo": 1.244,
+      "BS": 6.374,
+      "surprise": -1.756,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 75,
+      "branch_type": "frontier",
+      "U": 3.0,
+      "U_pred_obs": 1.541,
+      "U_pred_geo": 1.223,
+      "BS": 6.059,
+      "surprise": -1.777,
+      "is_dead_end": false
+    }
+  ]
+}

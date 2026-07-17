@@ -1,0 +1,45 @@
+{
+  "encoder": "/mnt/data/joey_tr/zhixuan/models/dinov2-base",
+  "train_Multi_test_M1": {
+    "train": "Multi",
+    "test": "M1",
+    "n_train": 96,
+    "n_test": 96,
+    "A_regression": {
+      "spearman": -0.14,
+      "p": 0.1749,
+      "R2": -0.286
+    },
+    "B_failure_classification": {
+      "AUC": 0.648,
+      "n_fail": 4,
+      "n_ok": 92
+    },
+    "C_harmful_classification": {
+      "AUC": 0.559,
+      "n_harm": 34,
+      "n_good": 62
+    }
+  },
+  "train_M1_test_Multi": {
+    "train": "M1",
+    "test": "Multi",
+    "n_train": 96,
+    "n_test": 96,
+    "A_regression": {
+      "spearman": 0.367,
+      "p": 0.0002,
+      "R2": -0.136
+    },
+    "B_failure_classification": {
+      "AUC": 0.458,
+      "n_fail": 4,
+      "n_ok": 92
+    },
+    "C_harmful_classification": {
+      "AUC": 0.67,
+      "n_harm": 40,
+      "n_good": 56
+    }
+  }
+}
