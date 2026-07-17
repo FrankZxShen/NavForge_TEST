@@ -125,3 +125,44 @@
 - **放量决策(维持暂缓)：** Gate(i) 达标、Gate(ii) 待测 → **不放量**。下一微步 = HF 稳定后跑结构性失败分类(观测→P(fail), AUC + blindspot);达标(观测-M 在结构意外上高置信误判)再放量 Infinigen 场景 / 加 M1 做 LOSO。
 - **工具注：** torch cu130 但 `cuda False`(驱动不匹配),DINOv2 走 CPU(48 图~1-2min);HF `from_pretrained` 的 HEAD 更新检查 504 重试会卡,需网络稳定或预缓存全部 config;matplotlib/torch 分属不同 env(spear-env 装了 torch+matplotlib)。
 - **结论：** 请求的微步(look-ahead 观测-M)**完成且成功**：分支条件化观测让 outcome-M 可预测 U(0.66);blindspot 本体改测"结构性失败预测",待 HF 稳定跑完即可判 Gate(ii)。
+
+---
+
+### EXP-2026W29-008 · Gate(ii) 判定：帧崩根因修复 + 96 分支干净数据集 + 结构性失败为伪影 ✅(2026-07-17)
+
+- **源意图：** 模型全部固定本地目录(HF 被墙,改走 ModelScope),按序执行微步:跑结构性失败分类判 Gate(ii)。
+- **① 模型离线化：** ModelScope 镜像 ID 就是原名 `facebook/dinov2-base` → 固定至 `/mnt/data/joey_tr/zhixuan/models/dinov2-base`;`analyze_outcome.py` 改读 `OUTCOME_ENCODER` env(与 `predict_outcome.py` 一致),配 `HF_HUB_OFFLINE=1` 全离线,DINOv2 阻塞永久解除。
+- **② 旧 48 分支首轮判定(存疑)：** 失败分类 AUC=0.593(fail 9/ok 39,p≈0.2 与随机难分)→ 按预案加采 `--dps 24`。
+- **③ 规模化首跑崩溃 → 三处根因修复(`ue_bridge.py`)：**
+  1. **帧崩根因**：`find_paths` 收到退化点对(两端点吸附同一池点,start==end)→ 服务端断言 `nav_path_points.Num()>=2` → SPEAR 客户端帧状态机进 `error` 后 `begin_frame` 永久 assert(26718 次 "Unexpected frame state"),24 DP 只采到 8。修:`get_path_points` 对 `ia==ib` 返回零长路径不进 `find_paths` + `_bad_pairs` 缓存防重复触雷。
+  2. **标注碎裂 bug(数据质量,关键)**:旧 `_label_components` 在 flood 重叠时**覆写**旧标签 → 同一真实连通块分裂成多标签(某次 boot 56 碎块)→ 同块点对误判 geodesic=inf → **虚假"结构性失败"标签**。修:union-find 合并 + 30cm cap argmin(navmesh 离墙有 agent 半径内缩,不会跨墙桥接)+ 两遍 flood → 连通块收敛(19 块,主块 2270/2500)。
+  3. **帧恢复**:`_recover_frame` 改用 `instance._engine_service.initialize()`(EngineService 接受 `error` 态复位 `idle`;服务端已被 `executeFuncInTryCatch` 保住)→ 帧污染从"致命"降级为"单次查询失败"。自测 9/9(`semantic_multi_id` 改多朝向重试,防"正对墙"视角侥幸误报)。
+- **④ 干净数据集(Multi, dps24)：** 96/96 probed、24/24 DP、零帧错误;**U finite 96/96、dead_ends=0 —— 零结构性失败**。旧数据 9 个 fail **证实全是标注碎裂伪影**(非真实导航失败),EXP-008② 的 AUC=0.593 判定作废。旧数据备份 `branches_bak_dps12_48`。
+- **⑤ 96 分支 look-ahead 分析(干净标签)：**
+  | 读数 | 值 |
+  |---|---|
+  | (A) obs-M 回归 U(n=96)| **Spearman 0.612 (p≈0), R²0.35**(几何 oracle 0.817/0.70)→ **Gate(i) 在 2 倍样本上复确认** |
+  | (B) 结构性失败分类 | **UNTESTABLE**——场景无结构性失败(rooms-by-doors 后 Multi 全连通,短程 probe 无 dead-end)|
+  | (C) 有害分支分类(U<0,46/96)| **AUC 0.78**;blindspot 真实存在:如 branch 66(U=−0.76 强有害,obs-M harm_score=0.014 高置信"好")等 5 例 confident-miss |
+- **Gate(ii) 判定(诚实)：** **"有害 blindspot"非平凡(达标证据)**——obs-M 能从 look-ahead 分类有害分支(AUC 0.78)且存在高置信误判;但**"结构性 blindspot"在全连通场景上原理上不可测**(结构性失败需要真的不可达/死端结构,当前 Multi 没有)。→ 完成 Gate(ii) 本体需**带结构的场景**:最小路径 = Multi 关掉部分门(rooms-by-doors 机制反向用,制造真不可达)或 Infinigen 结构旋钮生成。
+- **工具注：** `analyze_outcome.py` 已支持失败为空时报 UNTESTABLE + (C) 有害分支替代读数;会话断点/环境坑固化于 Agent 记忆(`navforge-gate2-resume-state` / `navforge-env-pitfalls`)。
+
+---
+
+### EXP-2026W29-009 · 硬结构世界:关门 + 意图分支 → 真结构性失败 + Gate(ii) 判定 ✅(2026-07-17)
+
+- **源意图：** EXP-008 判明"全连通场景+可达过滤采样原理上无结构性失败"→ 造一个能失败的世界与分支定义,完成 Gate(ii) 本体。
+- **机制(两件新基建)：**
+  1. **运行时关门**:`SimEnv._spawn_blockers`(ue_bridge)——navmesh build 前 spawn 不透明 BlockAll 灰色实体 cube(`AStaticMeshActor`+`SetCanEverAffectNavigation(True)`,debug_draw 示例的 API 路径),Recast 照 carve,**无需重建 level**,RGB 可见(非透明,守约束)。门洞由 `find_doorways.py` 从 `wall_boxes_Multi.csv` 栅格自动检测(flank 缺口,4 个候选)→ `blockers_Multi.json`。
+  2. **分支定义 v2(方法级)**:`build_branches.py --wpmode euclid` 新增 `sample_branches_euclid`——waypoint=**决策时意图**(Euclidean 近的可导航点,**不做可达过滤**;Exp-A 采样器对 waypoint/target 都 geodesic 过滤,把不可行意图系统性滤除,结构性失败原理上不可能出现)。被挡意图 → `step_toward` 空路径原地 stall → `is_dead_end` grounded 真值。Exp-A 纯函数仍零改动(本采样器为 NavForge 自有)。
+- **产出(Multi+4 封门, dps24, euclid)：** 96/96 probed 零帧错误;**dead_ends=4**(全 frontier;2 个 geo_wp=inf 真不可达 pocket,2 个 geo_wp≈0.15m 贴墙意图),2 个完全被堵意图;U∈[−1.89, 3.01] 幅度更宽。
+- **Gate(ii) 关键结果(看板 `analyze_viz_Multi.png` + `blindspot_deadends_Multi.png`)：**
+  | 读数 | 值 |
+  |---|---|
+  | (A) obs-M 回归 U | Spearman 0.451 (p≈0), R²0.13(硬世界更难,合理)|
+  | (B) **结构性失败分类** | **AUC=0.174(显著低于随机,z≈2.2)——4 个 dead-end 全被 obs-M 打 fail_score=0.0(最高置信"成功")** |
+  | (C) 有害分支分类(U<0, 40/96)| AUC 0.708,仍有 confident-miss |
+  → **教科书式 blindspot**:被挡意图的 look-ahead"看起来能走"(branch 31/34 是完全正常的房间视野),obs-M 恰在结构性意外上高置信误判——H1' 的现象学前驱直接出现。AUC<0.5 说明 M 把死端评得比平均更"安全",即 blindspot **有结构、非随机噪声**。
+- **Gate(ii) 判定：达标(带样本量 caveat)。** blindspot 非平凡成立:真结构性失败存在、obs-M 以最高置信漏判、其中一半在视觉上不可见(真信息缺失,非模型弱)。caveat:正例仅 4,AUC 点估计不稳;**失败稀缺性本身就是放量的论据**——要刻画 blindspot 分布需要更多带陷阱结构的世界。
+- **放量裁决(Discussion #4 门槛)：Gate(i) ✅ + Gate(ii) ✅ → 放量解锁。** 下一步:① Multi/M1 双场景 LOSO(重建 level 槽为 M1);② Infinigen 结构旋钮(dead-end/窄道/封门)生成更多世界,失败富集采样(trap-biased frontier);③ Phase 0 本体(最小 π + blindspot↔fail 验 H1')。
+- **工具注：** 几何 oracle 在含 inf 特征(geo_dp_to_waypoint=inf)时 NaN,后续修 oracle 特征清洗;简单世界数据备份 `branches_bak_dps24_easy`(hard 数据在 `branches/`)。

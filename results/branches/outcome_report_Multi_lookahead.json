@@ -1,83 +1,83 @@
 {
   "scene": "Multi",
   "obs": "lookahead",
-  "n": 39,
-  "encoder": "facebook/dinov2-base",
+  "n": 96,
+  "encoder": "/mnt/data/joey_tr/zhixuan/models/dinov2-base",
   "obs_M": {
-    "spearman": 0.661,
+    "spearman": 0.451,
     "p": 0.0,
-    "R2": 0.507
+    "R2": 0.132
   },
   "geom_oracle": {
-    "spearman": 0.763,
-    "R2": 0.674
+    "spearman": NaN,
+    "R2": NaN
   },
   "gate_i_U_learnable_from_obs": true,
   "blindspot": {
-    "BS_vs_structural_surprise_spearman": -0.227,
-    "err_vs_deadend_spearman": NaN,
-    "err_vs_geoswing_spearman": -0.069
+    "BS_vs_structural_surprise_spearman": NaN,
+    "err_vs_deadend_spearman": 0.241,
+    "err_vs_geoswing_spearman": 0.117
   },
   "gate_ii_blindspot_structural": false,
   "top_blindspot": [
     {
-      "branch_id": 5,
-      "branch_type": "random_far",
-      "U": 1.071,
-      "U_pred_obs": 0.206,
-      "U_pred_geo": 0.605,
-      "BS": 4.42,
-      "surprise": -0.466,
-      "is_dead_end": false
-    },
-    {
-      "branch_id": 27,
+      "branch_id": 30,
       "branch_type": "frontier",
-      "U": 0.842,
-      "U_pred_obs": -0.095,
-      "U_pred_geo": -0.707,
-      "BS": 4.082,
-      "surprise": -1.549,
+      "U": 1.124,
+      "U_pred_obs": -0.206,
+      "U_pred_geo": NaN,
+      "BS": 6.347,
+      "surprise": NaN,
       "is_dead_end": false
     },
     {
-      "branch_id": 4,
-      "branch_type": "target_biased",
-      "U": 0.269,
-      "U_pred_obs": 1.025,
-      "U_pred_geo": 0.167,
-      "BS": 3.805,
-      "surprise": -0.102,
-      "is_dead_end": false
-    },
-    {
-      "branch_id": 7,
+      "branch_id": 31,
       "branch_type": "frontier",
-      "U": 0.627,
-      "U_pred_obs": 0.092,
-      "U_pred_geo": 0.5,
-      "BS": 3.535,
-      "surprise": -0.128,
-      "is_dead_end": false
+      "U": -0.993,
+      "U_pred_obs": 0.488,
+      "U_pred_geo": NaN,
+      "BS": 5.544,
+      "surprise": NaN,
+      "is_dead_end": true
     },
     {
-      "branch_id": 41,
+      "branch_id": 21,
       "branch_type": "random_far",
-      "U": 0.746,
-      "U_pred_obs": -0.147,
-      "U_pred_geo": 0.612,
-      "BS": 3.273,
-      "surprise": -0.134,
+      "U": -1.89,
+      "U_pred_obs": -0.728,
+      "U_pred_geo": NaN,
+      "BS": 5.405,
+      "surprise": NaN,
       "is_dead_end": false
     },
     {
-      "branch_id": 2,
+      "branch_id": 62,
       "branch_type": "frontier",
       "U": -0.957,
-      "U_pred_obs": -0.159,
-      "U_pred_geo": -0.437,
-      "BS": 3.097,
-      "surprise": 0.52,
+      "U_pred_obs": 0.397,
+      "U_pred_geo": NaN,
+      "BS": 5.113,
+      "surprise": NaN,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 40,
+      "branch_type": "target_biased",
+      "U": 0.32,
+      "U_pred_obs": 0.966,
+      "U_pred_geo": NaN,
+      "BS": 4.761,
+      "surprise": NaN,
+      "is_dead_end": false
+    },
+    {
+      "branch_id": 61,
+      "branch_type": "random_far",
+      "U": 0.877,
+      "U_pred_obs": -0.009,
+      "U_pred_geo": NaN,
+      "BS": 4.709,
+      "surprise": NaN,
       "is_dead_end": false
     }
   ]

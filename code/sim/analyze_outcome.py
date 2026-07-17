@@ -17,9 +17,9 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from scipy.stats import spearmanr
 
 TAG = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else "Multi"
-O = os.environ.get("NAVFORGE_OUT", "/PATH/TO/NAVFORGE_OUT")
+O = os.environ.get("NAVFORGE_OUT", "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out")
 B = os.path.join(O, "branches"); RGB = os.path.join(B, "rgb", TAG)
-ENC = "facebook/dinov2-base"
+ENC = os.environ.get("OUTCOME_ENCODER", "facebook/dinov2-base")
 TCOL = {"target_biased": "#4C78A8", "random_far": "#F58518", "frontier": "#54A24B"}
 INK, GRID = "#22252a", "#e5e7eb"
 
@@ -69,21 +69,36 @@ def main():
     srU, spU = spearmanr(yhatU, yU)
     r2U = 1 - np.sum((yU - yhatU) ** 2) / max(np.sum((yU - yU.mean()) ** 2), 1e-9)
 
-    # (B) structural-failure classification on ALL branches
+    def _auc(score, lab):
+        pos, neg = score[lab == 1], score[lab == 0]
+        if not (len(pos) and len(neg)):
+            return float("nan")
+        return float(np.mean([1.0 if a > b else 0.5 if a == b else 0.0 for a in pos for b in neg]))
+
+    # (B) structural-failure classification on ALL branches (U=inf / dead-end).
+    #     NOTE: can be EMPTY on well-connected scenes with short probes -> reported as untestable here.
     fail = ((~fin) | full["is_dead_end"].fillna(False).values).astype(float)
-    phat = np.clip(ridge_loo(F, fail, lam=5.0), 0, 1)          # LOO "failure score"
-    # AUC (rank-based)
-    pos, neg = phat[fail == 1], phat[fail == 0]
-    auc = float(np.mean([1.0 if a > b else 0.5 if a == b else 0.0 for a in pos for b in neg])) if len(pos) and len(neg) else float("nan")
-    # blindspot = actual failures the obs-M scored LOW (confident it's fine)
-    order = np.argsort(phat)
+    phat = np.clip(ridge_loo(F, fail, lam=5.0), 0, 1) if fail.sum() else np.zeros(len(full))
+    auc = _auc(phat, fail)
     full["fail"] = fail; full["fail_score"] = phat
     blind = full[(full["fail"] == 1)].sort_values("fail_score").head(5)
 
+    # (C) harmful-branch classification on finite-U branches (U<0: branch moves AWAY from the target).
+    #     Measurable stand-in for the blindspot when structural failures don't occur in the scene:
+    #     blindspot = branches the obs-M confidently scores GOOD that are actually harmful.
+    harm = (full.loc[fin, "U"].values.astype(float) < 0).astype(float)
+    hhat = np.clip(ridge_loo(F[fin], harm, lam=5.0), 0, 1)
+    auc_h = _auc(hhat, harm)
+    fh = full.loc[fin].copy(); fh["harm"] = harm; fh["harm_score"] = hhat
+    blind_h = fh[fh["harm"] == 1].sort_values("harm_score").head(5)
+
     rep = {"scene": TAG, "n": int(len(full)), "n_fail": int(fail.sum()),
            "A_regression_finiteU": {"spearman": round(float(srU), 3), "p": round(float(spU), 4), "R2": round(float(r2U), 3), "n": int(fin.sum())},
-           "B_failure_classification": {"AUC": round(auc, 3), "n_fail": int(fail.sum()), "n_ok": int((fail == 0).sum())},
-           "blindspot_missed_failures": blind[["branch_id", "branch_type", "fail_score", "is_dead_end"]].round(3).to_dict("records")}
+           "B_failure_classification": ({"AUC": round(auc, 3), "n_fail": int(fail.sum()), "n_ok": int((fail == 0).sum())}
+                                        if fail.sum() else "UNTESTABLE: no structural failures in dataset"),
+           "C_harmful_classification": {"AUC": round(auc_h, 3), "n_harm": int(harm.sum()), "n_good": int((harm == 0).sum())},
+           "blindspot_missed_failures": blind[["branch_id", "branch_type", "fail_score", "is_dead_end"]].round(3).to_dict("records"),
+           "blindspot_missed_harmful": blind_h[["branch_id", "branch_type", "U", "harm_score"]].round(3).to_dict("records")}
     json.dump(rep, open(os.path.join(B, f"analyze_report_{TAG}.json"), "w"), indent=2)
 
     # ---- viz: (1) U regression pred-vs-true  (2) failure score by class ----
@@ -103,13 +118,19 @@ def main():
         s.set_color(GRID)
 
     a = ax[1]
-    for lab, name, off in [(0, "reachable / good", -0.12), (1, "structural failure", 0.12)]:
-        v = phat[fail == lab]
-        xj = (0 if lab == 0 else 1) + (np.random.default_rng(0).random(len(v)) - 0.5) * 0.2
+    if fail.sum():                                            # structural failures exist -> plot them
+        cls_lab, cls_score, cls_auc = fail, phat, auc
+        names, ttl = ["reachable/good", "structural failure"], "(B) predict structural failure from look-ahead"
+    else:                                                     # none in scene -> harmful-branch stand-in
+        cls_lab, cls_score, cls_auc = harm, hhat, auc_h
+        names, ttl = ["helpful (U>0)", "harmful (U<0)"], "(C) predict harmful branch (U<0) from look-ahead\n(no structural failures in scene)"
+    for lab, name in [(0, names[0]), (1, names[1])]:
+        v = cls_score[cls_lab == lab]
+        xj = lab + (np.random.default_rng(0).random(len(v)) - 0.5) * 0.2
         a.scatter(xj, v, s=70, color=("#54A24B" if lab == 0 else "#E45756"), edgecolors="w", linewidths=1, zorder=3, label=name)
-    a.set_xticks([0, 1]); a.set_xticklabels(["reachable/good", "structural failure"], color=INK)
+    a.set_xticks([0, 1]); a.set_xticklabels(names, color=INK)
     a.set_ylabel("obs-M failure score", color=INK)
-    a.set_title(f"(B) predict structural failure from look-ahead\nAUC={auc:.2f}  (fail={int(fail.sum())}/{len(full)})", color=INK, fontsize=11)
+    a.set_title(f"{ttl}\nAUC={cls_auc:.2f}  (pos={int(cls_lab.sum())}/{len(cls_lab)})", color=INK, fontsize=11)
     a.grid(True, axis="y", color=GRID, lw=0.7); a.set_axisbelow(True)
     for s in a.spines.values():
         s.set_color(GRID)

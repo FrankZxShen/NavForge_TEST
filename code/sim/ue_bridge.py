@@ -24,9 +24,9 @@ CM = 100.0                    # cm per meter
 EYE = 1.35                    # agent eye height (m)
 HERE = os.path.dirname(os.path.realpath(__file__))
 _DEF_CFG = os.environ.get("SPEAR_USER_CONFIG",
-                          "/PATH/TO/spear/examples/lane_b_validate/user_config_editor.yaml")
+                          "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/user_config_editor.yaml")
 _DEF_OUT = os.environ.get("NAVFORGE_OUT",
-                          "/PATH/TO/NAVFORGE_OUT")
+                          "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out")
 
 
 def _guard(fn, default=None):
@@ -81,10 +81,12 @@ class SimEnv:
         self._game = self._instance.get_game()
         self._us = self._game.unreal_service
 
+        self._spawn_blockers(cfg.get("blockers") or [])              # BEFORE navmesh build so it carves
         self._build_navmesh()
         self._nav_pool = self._sample_pool(self._pool_n)             # (N,3) UE cm
         assert self._nav_pool.shape[0] > 0, "empty navmesh"
         self._comp = self._label_components()                        # connected-component id per pool point
+        self._bad_pairs = set()                                      # (i,j) pool pairs find_paths threw on
         self._floor_z_cm = float(np.median(self._nav_pool[:, 2]))    # UE up (z)
         self.floor_height = self._floor_z_cm / CM                    # external up value (== ext[1])
         self._spawn_camera()
@@ -98,6 +100,35 @@ class SimEnv:
 
     def __exit__(self, *_):
         self.close()
+
+    def _spawn_blockers(self, blockers):
+        # Runtime "close a door": spawn opaque BlockAll cubes (UE cm boxes {cx,cy,dx,dy,z0,z1}) that
+        # affect navigation, BEFORE the navmesh build, so Recast carves them like walls. No level
+        # rebuild needed; the blocker is a plain grey solid (visible in RGB — never transparent).
+        if not blockers:
+            return
+        us = self._us
+        with self._instance.begin_frame():
+            mesh = us.load_object(uclass="UStaticMesh", name="/Engine/BasicShapes/Cube.Cube")
+            spac = self._game.get_unreal_object(uclass="USpActorComponent")
+            for b in blockers:
+                z0, z1 = float(b.get("z0", 0.0)), float(b.get("z1", 300.0))
+                actor = us.spawn_actor(uclass="AStaticMeshActor",
+                                       location={"X": float(b["cx"]), "Y": float(b["cy"]), "Z": (z0 + z1) / 2.0},
+                                       rotation={"Pitch": 0.0, "Yaw": 0.0, "Roll": 0.0},
+                                       spawn_parameters={"SpawnCollisionHandlingOverride": "AlwaysSpawn"})
+                smc = us.get_component_by_class(actor=actor, uclass="UStaticMeshComponent")
+                smc.SetMobility(NewMobility="Movable")
+                smc.SetStaticMesh(NewMesh=mesh)
+                smc.SetCollisionEnabled(NewType="QueryAndPhysics")
+                smc.SetCollisionProfileName(InCollisionProfileName="BlockAll")
+                spac.SetCanEverAffectNavigation(ActorComponent=smc, bCanEverAffectNavigation=True)
+                actor.SetActorScale3D(NewScale3D={"X": max(float(b["dx"]), 22.0) / 100.0,
+                                                  "Y": max(float(b["dy"]), 22.0) / 100.0,
+                                                  "Z": (z1 - z0) / 100.0})
+        with self._instance.end_frame():
+            pass
+        spear.log(f"[SimEnv] spawned {len(blockers)} blockers (closed doors)")
 
     def _build_navmesh(self):
         us = self._us
@@ -148,30 +179,64 @@ class SimEnv:
         return np.asarray(r, dtype=np.float64)
 
     def _label_components(self):
-        # Label connected components WITHOUT find_paths (which throws on cross-component pairs and
+        # Label connected components WITHOUT find_paths (which server-asserts on unreachable pairs and
         # corrupts the frame protocol). get_random_reachable_points_in_radius floods one component per
-        # seed. Each reachable flood point is assigned to its NEAREST pool point (argmin, NO distance
-        # threshold): a wall-separated point is never the nearest to a walkable reachable point, so
-        # this never bridges across a wall (an earlier 40cm threshold did, causing false same-component
-        # pairs -> find_paths server-throw -> frame corruption). Pool points no flood point maps to stay
-        # singletons (conservative: geodesic to them returns inf, which is safe).
+        # seed; flood points are matched to pool points (argmin within a 30cm cap: navmesh is inset from
+        # walls by the agent radius, so cross-wall pool points are far apart and never capture).
+        # UNION-FIND across floods: if a flood touches pool points already carrying another label, the
+        # two labels are the SAME walkable component and get merged (the previous version OVERWROTE the
+        # old label, splitting one true component into many -> spurious geodesic=inf "failures").
+        # Pass 2 re-floods each surviving component's medoid to merge fragments missed by pass 1.
+        # Unmatched pool points stay singletons (conservative: geodesic to them returns inf).
         P = self._nav_pool
         N = len(P)
         lab = -np.ones(N, dtype=int)
+        parent = list(range(N + 1))                         # union-find over provisional labels
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]; x = parent[x]
+            return x
+
+        def union(a, b):
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[max(ra, rb)] = min(ra, rb)
+
+        def flood_assign(seed_pt, comp):
+            reach = self._reachable_from(seed_pt, n=2500)
+            if not reach.size:
+                return
+            d = np.linalg.norm(P[:, None, :] - reach[None, :, :], axis=2)   # (N, R)
+            hit = np.unique(np.argmin(d, axis=0)[d.min(axis=0) < 30.0])     # nearest pool pt within 30cm
+            for j in hit:
+                if lab[j] >= 0:
+                    union(lab[j], comp)
+                else:
+                    lab[j] = comp
+
         comp = 0
         for i in range(N):
             if lab[i] >= 0:
                 continue
-            reach = self._reachable_from(P[i], n=2500)
             lab[i] = comp
-            if reach.size:
-                nearest = np.argmin(np.linalg.norm(P[:, None, :] - reach[None, :, :], axis=2), axis=0)
-                lab[np.unique(nearest)] = comp             # pool points that ARE a reachable point
+            flood_assign(P[i], comp)
             comp += 1
             if comp > 400:                                   # safety
                 break
-        sizes = sorted(np.bincount(lab[lab >= 0]).tolist(), reverse=True)[:5] if (lab >= 0).any() else []
-        spear.log(f"[SimEnv] navmesh components: {comp} (sizes top5={sizes})")
+        lab[lab >= 0] = [find(l) for l in lab[lab >= 0]]
+        # pass 2: re-flood each surviving component's medoid to merge fragments pass 1 missed
+        for c in np.unique(lab[lab >= 0]):
+            idx = np.where(lab == c)[0]
+            if len(idx) < 3:
+                continue
+            medoid = idx[np.argmin(np.linalg.norm(P[idx] - P[idx].mean(0), axis=1))]
+            flood_assign(P[medoid], int(lab[medoid]))
+        lab[lab >= 0] = [find(l) for l in lab[lab >= 0]]
+        uniq, counts = (np.unique(lab[lab >= 0], return_counts=True) if (lab >= 0).any()
+                        else (np.array([]), np.array([])))
+        sizes = sorted(counts.tolist(), reverse=True)[:5]
+        spear.log(f"[SimEnv] navmesh components: {len(uniq)} (sizes top5={sizes})")
         return lab
 
     def _spawn_camera(self):
@@ -227,14 +292,23 @@ class SimEnv:
                     pass
                 return
             except Exception:
-                _guard(lambda: self._instance.step(num_frames=1))
+                # frame_state=='error' locks begin_frame forever; EngineService.initialize() accepts
+                # the 'error' state and resets it to 'idle' (the server already exited its critical
+                # section via executeFuncInTryCatch + _end_frame_impl).
+                _guard(lambda: self._instance._engine_service.initialize())
 
     def get_path_points(self, a, b):
         ia, da = self._nearest_idx(a)
         ib, db = self._nearest_idx(b)
         if da > self.OFFNAV_CM or db > self.OFFNAV_CM:
             return []
+        if ia == ib:                                       # degenerate pair: find_paths server-asserts
+            s = self._ext_m(self._nav_pool[ia]).tolist()   # ('nav_path_points.Num() >= 2') on start==end
+            return [s, s]
         if self._comp[ia] != self._comp[ib]:               # different components -> no path (no find_paths)
+            return []
+        key = (ia, ib) if ia < ib else (ib, ia)
+        if key in self._bad_pairs:                         # pair that server-threw before -> don't retry
             return []
         A = self._nav_pool[ia][None, :].astype(np.float64)
         B = self._nav_pool[ib][None, :].astype(np.float64)
@@ -247,6 +321,7 @@ class SimEnv:
                 pass
         except Exception as e:
             spear.log(f"  [find_paths recover] {type(e).__name__}")
+            self._bad_pairs.add(key)
             self._recover_frame()
             return []
         if paths and len(paths) > 0 and len(paths[0]) >= 1:
@@ -404,7 +479,13 @@ def _selftest(tag):
     ok["rgb_nonzero"] = bool(obs["rgb"].max() > 0 and obs["rgb"].std() > 1)
     df = obs["depth"][np.isfinite(obs["depth"])]
     ok["depth_metric"] = bool(df.size > 0 and df.max() > 0.1)
-    ok["semantic_multi_id"] = bool(np.unique(obs["semantic"]).size > 1)
+    sem_ids = np.unique(obs["semantic"]).size
+    if sem_ids <= 1:                       # a wall can legitimately fill the view; try other yaws
+        for yaw in (math.pi / 2, math.pi, -math.pi / 2):
+            sem_ids = max(sem_ids, np.unique(env.get_observation(a, yaw)["semantic"]).size)
+            if sem_ids > 1:
+                break
+    ok["semantic_multi_id"] = bool(sem_ids > 1)
     reg = env.get_semantic_objects()
     ok["semantic_registry"] = len(reg) > 0
     np_, na_, reached = env.step_toward(a, 0.0, b, 0.25)
@@ -413,7 +494,7 @@ def _selftest(tag):
     ok["sample_target_object"] = tgt is not None
     spear.log("================ SimEnv SELF-TEST ================")
     spear.log(f"[SCENE] {tag}  floor_height={env.floor_height:.2f}m  geodesic(a,b)={g:.2f}m  |reg|={len(reg)}  "
-              f"rgb{obs['rgb'].shape} depth[{df.min():.2f},{df.max():.2f}]m sem_ids={np.unique(obs['semantic']).size}")
+              f"rgb{obs['rgb'].shape} depth[{df.min():.2f},{df.max():.2f}]m sem_ids={sem_ids}")
     for k, v in ok.items():
         spear.log(f"  [{'PASS' if v else 'FAIL'}] {k}")
     spear.log(f"[VERDICT] {'ALL PASS' if all(ok.values()) else 'SOME FAIL'}  ({sum(ok.values())}/{len(ok)})")

@@ -17,7 +17,7 @@ sys.path.insert(0, HERE)
 from ue_bridge import SimEnv
 
 TAG = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else "Multi"
-O = os.environ.get("NAVFORGE_OUT", "/PATH/TO/NAVFORGE_OUT")
+O = os.environ.get("NAVFORGE_OUT", "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out")
 B = os.path.join(O, "branches")
 RGB = os.path.join(B, "rgb", TAG)
 
@@ -26,6 +26,9 @@ def main():
     raw = json.load(open(os.path.join(B, "branches_raw.json")))[TAG]
     os.makedirs(RGB, exist_ok=True)
     cfg = dict(img_wh=256, nav_pool=2500)
+    blk = sys.argv[sys.argv.index("--blockers") + 1] if "--blockers" in sys.argv else ""
+    if blk:
+        cfg["blockers"] = json.load(open(blk))              # same closed doors as the branch build
     with SimEnv(TAG, cfg) as env:
         angs = {}
         for i, b in enumerate(raw):

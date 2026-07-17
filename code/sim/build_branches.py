@@ -17,7 +17,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)                                              # for ue_bridge
-EXPA = os.environ.get("EXPA_ROOT", "/PATH/TO/Exp-A")
+EXPA = os.environ.get("EXPA_ROOT", "/mnt/data/joey_tr/zhixuan/SAGE_Pro/头脑风暴/Exp-A")
 sys.path.insert(0, EXPA)                                             # for exp_a.src.*
 
 from exp_a.src.sample_decision_points import sample_decision_points_for_scene
@@ -27,11 +27,48 @@ from exp_a.src.compute_U import compute_u_geo, compute_u_cov
 from ue_bridge import SimEnv
 
 _DEF_OUT = os.environ.get("NAVFORGE_OUT",
-                          "/PATH/TO/NAVFORGE_OUT")
+                          "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out")
 
 
 def _arg(f, d):
     return sys.argv[sys.argv.index(f) + 1] if f in sys.argv else d
+
+
+def sample_branches_euclid(env, dp, cfg, rng, branch_id_offset):
+    # NavForge branch definition v2 (EXP-009): waypoint = decision-time INTENT — a navigable point
+    # EUCLIDEAN-near the DP, NOT reachability-filtered (exp_a's sampler filters by geodesic, which
+    # rejects every infeasible intent and so can never produce a structural failure). A blocked
+    # intent (closed door / wall between DP and waypoint) makes step_toward stall -> is_dead_end
+    # grounded label. Branch types mirror exp_a.sample_branches (target_biased / random_far / frontier).
+    K = cfg["K"]; wmin, wmax = cfg["waypoint_min_dist"], cfg["waypoint_max_dist"]
+    dp_pos = np.array(dp["pos"]); target_nav = np.array(dp["target"]["nav_point"])
+    P = np.asarray([env._ext_m(p) for p in env._nav_pool])           # external m, y-up
+    P = P[np.abs(P[:, 1] - env.floor_height) < 0.5]
+    d = np.linalg.norm(P - dp_pos, axis=1)
+    C = P[(d >= wmin) & (d <= wmax)]
+    if len(C) == 0:
+        return []
+    branches = []
+    tdir = target_nav - dp_pos
+    tdir = tdir / (np.linalg.norm(tdir) + 1e-9)
+    for bi, btype in enumerate(["target_biased"] + ["random_far"] + ["frontier"] * (K - 2)):
+        if btype == "target_biased":
+            delta = C - dp_pos
+            cos = (delta @ tdir) / (np.linalg.norm(delta, axis=1) + 1e-9)
+            wp = C[int(np.argmax(cos))]
+        elif btype == "random_far":
+            dC = np.linalg.norm(C - dp_pos, axis=1)
+            far = C[dC >= min(wmin * 1.5, wmax * 0.5)]
+            wp = (far if len(far) else C)[int(rng.integers(len(far) if len(far) else len(C)))]
+        else:
+            wp = C[int(rng.integers(len(C)))]
+        branches.append({
+            "dp_id": dp["dp_id"], "branch_id": branch_id_offset + len(branches), "branch_idx": bi,
+            "branch_type": btype, "waypoint": wp.tolist(), "dp_pos": dp["pos"], "dp_angle": dp["angle"],
+            "target": dp["target"],
+            "geo_dp_to_waypoint": float(env.geodesic_distance(dp_pos, wp)),   # inf allowed = blocked intent
+        })
+    return branches
 
 
 def build(tag, out_dir, cfg):
@@ -45,9 +82,10 @@ def build(tag, out_dir, cfg):
         dps = sample_decision_points_for_scene(env, tag, cfg, rng, dp_id_offset=0)
         print(f"[BUILD] decision points: {len(dps)}", flush=True)
 
+        sampler = sample_branches_euclid if cfg.get("wpmode") == "euclid" else sample_branches_for_dp
         branches, off = [], 0
         for dp in dps:
-            bs = sample_branches_for_dp(env, dp, cfg, rng, off)
+            bs = sampler(env, dp, cfg, rng, off)
             branches.extend(bs); off += len(bs)
         print(f"[BUILD] branches: {len(branches)}", flush=True)
 
@@ -117,5 +155,9 @@ if __name__ == "__main__":
         n_views=3, view_angle_deg=60, store_rgb_size=128,
         dead_end_threshold=0.15, dead_end_consecutive=2, dead_end_penalty=-1.0, alpha=0.3,
         img_wh=256, nav_pool=2500,
+        wpmode=_arg("--wpmode", "geo"),                    # euclid -> intent waypoints (blocked allowed)
     )
+    blk = _arg("--blockers", "")
+    if blk:
+        cfg["blockers"] = json.load(open(blk))
     build(tag, _DEF_OUT, cfg)
