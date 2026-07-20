@@ -1,0 +1,145 @@
+{
+  "scenes": [
+    "Multi",
+    "M1",
+    "Trap1",
+    "Trap2",
+    "Trap3",
+    "Trap4",
+    "Trap5",
+    "Trap6",
+    "Trap8",
+    "Trap9"
+  ],
+  "n_total": 576,
+  "n_fail_total": 34,
+  "per_scene": {
+    "Multi": {
+      "n_test": 96,
+      "n_train_pooled": 480,
+      "A_regression": {
+        "spearman": 0.282,
+        "R2": 0.0,
+        "n": 96
+      },
+      "B_failure_AUC": 0.508,
+      "n_fail_test": 4,
+      "C_harmful_AUC": 0.635
+    },
+    "M1": {
+      "n_test": 96,
+      "n_train_pooled": 480,
+      "A_regression": {
+        "spearman": 0.239,
+        "R2": 0.06,
+        "n": 96
+      },
+      "B_failure_AUC": 0.783,
+      "n_fail_test": 4,
+      "C_harmful_AUC": 0.629
+    },
+    "Trap1": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.131,
+        "R2": -0.046,
+        "n": 48
+      },
+      "B_failure_AUC": 0.809,
+      "n_fail_test": 5,
+      "C_harmful_AUC": 0.597
+    },
+    "Trap2": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.297,
+        "R2": 0.071,
+        "n": 48
+      },
+      "B_failure_AUC": 0.726,
+      "n_fail_test": 3,
+      "C_harmful_AUC": 0.679
+    },
+    "Trap3": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.012,
+        "R2": -0.304,
+        "n": 48
+      },
+      "B_failure_AUC": 0.809,
+      "n_fail_test": 1,
+      "C_harmful_AUC": 0.357
+    },
+    "Trap4": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.111,
+        "R2": -0.084,
+        "n": 48
+      },
+      "B_failure_AUC": 1.0,
+      "n_fail_test": 1,
+      "C_harmful_AUC": 0.504
+    },
+    "Trap5": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.217,
+        "R2": 0.135,
+        "n": 48
+      },
+      "B_failure_AUC": 0.949,
+      "n_fail_test": 4,
+      "C_harmful_AUC": 0.785
+    },
+    "Trap6": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": -0.002,
+        "R2": -0.348,
+        "n": 48
+      },
+      "B_failure_AUC": null,
+      "n_fail_test": 0,
+      "C_harmful_AUC": 0.49
+    },
+    "Trap8": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.251,
+        "R2": 0.128,
+        "n": 48
+      },
+      "B_failure_AUC": 0.842,
+      "n_fail_test": 5,
+      "C_harmful_AUC": 0.737
+    },
+    "Trap9": {
+      "n_test": 48,
+      "n_train_pooled": 528,
+      "A_regression": {
+        "spearman": 0.347,
+        "R2": 0.024,
+        "n": 48
+      },
+      "B_failure_AUC": 0.672,
+      "n_fail_test": 7,
+      "C_harmful_AUC": 0.728
+    }
+  },
+  "pooled_oof": {
+    "A_regression_spearman": 0.201,
+    "A_p": 0.0,
+    "B_failure_AUC": 0.766,
+    "C_harmful_AUC": 0.617
+  },
+  "gate_B_verdict": true
+}
