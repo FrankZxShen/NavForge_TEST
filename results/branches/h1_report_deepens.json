@@ -1,0 +1,35 @@
+{
+  "uncertainty_estimator": "deep_ensemble",
+  "n_decision_points": 144,
+  "n_branches": 576,
+  "n_scenes": 10,
+  "H1_test_A_spearman_BS_vs_regret": {
+    "r": 0.251,
+    "p": 0.0024
+  },
+  "H1_test_B_AUC_BS_vs_pi_failure": 1.0,
+  "n_pi_failures": 5,
+  "policy_comparison": {
+    "pi_M_failure_rate": 0.035,
+    "random_branch_failure_base_rate": 0.059,
+    "oracle_best_branch_is_itself_deadend_rate": 0.014,
+    "pi_M_mean_regret": 0.632,
+    "random_policy_mean_regret": 0.677
+  },
+  "decomposition_honest_check": {
+    "note": "isolates whether Test B's separation is genuinely from the CONFIDENCE term (the strong-form H1' claim) rather than just OPE (raw error, which can be near-tautological if pi_M's own selection rule keeps fail_hat_pi near-constant).",
+    "AUC_OPE_alone_vs_fail_pi": 1.0,
+    "AUC_conf_alone_vs_fail_pi": 0.247,
+    "mannwhitney_conf_fail_vs_ok_p": 0.0544,
+    "spearman_conf_alone_vs_regret": {
+      "r": -0.241,
+      "p": 0.0037
+    },
+    "spearman_OPE_alone_vs_regret": {
+      "r": 0.251,
+      "p": 0.0024
+    }
+  },
+  "H1_verdict_weak_form_OPE": true,
+  "H1_verdict_strong_form_confidence": false
+}

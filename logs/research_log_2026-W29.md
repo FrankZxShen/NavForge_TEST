@@ -206,3 +206,5 @@
 - **批产参数决策:** 新场景 dps=12(48 分支/场景,而非 24/96)——8 场景 ×48=384 分支,加上已有 Multi/M1 hard 各 96,**总计 ~576 分支、预期 ~25-30 个真结构性失败**,数据量足够多场景混合训练;单场景耗时减半,过夜可全部跑完。
 - **过夜自动化:** `overnight_runner.sh`(setsid 脱离会话)——等 Trap1 完成→自动跑 `batch_remaining_scenes.sh`(Trap4→6→3→2→8→5→9 由小到大串行:dup→build_level→branches(hard)→lookahead,每场景带超时与失败跳过,状态写 `batch_status.log`)。
 - **明日续接:** ①查 `batch_status.log` 与各场景 `branches_<tag>.parquet`(dead_ends 计数);②混合训练版 outcome-M(所有场景 pooled,留一场景 LOSO 评估);③记 EXP-012,判多场景混合训练的跨场景泛化是否成立。
+
+- **【批产完成补记,2026-07-18 01:16】** 过夜链全成:8 场景零失败(Trap1 手动+7 场景自动批,单场景 25-80 分钟)。**多场景数据集就位:10 场景 576 分支,全部 finite U,34 个真 dead-end,look-ahead 图 100% 齐**。逐场景 dead-end:Multi 4 / M1 4 / Trap1 5 / Trap2 3 / Trap3 1 / Trap4 1 / Trap5 4 / Trap6 0 / Trap8 5 / Trap9 7(最大 11 室场景失败最多,结构复杂度↔失败率方向符合预期)。待办:EXP-012 多场景混合训练 outcome-M + 留一场景 LOSO(等 PI 确认后开始)。
