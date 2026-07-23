@@ -5,3 +5,4 @@ __pycache__/
 results/nav_points.csv
 results/nav_path.csv
 .DS_Store
+code/sim/tmp/

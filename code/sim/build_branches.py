@@ -34,6 +34,109 @@ def _arg(f, d):
     return sys.argv[sys.argv.index(f) + 1] if f in sys.argv else d
 
 
+def detect_pockets_from_pool(P, floor_height, cell=None, erode_m=None,
+                             min_pocket_m2=None, verbose=False):
+    """Phase 1 · 选项A:从 navmesh 点云(external m, (N,3))检测「死胡同口袋」(帧无关)。
+       口袋 = 通过窄门连到主区的小连通块。nav点栅格化→闭运算补洞→腐蚀切门颈→连通块;
+       非最大块且面积≥min_pocket 即口袋。返回每个口袋「离墙最远的那个真实 nav 点」(external m)。
+       参数可用环境变量覆盖(离线调参用):P1_CELL / P1_ERODE_M / P1_MINPOCKET_M2。
+    """
+    from scipy import ndimage
+    cell = cell if cell is not None else float(os.environ.get("P1_CELL", "0.10"))
+    erode_m = erode_m if erode_m is not None else float(os.environ.get("P1_ERODE_M", "0.45"))
+    min_pocket_m2 = min_pocket_m2 if min_pocket_m2 is not None else float(os.environ.get("P1_MINPOCKET_M2", "0.3"))
+    P = P[np.abs(P[:, 1] - floor_height) < 0.5]
+    xy = P[:, [0, 2]]
+    lo = xy.min(0) - 0.5; hi = xy.max(0) + 0.5
+    nx = int((hi[0] - lo[0]) / cell) + 1; ny = int((hi[1] - lo[1]) / cell) + 1
+    grid = np.zeros((nx, ny), bool)
+    ix = np.clip(((xy[:, 0] - lo[0]) / cell).astype(int), 0, nx - 1)
+    iy = np.clip(((xy[:, 1] - lo[1]) / cell).astype(int), 0, ny - 1)
+    grid[ix, iy] = True
+    grid = ndimage.binary_closing(grid, iterations=2)
+    er = ndimage.binary_erosion(grid, iterations=max(int(round(erode_m / cell)), 1))
+    lbl, n = ndimage.label(er)
+    if verbose:
+        sz = ndimage.sum(np.ones_like(lbl), lbl, index=range(1, n + 1)) if n else []
+        print(f"[pocket] grid {grid.sum()} cells, erode {erode_m}m -> {n} comps, "
+              f"areas(m2)={[round(s*cell*cell,2) for s in sorted(sz,reverse=True)[:6]]}")
+    if n == 0:
+        return []
+    sizes = ndimage.sum(np.ones_like(lbl), lbl, index=range(1, n + 1))
+    main = int(np.argmax(sizes)) + 1
+    pockets = []
+    for k in range(1, n + 1):
+        if k == main or sizes[k - 1] * cell * cell < min_pocket_m2:
+            continue
+        comp = (lbl == k)
+        dt = ndimage.distance_transform_edt(comp)
+        ci = np.unravel_index(int(np.argmax(dt)), dt.shape)
+        cx = lo[0] + (ci[0] + 0.5) * cell; cy = lo[1] + (ci[1] + 0.5) * cell
+        j = int(np.argmin((xy[:, 0] - cx) ** 2 + (xy[:, 1] - cy) ** 2))
+        pockets.append((P[j], float(sizes[k - 1] * cell * cell)))
+    pockets.sort(key=lambda t: -t[1])
+    return [p for p, _ in pockets]
+
+
+def find_deadend_pockets(env, cfg):
+    P = np.asarray([env._ext_m(p) for p in env._nav_pool])
+    return detect_pockets_from_pool(P, env.floor_height, verbose=True)
+
+
+def pockets_from_regions(env, regions):
+    """给定已知的死胡同口袋区域(户型米制 bbox [x0,y0,x1,y1]),在每个区域内取「最靠中心
+       的真实 nav 点」当决策点。帧:nav external (x, y_up, z) -> 户型俯视 (x, -z)。
+       比腐蚀检测可靠——直接用生成时就知道的结构,不受客厅家具洞干扰。"""
+    P = np.asarray([env._ext_m(p) for p in env._nav_pool])
+    P = P[np.abs(P[:, 1] - env.floor_height) < 0.5]
+    fx = P[:, 0]; fy = -P[:, 2]
+    pts = []
+    for reg in regions:
+        x0, y0, x1, y1 = reg["bbox_xy"]
+        m = (fx >= x0) & (fx <= x1) & (fy >= y0) & (fy <= y1)
+        if m.sum() == 0:
+            print(f"[BUILD] structural: region {reg.get('name','?')} has NO nav points (unreachable?) — skip", flush=True)
+            continue
+        sub = P[m]; sfx = fx[m]; sfy = fy[m]
+        # 取离该区域四边最远的点(最深处),避开门口
+        depth = np.minimum.reduce([sfx - x0, x1 - sfx, sfy - y0, y1 - sfy])
+        pts.append(sub[int(np.argmax(depth))])
+    return pts
+
+
+def make_structural_dps(env, cfg, rng, dp_id_offset=0):
+    """把死胡同口袋各造 1 个决策点(pos=口袋深处)。目标物照常采可达物;
+       结构性失败来自 euclid waypoint 落在口袋墙另一侧 -> 直线 step_toward 撞墙 stall。
+       优先用已知口袋区域(cfg['structural_regions']);无区域则退回 navmesh 腐蚀检测。"""
+    if cfg.get("structural_regions"):
+        pockets = pockets_from_regions(env, cfg["structural_regions"])
+        src = f"{len(cfg['structural_regions'])} known region(s)"
+    else:
+        pockets = find_deadend_pockets(env, cfg)
+        src = "erosion"
+    dps = []
+    for pos in pockets:
+        pos = np.asarray(pos, dtype=np.float64)
+        # 目标物仅用于 target_biased 分支方向;找不到*不能*丢弃口袋DP(结构性失败来自 frontier/random_far
+        # 分支的 euclid waypoint 撞口袋墙)。故:标准约束→放宽→合成兜底,保证每个口袋都出 1 个 DP。
+        target = env.sample_target_object(pos, rng, min_dist=cfg["target_min_dist"],
+                                          max_dist=cfg["target_max_dist"], max_tries=cfg["target_max_tries"])
+        if target is None:
+            target = env.sample_target_object(pos, rng, min_dist=0.4, max_dist=15.0, max_tries=80)
+        if target is None:                                          # 合成目标:指向自身(target_biased 退化,不影响失败判定)
+            target = {"object_id": -1, "category": "none", "center": pos, "nav_point": pos, "geo_dist": 0.0}
+        dps.append({"dp_id": dp_id_offset + len(dps), "pos": pos.tolist(),
+                    "angle": float(rng.uniform(0, 2 * np.pi)),
+                    "target": {"object_id": int(target["object_id"]), "category": target["category"],
+                               "center": np.asarray(target["center"]).tolist(),
+                               "nav_point": np.asarray(target["nav_point"]).tolist(),
+                               "geo_dist": float(target["geo_dist"])},
+                    "n_waypoint_candidates": -1, "structural": True})
+    print(f"[BUILD] structural: {len(dps)} pocket DP(s) created from {src} "
+          f"({sum(1 for d in dps if d['target']['object_id']==-1)} used synthetic target)", flush=True)
+    return dps
+
+
 def sample_branches_euclid(env, dp, cfg, rng, branch_id_offset):
     # NavForge branch definition v2 (EXP-009): waypoint = decision-time INTENT — a navigable point
     # EUCLIDEAN-near the DP, NOT reachability-filtered (exp_a's sampler filters by geodesic, which
@@ -78,9 +181,23 @@ def build(tag, out_dir, cfg):
     rng = np.random.default_rng(cfg["seed"])
 
     with SimEnv(tag, cfg) as env:
+        # 早期落盘 nav 点云(external m),供离线调试口袋检测,不必每次重跑 UE
+        try:
+            _npool = np.asarray([env._ext_m(p) for p in env._nav_pool])
+            np.save(os.path.join(out_dir, f"navpool_{tag}.npy"), _npool)
+            print(f"[BUILD] dumped navpool ({len(_npool)}) -> navpool_{tag}.npy", flush=True)
+        except Exception as _e:
+            print(f"[BUILD] navpool dump skipped: {_e}", flush=True)
         print(f"[BUILD] {tag}: sampling decision points...", flush=True)
-        dps = sample_decision_points_for_scene(env, tag, cfg, rng, dp_id_offset=0)
-        print(f"[BUILD] decision points: {len(dps)}", flush=True)
+        dps = []
+        if cfg.get("structural"):                                    # Phase 1 · 选项A:先塞口袋DP
+            dps = make_structural_dps(env, cfg, rng, dp_id_offset=0)
+        n_rand = max(cfg["decision_points_per_scene"] - len(dps), 0)  # 剩余名额用随机DP兜底
+        if n_rand > 0:
+            cfg_rand = dict(cfg); cfg_rand["decision_points_per_scene"] = n_rand
+            dps += sample_decision_points_for_scene(env, tag, cfg_rand, rng, dp_id_offset=len(dps))
+        n_struct = sum(1 for d in dps if d.get("structural"))
+        print(f"[BUILD] decision points: {len(dps)} ({n_struct} structural/pocket + {len(dps)-n_struct} random)", flush=True)
 
         sampler = sample_branches_euclid if cfg.get("wpmode") == "euclid" else sample_branches_for_dp
         branches, off = [], 0
@@ -170,7 +287,12 @@ if __name__ == "__main__":
         dead_end_threshold=0.15, dead_end_consecutive=2, dead_end_penalty=-1.0, alpha=0.3,
         img_wh=256, nav_pool=2500,
         wpmode=_arg("--wpmode", "geo"),                    # euclid -> intent waypoints (blocked allowed)
+        structural=("--structural" in sys.argv),           # Phase 1 选项A:强制每个死胡同口袋≥1决策点
     )
+    sreg = _arg("--structural-regions", "")                 # 已知口袋区域 json(户型米制 bbox),优先于腐蚀检测
+    if sreg:
+        cfg["structural"] = True
+        cfg["structural_regions"] = json.load(open(sreg))
     blk = _arg("--blockers", "")
     if blk:
         cfg["blockers"] = json.load(open(blk))
