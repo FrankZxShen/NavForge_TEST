@@ -21,8 +21,8 @@ wk () { local log="$1" mk="$2" mx="$3"; shift 3
   pkill -9 -f "SpearSim.uproject" 2>/dev/null; pkill -9 -f UnrealEditor 2>/dev/null; sleep 4; }
 
 # 0. offline geometry extraction (Infinigen USD -> geom/walls/furniture CSVs) — run in the 'infinigen' env
-python "$PIPE/extract_scene_geometry.py" "$USD" "$NAVFORGE_OUT/geom_${TAG}.csv" "$TAG"
-python "$PIPE/extract_walls.py"          "$USD" "$TAG"
+python "$PIPE/extract_scene_geometry.py" "$TAG" "$USD"
+python "$PIPE/extract_walls.py"          "$TAG" "$USD"
 python "$PIPE/extract_furniture.py"      "$TAG"
 # 1. duplicate the nav-bootstrapped template level
 wk "$NAVFORGE_OUT/${TAG}_dup.log"   "DUP DONE"        300 python "$RUN" --script "$PIPE/dup_template.py" --unreal-engine-dir "$UE_DIR" --launch-mode full --render-offscreen --level "$LEVEL" --dest "$DEST"
@@ -38,12 +38,7 @@ cp "$NAVFORGE_OUT/nav_path.csv"   "$NAVFORGE_OUT/nav_path_${TAG}.csv" 2>/dev/nul
 python "$PIPE/astar_navplan.py" "$TAG"
 python "$PIPE/qc_navmesh.py"    "$TAG"
 python "$PIPE/collision_analysis.py" "$TAG"
-python "$PIPE/viz_navmesh3.py" \
-  "$NAVFORGE_OUT/nav_points_${TAG}_walls.csv" \
-  "$NAVFORGE_OUT/geom_${TAG}.csv" \
-  "$NAVFORGE_OUT/wall_boxes_${TAG}.csv" \
-  "$NAVFORGE_OUT/nav_path_${TAG}.csv" \
-  "$NAVFORGE_OUT" "$TAG" "$TAG"
+python "$PIPE/viz_navmesh3.py"  "$TAG"
 python "$PIPE/overlay_topdown.py" "$TAG"
 # 6. in-sim embodied rollout of the A* path (ego frames + Recast cross-validation)
 ( cd "$SIM" && wk "$NAVFORGE_OUT/${TAG}_roll.log" "ROLLOUT DONE" 500 python embodied_rollout.py --tag "$TAG" )

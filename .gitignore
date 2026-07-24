@@ -6,4 +6,3 @@ results/nav_points.csv
 results/nav_path.csv
 .DS_Store
 .matplotlib/
-code/sim/tmp/

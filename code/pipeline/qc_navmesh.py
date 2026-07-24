@@ -14,10 +14,7 @@ def load_geom(tag):
 rows=load_geom(tag)
 floors=[r for r in rows if r[0]=="floor"]
 furns =[r for r in rows if r[0]=="furniture"]
-nav_csv=f"{OUT}/nav_points_{tag}_dense.csv"
-if not os.path.exists(nav_csv):
-    nav_csv=f"{OUT}/nav_points_{tag}_walls.csv"
-pts=np.loadtxt(nav_csv,delimiter=",",skiprows=1)
+pts=np.loadtxt(f"{OUT}/nav_points_{tag}_dense.csv",delimiter=",",skiprows=1)
 
 def rect(r): _,cx,cy,cz,dx,dy,dz,nm=r; return (cx-dx/2,cy-dy/2,cx+dx/2,cy+dy/2)
 def overlap_frac(fr, rlist):
