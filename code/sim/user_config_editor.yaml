@@ -13,7 +13,7 @@ SPEAR:
       fullstdoutlogoutput: null
       nologtimes: null
       renderoffscreen: null
-    CLIENT_INTERNAL_TIMEOUT_SECONDS: 60.0
+    CLIENT_INTERNAL_TIMEOUT_SECONDS: 180.0
     INITIALIZE_CLIENT_MAX_TIME_SECONDS: 300.0
     TEMP_DIR: "/private/tmp/navforge-spear"
 SP_SERVICES:

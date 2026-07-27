@@ -1,8 +1,7 @@
 __pycache__/
 *.pyc
-*.log
-*.npy
-results/nav_points.csv
-results/nav_path.csv
+*.pyo
 .DS_Store
 .matplotlib/
+results/
+*.tar.gz
