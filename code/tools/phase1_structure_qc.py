@@ -27,10 +27,9 @@ import numpy as np
 import networkx as nx
 from scipy import ndimage
 
-OUT_DEFAULT = os.environ.get("NAVFORGE_OUT",
-    "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out")
-QC_DEFAULT = os.environ.get("P1_QC",
-    "/mnt/data/joey_tr/zhixuan/spear/examples/lane_b_validate/out/phase1/qc")
+_def_out = os.environ.get("NAVFORGE_OUT", os.path.join(os.path.expanduser("~"), "navforge_out"))
+OUT_DEFAULT = _def_out
+QC_DEFAULT = os.environ.get("P1_QC", os.path.join(_def_out, "phase1", "qc"))
 
 CELL = 8.0          # cm/格，与 find_doorways.py 一致
 MARGIN = 50.0       # cm，栅格外扩

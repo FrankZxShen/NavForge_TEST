@@ -72,21 +72,36 @@ log("  actors by class: %s" % dict(sorted(kept.items(), key=lambda x: -x[1])))
 
 # ---- 2. import USD as ACTORS into this level ----
 hdr("2. import USD as actors")
-opt = unreal.UsdStageImportOptions()
-for attr, val in [("import_actors", True), ("import_geometry", True),
-                  ("import_materials", True), ("import_at_specific_time_code", False)]:
-    if hasattr(opt, attr):
-        try:
-            opt.set_editor_property(attr, val)
-        except Exception as e:
-            logw("   opt.%s set failed: %s" % (attr, e))
 task = unreal.AssetImportTask()
 task.set_editor_property("filename", USD_PATH)
 task.set_editor_property("destination_path", DEST)
 task.set_editor_property("automated", True)
 task.set_editor_property("replace_existing", True)
 task.set_editor_property("save", True)
-task.set_editor_property("options", opt)
+# UE 5.5: UsdStageImportOptions removed (USDImporter deprecated).
+# Try to get options via Interchange or fall back to no explicit options.
+try:
+    # UE 5.5+ Interchange-based import
+    opt = None
+    if hasattr(unreal, "InterchangeImportAssetTask"):
+        # Use the Interchange pipeline (UE 5.5+)
+        log("  using InterchangeImportAssetTask")
+        task = unreal.InterchangeImportAssetTask()
+        task.set_editor_property("filename", USD_PATH)
+        task.set_editor_property("destination_path", DEST)
+        task.set_editor_property("automated", True)
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("save", True)
+    elif hasattr(unreal, "UsdStageImportOptions"):
+        opt = unreal.UsdStageImportOptions()
+        for attr, val in [("import_actors", True), ("import_geometry", True),
+                          ("import_materials", True), ("import_at_specific_time_code", False)]:
+            if hasattr(opt, attr):
+                try: opt.set_editor_property(attr, val)
+                except Exception as e: logw("   opt.%s set: %s" % (attr, e))
+        task.set_editor_property("options", opt)
+except Exception as e:
+    logw("  options setup: %s" % e)
 try:
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     log("  import_asset_tasks returned")

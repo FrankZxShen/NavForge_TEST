@@ -14,6 +14,30 @@ M** (DINOv2 look-ahead views), and measure M's **high-confidence blindspots** on
 
 ---
 
+## 0. 当前工作：Stage A（v6 · 2026-07-27）
+
+> **本仓库的现行研究方向是 `logs/idea.md` v6。**冷启动 Agent 必读顺序：
+> `logs/idea.md` §0 → §2 → §9 → 本节。
+>
+> | 你要做什么 | 读哪份 |
+> |---|---|
+> | 在 Ubuntu 上执行 Stage A | **`REPRODUCE_STAGE_A.md`**（逐命令手册） |
+> | 写 Stage A 的自生成判据 | **`code/tools/stage_a/agent_protocol.md`**（三条红线 + 流程） |
+> | 了解首版 Stage A 为什么作废 | `logs/STAGE_A_AUDIT.md` |
+> | 本次改动清单与推送指引 | `HANDOFF_2026-07-27.md` |
+>
+> 第一条命令：
+> ```bash
+> source env.sh && conda activate sagenav && cd $REPO/code/tools
+> python -m stage_a.run_stage_a --selftest      # 30s，不需要 habitat
+> ```
+>
+> ⚠ 下文 §1 起记录的是 **Phase 0 / Phase 1 的历史结论**（v5 时期）。其中
+> 「M 的高置信 blindspot」这一主张**已被本项目自己的 EXP-013/014 证伪**，
+> 平台层与工程结论仍然有效，但**科学主张以 `logs/idea.md` v6 为准**。
+
+---
+
 ## 1. Results so far (see `logs/research_log_2026-W29.md` for the full record)
 
 **Platform layer** (W26): navmesh NAVIGABLE 1500/1500 on every scene tested; A\* detours around
