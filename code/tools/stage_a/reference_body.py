@@ -136,6 +136,12 @@ class PartialMap(object):
         self._csr = None
         self._node_id = None
         self._csr_version = -1
+        # **碰撞证据**（本体撞上去、动不了的格）。它比射线推断强：射线是"我以为那儿能过"，
+        # 碰撞是"我试过，过不去"。故 sticky 格不允许被后续扫描改回 FREE。
+        # 为什么必须有（2026-07-29 EXP-041）：门框恰好横跨一个地图格时，穿门的射线会把
+        # 该格写成 FREE → 规划器让本体贴着门框往墙里走 → 卡停 → 标 BLOCKED → 下一次
+        # 扫描又写回 FREE → 死循环。实测单条 episode 130 次卡停、净位移 0、预算全废。
+        self._sticky = set()
 
     # ---- 坐标 ----
     def cell_of(self, xz):
@@ -153,8 +159,18 @@ class PartialMap(object):
     def get(self, ix, iz):
         return int(self.state[ix, iz]) if self.inside(ix, iz) else BLOCKED
 
-    def set(self, ix, iz, v):
-        if self.inside(ix, iz) and self.state[ix, iz] != v:
+    def set(self, ix, iz, v, sticky=False, force=False):
+        """写入一格。`sticky=True` 记为碰撞证据；此后只有 `force` 能改写它。
+
+        `force` 只有一个合法用途：本体自身所在的格必定可站（比碰撞证据更强的直接证据）。
+        """
+        if not self.inside(ix, iz):
+            return
+        if (ix, iz) in self._sticky and not force:
+            return
+        if sticky:
+            self._sticky.add((ix, iz))
+        if self.state[ix, iz] != v:
             self.state[ix, iz] = v
             self.version += 1
 
@@ -169,7 +185,7 @@ class PartialMap(object):
         y = float(pos[1])
         cx, cz = float(pos[0]), float(pos[2])
         ix0, iz0 = self.cell_of((cx, cz))
-        self.set(ix0, iz0, FREE)                      # 自身所在处必可站
+        self.set(ix0, iz0, FREE, force=True)          # 自身所在处必可站（最强证据）
         march = self.cell * 0.5
         for ang in np.linspace(0.0, 2.0 * np.pi, int(n_rays), endpoint=False):
             dx, dz = float(np.cos(ang)), float(np.sin(ang))
@@ -285,6 +301,22 @@ class PartialMap(object):
             ix, iz = int(xs[j]), int(zs[j])
             out.append({"cell": (ix, iz), "xz": self.world_of(ix, iz), "n_cells": cnt})
         return out
+
+    def segment_free(self, a_xz, b_xz):
+        """部分图上，a→b 的直线是否全程落在**已知自由**格里。
+
+        给"前瞻取路点"用：路径本身沿着图的边走是对的，但把第 k 个路点当直线目标
+        等于**抄近道**，在门框处会横切过墙。这个检查只用本体自己的地图，不碰 oracle。
+        """
+        a = np.asarray([float(a_xz[0]), float(a_xz[1])], dtype=float)
+        b = np.asarray([float(b_xz[0]), float(b_xz[1])], dtype=float)
+        d = float(np.linalg.norm(b - a))
+        n = max(2, int(np.ceil(d / (self.cell * 0.5))))
+        for t in np.linspace(0.0, 1.0, n + 1):
+            p = a + (b - a) * t
+            if self.get(*self.cell_of(p)) != FREE:
+                return False
+        return True
 
     def stats(self):
         return {"known_free_cells": int((self.state == FREE).sum()),
@@ -570,7 +602,7 @@ class FrontierBody(object):
 
             # ---- 沿路径走一步 ----
             cur_path = self._trim_path(cur_path, pos)
-            wp = self._next_waypoint(cur_path, pos)
+            wp = self._next_waypoint(cur_path, pos, pmap=pmap)
             if wp is None:
                 cur_path = []
                 cur_target = None
@@ -601,8 +633,18 @@ class FrontierBody(object):
                 if zero_run >= STUCK_WINDOW:
                     n_stuck_events += 1
                     zero_run = 0
-                    bc = pmap.cell_of((float(target[0]), float(target[2])))
-                    pmap.set(bc[0], bc[1], BLOCKED)
+                    # 把**整段走不通的位移**都记为碰撞证据，而不是只记终点那一格。
+                    # 只标终点会漏掉真正卡住的那一格：门框横跨的格紧挨着本体（~0.05m），
+                    # 而 target 在 0.25m 外，是另一格 —— 实测标错格导致 130 次卡停里
+                    # 地图一格都没改对，规划器每次都重新撞同一堵墙。
+                    own = pmap.cell_of((float(pos[0]), float(pos[2])))
+                    seg = float(np.hypot(target[0] - pos[0], target[2] - pos[2]))
+                    for s in np.arange(pmap.cell * 0.5, seg + 1e-9, pmap.cell * 0.5):
+                        f = s / max(seg, 1e-9)
+                        bc = pmap.cell_of((float(pos[0] + (target[0] - pos[0]) * f),
+                                           float(pos[2] + (target[2] - pos[2]) * f)))
+                        if bc != own:
+                            pmap.set(bc[0], bc[1], BLOCKED, sticky=True)
                     pmap.integrate_scan(gate, pos, n_rays=self.n_rays,
                                         sensor_range=self.sensor_range)
                     cur_path = []
@@ -704,11 +746,30 @@ class FrontierBody(object):
         return path[j:]
 
     @staticmethod
-    def _next_waypoint(path, pos, lookahead=3):
-        """取路径上略微前瞻的点，避免逐格抖动。"""
+    def _next_waypoint(path, pos, pmap=None, lookahead=3):
+        """取路径上略微前瞻的点，避免逐格抖动。
+
+        ⚠ 前瞻必须**逐段做可见性检查**（2026-07-29 EXP-041）：
+        规划出来的路点串是沿图的边走的（正确地绕过门框），但把第 3 个路点当成
+        直线目标就等于抄近道 —— 在门口那一步恰好**横切过门框的墙**。本体于是
+        每步都撞墙、位移 ~0.01m、卡停重规划、再撞同一处，130 次卡停净位移为 0。
+        只在直线全程落在**已知自由**格上时才允许前瞻，否则退回相邻路点。
+        """
         if not path:
             return None
-        k = min(lookahead, len(path) - 1)
+        n = len(path)
+        if n == 1:
+            return path[0]
+        k = 1
+        if pmap is not None:
+            p2 = (float(pos[0]), float(pos[2]))
+            for kk in range(2, min(int(lookahead), n - 1) + 1):
+                if pmap.segment_free(p2, path[kk]):
+                    k = kk
+                else:
+                    break
+        else:
+            k = min(int(lookahead), n - 1)
         return path[k]
 
     def describe(self):
