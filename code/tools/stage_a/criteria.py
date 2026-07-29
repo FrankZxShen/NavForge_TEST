@@ -18,8 +18,16 @@ import numpy as np
 _REGISTRY = {}
 
 
-def register(name, origin="agent", version=1, doc=""):
-    """判据注册装饰器。origin ∈ {frozen, agent}。"""
+def register(name, origin="agent", version=1, doc="", unit="region", primary_dv=None):
+    """判据注册装饰器。
+
+    origin ∈ {frozen, agent}
+    unit   ∈ {"region", "pair"} —— 判据作用在**单个区域**还是**(起点区域, 目标区域)对**上。
+             v7 的主力旋钮 decoy/shortcut 本质是**成对**的结构（"从这里去那里"很坑），
+             不是单区域属性，故新增 pair 单元。
+    primary_dv —— 该判据**预先声明**的主因变量（v7 连续失败信号之一）。
+             预声明是为了防止事后挑一个最好看的 DV（p-hacking）。
+    """
     def deco(fn):
         if name in _REGISTRY:
             raise ValueError("criterion already registered: %s" % name)
@@ -31,6 +39,8 @@ def register(name, origin="agent", version=1, doc=""):
             "name": name,
             "origin": origin,
             "version": int(version),
+            "unit": unit,
+            "primary_dv": primary_dv,
             "doc": doc or (fn.__doc__ or "").strip(),
             "fn": fn,
             "source": src,
@@ -39,6 +49,14 @@ def register(name, origin="agent", version=1, doc=""):
         fn._criterion_name = name
         return fn
     return deco
+
+
+def unit_of(name):
+    return get(name).get("unit", "region")
+
+
+def primary_dv_of(name, default="path_ratio"):
+    return get(name).get("primary_dv") or default
 
 
 def get(name):
@@ -128,13 +146,116 @@ def deadend_topo(f):
 # ---------------------------------------------------------------------------
 # 判据 2（示例基线，非 agent 产物）：用于给 A+B 做**阴性对照**
 # ---------------------------------------------------------------------------
-@register("random_control", origin="frozen", version=1,
+@register("random_control", origin="frozen", version=1, unit="region",
           doc="阴性对照：与几何无关的伪判据（按 region_id 奇偶）。A+B 若给它高 AUC，"
               "说明标定管线本身有偏，结论不可信。")
 def random_control(f):
     """阴性对照判据——期望 AUC≈0.5。"""
     fires = (int(f["region_id"]) % 2 == 0)
     return {"fires": bool(fires), "score": float(int(f["region_id"]) % 2)}
+
+
+# ===========================================================================
+# pair 单元：(起点区域, 目标区域) 的几何特征
+# ===========================================================================
+PAIR_FEATURE_KEYS = [
+    "pair_euclid_m", "pair_geodesic_m", "pair_geo_over_euclid", "pair_hop_distance",
+    "start_degree", "goal_degree", "start_area_m2", "goal_area_m2",
+    "goal_gate_width_min_m", "n_regions", "scene_area_m2",
+]
+
+
+def pair_features(grid, G, pf, rid_a, rid_b, hop=None):
+    """(rid_a → rid_b) 的**纯几何**特征（判据的唯一合法输入）。
+
+    `pair_geodesic_m` 来自 Recast pathfinder，是**世界的几何属性**（确定性、可复算），
+    不是任何 rollout 的结果——判据吃它不构成同义反复。
+    ⚠ 但注意：`path_ratio` 的分母也是它，所以拿 `path_ratio` 做 decoy 的因变量时
+    存在分母耦合（EXP-024 已实测到），故 decoy 的 primary_dv = wasted_steps。
+    """
+    import networkx as nx
+
+    na, nb = G.nodes[rid_a], G.nodes[rid_b]
+    pa = np.asarray(na["deep_xz"], dtype=float)
+    pb = np.asarray(nb["deep_xz"], dtype=float)
+    eu = float(np.linalg.norm(pa - pb))
+
+    a3 = pf.snap_point(grid.to3d(na["deep_xz"], na["deep_y"]))
+    b3 = pf.snap_point(grid.to3d(nb["deep_xz"], nb["deep_y"]))
+    geo, _ = pf.geodesic(a3, b3)
+
+    if hop is None:
+        try:
+            hop = nx.shortest_path_length(G, rid_a, rid_b)
+        except Exception:
+            hop = -1
+
+    gws = [d.get("gate_width_m", float("nan")) for _, _, d in G.edges(rid_b, data=True)]
+    scene_area = float(sum(G.nodes[n]["area_m2"] for n in G.nodes))
+
+    return {
+        "start_region_id": int(rid_a),
+        "goal_region_id": int(rid_b),
+        "pair_euclid_m": eu,
+        "pair_geodesic_m": float(geo),
+        "pair_geo_over_euclid": float(geo / eu) if eu > 1e-6 else float("nan"),
+        "pair_hop_distance": int(hop),
+        "start_degree": int(G.degree(rid_a)),
+        "goal_degree": int(G.degree(rid_b)),
+        "start_area_m2": float(na["area_m2"]),
+        "goal_area_m2": float(nb["area_m2"]),
+        "goal_gate_width_min_m": float(np.nanmin(gws)) if gws else float("nan"),
+        "n_regions": int(G.number_of_nodes()),
+        "scene_area_m2": scene_area,
+        # 下面只供落盘/取样定位与 A 段独立确认，**判据不得使用**
+        "_start_xyz": [float(x) for x in a3],
+        "_goal_xyz": [float(x) for x in b3],
+        "_deep_xz": na["deep_xz"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 判据 3（v7 首个旋钮）：decoy —— 欧氏近但测地远
+# ---------------------------------------------------------------------------
+DECOY_TAU = 2.0        # 测地/欧氏 比阈值（走 τ 鲁棒带扫描，见 calibrate.default_tau_band）
+DECOY_EU_SCALE = 1.0   # "看起来很近"的上界 = DECOY_EU_SCALE × √(场景面积)
+#
+# ⚠ 阈值形式的一次修订（2026-07-28，**在碰 HM3D 之前**）：
+#   初版写的是绝对上界 `eu <= 8.0 m`。它在 GT 已知的合成 decoy 世界上**漏报了
+#   手工构造的那个正例**（R3→R4：ratio=4.21、euclid=8.4m、geodesic=35.3m）——
+#   差 0.4m 卡在阈值上。绝对米数本来就没有理由：decoy 的尺度应当随户型大小缩放
+#   （小公寓里 3m 算近，大宅里 12m 也算近）。故改为**尺度无关**的形式
+#   `eu <= √(scene_area)`（合成 decoy: √168≈13.0m；HM3D 250m² 房子: ≈15.8m）。
+#   这次修订的依据是**构造已知的合成正例**，不是 HM3D 的结果——修完才跑 HM3D。
+
+
+@register("decoy_pair", origin="frozen", version=2, unit="pair",
+          primary_dv="wasted_steps",
+          doc="decoy：目标欧氏上近在咫尺、测地上要绕整圈（隔一堵没有门的墙）。"
+              "打的是「选欧氏上最接近目标的 frontier」这条贪心规则。"
+              "规划器解决不了它——A*/FMM 只在**已知**地图上最优，"
+              "「墙那边看着近」是对未知区域的错误估计，属纯高层决策失败。")
+def decoy_pair(f):
+    """decoy = (测地/欧氏 ≥ τ) ∧ (欧氏 ≤ √场景面积)。"""
+    eu = f["pair_euclid_m"]
+    ratio = f["pair_geo_over_euclid"]
+    if not (np.isfinite(eu) and np.isfinite(ratio)):
+        return {"fires": False, "score": 0.0}
+    eu_max = DECOY_EU_SCALE * float(np.sqrt(max(f.get("scene_area_m2", 0.0), 1.0)))
+    near = eu <= eu_max
+    fires = (ratio >= DECOY_TAU) and near
+    # score 单调于「诱饵程度」：比值越大越像诱饵；不"近"则不是诱饵
+    score = float(ratio) if near else 0.0
+    return {"fires": bool(fires), "score": float(score)}
+
+
+@register("random_control_pair", origin="frozen", version=1, unit="pair",
+          primary_dv="wasted_steps",
+          doc="pair 单元的阴性对照：与几何无关（按两端 region_id 之和奇偶）。")
+def random_control_pair(f):
+    """阴性对照——期望 AUC≈0.5。"""
+    k = int(f["start_region_id"]) + int(f["goal_region_id"])
+    return {"fires": bool(k % 2 == 0), "score": float(k % 2)}
 
 
 # ---------------------------------------------------------------------------

@@ -4,3 +4,16 @@ __pycache__/
 .DS_Store
 results/
 *.tar.gz
+
+# API keys — 切勿提交
+.env
+*.env
+
+# 实验输出（体积大、可复算，不入库）
+out_stage_a/
+navforge_out/
+# 模型权重（ultralytics 会自动下载）
+*.pt
+# 语义缓存（随数据集走，不随代码走）
+stage_a_detected.json
+stage_a_instances.json

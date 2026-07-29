@@ -31,6 +31,39 @@ CLOSE_ITERS = 1      # 形态学闭运算圈数（补采样空洞），1 圈 = C
 MAX_EXPAND_ITERS = 4000
 
 
+def rasterize_topdown(pf, cell=CELL, floor_height=None, largest_component=True,
+                      close_iters=CLOSE_ITERS):
+    """用 Recast 自带的 `get_topdown_view` 精确栅格化**某一层**。
+
+    ⚠ 这是 2026-07-28 起的默认路线。旧的「逐格 is_navigable + 稀疏高度场」在 HM3D 上
+    会大面积漏检（00861 只捞到 2%、00803 只捞到 6% 的可导航面积），因为 HM3D 地面不平
+    且**多层户型是常态**——高度估计一超容差就整片返回 False。详见
+    `pathfinder_api.PathfinderAdapter.topdown_view` 的注释。
+
+    返回 (free_mask[x,z], lo_xz, height_map)。
+    """
+    if floor_height is None:
+        lv = pf.floor_levels(cell=max(cell, 0.10))
+        if not lv:
+            raise RuntimeError("no floor level detected")
+        floor_height = lv[0]["height"]
+
+    free, lo, cell_x, cell_z = pf.topdown_view(cell, floor_height)
+    # NavGrid 是各向同性单 cell；topdown 的 x/z 步长可能差 <0.3%（bounds 取整所致），
+    # 取均值，误差远低于其它来源。
+    eff_cell = float((cell_x + cell_z) / 2.0)
+
+    if close_iters > 0:
+        free = ndimage.binary_closing(free, iterations=close_iters)
+    if largest_component and free.any():
+        lbl, n = ndimage.label(free)
+        if n > 1:
+            sizes = ndimage.sum(np.ones_like(lbl), lbl, index=range(1, n + 1))
+            free = (lbl == (int(np.argmax(sizes)) + 1))
+    hmap = np.full(free.shape, float(floor_height))
+    return free, np.asarray(lo, dtype=float), hmap, eff_cell
+
+
 def rasterize_pathfinder(pf, cell=CELL, pad=0.6, n_probe=1500, floor_band=0.75,
                          largest_component=True):
     """**确定性**栅格化：对每个格心调 pf.is_navigable，得到稠密 free 栅格。
@@ -104,7 +137,12 @@ class NavGrid(object):
         return obj
 
     @classmethod
-    def from_pathfinder(cls, pf, cell=CELL, pad=0.6, n_probe=1500):
+    def from_pathfinder(cls, pf, cell=CELL, pad=0.6, n_probe=1500, floor_height=None):
+        """优先走 topdown 精确路线（habitat）；合成 stub 无此能力时回落到逐格扫描。"""
+        if hasattr(pf, "topdown_view"):
+            free, lo, hmap, eff_cell = rasterize_topdown(pf, cell=cell,
+                                                         floor_height=floor_height)
+            return cls.from_mask(free, lo, eff_cell, hmap)
         free, lo, hmap = rasterize_pathfinder(pf, cell=cell, pad=pad, n_probe=n_probe)
         return cls.from_mask(free, lo, cell, hmap)
 

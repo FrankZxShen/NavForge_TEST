@@ -55,6 +55,57 @@ class PathfinderAdapter(object):
         except Exception:
             return float("nan")
 
+    # --- 仅建图可用（全知，但只用于**结构分析**，绝不喂执行体）---
+    def bounds(self):
+        mn, mx = self._pf.get_bounds()
+        return np.asarray(mn, dtype=float), np.asarray(mx, dtype=float)
+
+    def topdown_view(self, cell, height):
+        """Recast 自带的**精确**俯视可导航栅格（C++ 实现，比逐格 is_navigable 快 ~20×）。
+
+        为什么必须用它（2026-07-28 实测）：逐格 `is_navigable((x, y_est, z))` 依赖一个
+        由稀疏采样点最近邻填充的高度场 y_est；HM3D 扫描的地面不平、且**多为多层户型**，
+        y_est 误差一超过 habitat 的垂直容差就整片返回 False —— 实测 00861 只捞到
+        3.1 m²（真实可导航 125.9 m²，2%）、00803 只捞到 6%。topdown 没有这个问题。
+
+        返回 (free[x, z], lo_xz, cell_x, cell_z)。
+        """
+        mn, mx = self.bounds()
+        td = np.asarray(self._pf.get_topdown_view(float(cell), float(height)))
+        nz, nx = td.shape                      # habitat: [z, x]
+        cell_x = (mx[0] - mn[0]) / max(nx, 1)
+        cell_z = (mx[2] - mn[2]) / max(nz, 1)
+        return td.T.astype(bool), np.array([mn[0], mn[2]], dtype=float), cell_x, cell_z
+
+    def floor_levels(self, cell=0.10, n_probe=4000, bin_m=0.25, min_area_m2=12.0,
+                     merge_within_m=1.0):
+        """检测楼层：按可导航点的 y 直方图找峰 → 每个候选高度用 topdown 量面积。
+
+        HM3D 的 val 场景**普遍是多层的**（实测 4 个场景里 3 个 ≥2 层）。
+        Stage A 的结构分析是 2D 的，所以必须**逐层**做，否则整栋楼被压成一张图。
+        """
+        pts = np.asarray([self.random_point() for _ in range(int(n_probe))], dtype=float)
+        ys = pts[:, 1]
+        if len(ys) == 0:
+            return []
+        hist, edges = np.histogram(ys, bins=np.arange(ys.min() - bin_m, ys.max() + 2 * bin_m, bin_m))
+        cands = []
+        for k in np.argsort(hist)[::-1]:
+            if hist[k] <= 0:
+                continue
+            h = float(edges[k]) + bin_m / 2.0
+            if any(abs(h - c["height"]) < merge_within_m for c in cands):
+                continue
+            try:
+                free, lo, cx, cz = self.topdown_view(cell, h)
+            except Exception:
+                continue
+            area = float(free.sum()) * cx * cz
+            if area >= min_area_m2:
+                cands.append({"height": h, "area_m2": area, "n_probes": int(hist[k])})
+        cands.sort(key=lambda c: -c["area_m2"])
+        return cands
+
     def sample_points(self, n, seed=0, reachable_from=None, max_tries_mult=4):
         """采样可导航点；reachable_from 给定时只保留与之**同连通分量**的点。
 

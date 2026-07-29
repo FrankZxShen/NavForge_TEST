@@ -91,11 +91,71 @@ def world_open():
     return p.pf(seed=4), {"expected_deadends": 0}
 
 
+def world_decoy():
+    """⭐ decoy（v7 首个旋钮的合成原型）：目标**欧氏很近、测地很远**。
+
+        z
+        ↑   ┌──────────┬──────────┐
+            │  START   ║   GOAL   │   ║ = 共墙，**没有门**
+            │   房     ║    房    │
+            ├───┐  ┌───╨────┐ ┌───┤
+            │   └──┤ 绕行走廊 ├─┘   │   绕行必须经过第三个空间
+            └──────┴─────────┴──────┘
+
+    start 与 goal 隔一堵无门的共墙：欧氏 ~4m，测地 ~20m。
+    贪心规则「选欧氏上最接近目标的 frontier」会一头扎向共墙侧，
+    到墙前才发现不通 → path_ratio 与 wasted_steps 双双上升。
+    **规划器解决不了它**：A*/FMM 只在已知地图上最优，"墙那边看着近"是未知区域的
+    错误估计，属纯高层决策失败。
+    """
+    p = _decoy_shell(Plan(24.0, 20.0))
+    return p.pf(seed=5), {
+        "expected_deadends": 2,        # START 房、GOAL 房各只有一个出口
+        "decoy": {"start_xz": (6.0, 15.0), "goal_xz": (14.0, 15.0)},
+    }
+
+
+def _decoy_shell(p):
+    """decoy 与其对照共用的骨架：两房共墙 + 底部绕行回路。"""
+    p.room(2.0, 12.0, 10.0, 18.0)      # START 房（左上）
+    p.room(10.4, 12.0, 18.0, 18.0)     # GOAL 房（右上）—— 共墙 x∈[10.0,10.4]
+    p.room(2.0, 2.0, 18.0, 5.0)        # 底部绕行走廊
+    p.room(2.0, 5.4, 4.0, 11.6)        # 左侧竖廊
+    p.door_h(5.0, 5.4, 3.0)            #   底廊 → 左竖廊
+    p.door_h(11.6, 12.0, 3.0)          #   左竖廊 → START
+    p.room(16.0, 5.4, 18.0, 11.6)      # 右侧竖廊
+    p.door_h(5.0, 5.4, 17.0)           #   底廊 → 右竖廊
+    p.door_h(11.6, 12.0, 17.0)         #   右竖廊 → GOAL
+    return p
+
+
+def world_decoy_control():
+    """decoy 的**阳性对照**：同样两个房间、同样的欧氏距离，但共墙上开了门。
+
+    贪心规则在这里应当近乎最优（path_ratio ≈ 1）。
+    decoy vs control 的 path_ratio 差值 = 这个旋钮的效应量。
+    """
+    p = _decoy_shell(Plan(24.0, 20.0))
+    p.door_v(10.0, 10.4, 15.0)         # ← 与 decoy 唯一的差别：共墙开门
+    return p.pf(seed=6), {
+        "expected_deadends": 0,
+        "decoy": {"start_xz": (6.0, 15.0), "goal_xz": (14.0, 15.0)},
+    }
+
+
 ALL = [("synth_linear", world_linear),
        ("synth_star", world_star),
        ("synth_cycle", world_cycle),
        ("synth_open", world_open)]
 
+# decoy 对照组单列：它们是**执行体/旋钮**的测试用例，不是拓扑判据 GT 的用例
+DECOY_PAIR = [("synth_decoy", world_decoy),
+              ("synth_decoy_control", world_decoy_control)]
+
 
 def build_all():
     return [(name, fn()[0], fn()[1]) for name, fn in ALL]
+
+
+def build_decoy_pair():
+    return [(name, fn()[0], fn()[1]) for name, fn in DECOY_PAIR]

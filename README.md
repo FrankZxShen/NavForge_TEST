@@ -1,5 +1,14 @@
 # NavForge — Embodied Navigation + Outcome-Predictor Blindspots on Infinigen Scenes (UE5 / SPEAR)
 
+> **⚠ Research direction has moved twice since this README's framing was written.**
+> The "outcome-predictor blindspot" story below describes **Phase 0 (v5)**, whose strong form was
+> **falsified by EXP-013/014**. The current position is **`logs/idea.md` v7** (2026-07-28): the failure
+> being diagnosed is **frontier selection** (efficiency degradation: `path_ratio` / `backtrack_rate` /
+> `wasted_steps`), **not** low-level obstacle avoidance — stalls were shown to be an artifact of a
+> straw-man executor (EXP-023: same 570 start/goal pairs, blind body 69% stall vs planning body **0%**).
+> **Read `logs/idea.md` (v7) before acting on anything here.** The platform/tooling described below is
+> all still valid and reused.
+
 End-to-end research platform that turns procedurally-generated **Infinigen** indoor scenes into
 navigable **Unreal Engine 5 (SPEAR)** levels, builds **Recast navmeshes**, plans **A\*** paths that
 avoid walls **and furniture**, validates them with **embodied ego rollouts**, and — on top of that

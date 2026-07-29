@@ -1,7 +1,21 @@
 # Stage A 执行手册（Ubuntu · 可直接照抄执行）
 
+> # 🛑 停止：本手册已过期（2026-07-28）
+>
+> PI 于 2026-07-28 拍板 **D5（v7 转向：被诊断的失败 = frontier 选择失败，不是低层避障失败）**。
+> **本手册描述的 a1/a2/a3 流程建立在 `BlindGreedyBody`（盲目直线执行体）上，其行为接地结论已作废——不要照此执行。**
+>
+> 判决实验 EXP-023：同样 570 对起止点，直线体卡停 69%、**会规划的执行体卡停 0%**（8/8 场景）→ 卡停 100% 是执行体的产物，不是世界的性质。
+>
+> **恢复执行的前置条件**：先按 `logs/idea.md` v7 §1.5 + §9.2 把 `code/tools/stage_a/reference_body.py` 重写为 `FrontierBody`（部分图建图 → frontier 提取 → 故意贪心的选择 → **部分图上** A*/FMM），本手册随之更新为 a1'/a2'/a3'。
+>
+> **本手册中仍然有效的部分**：§1 环境准备、HM3D 路径与数据检查、`--selftest`、以及 a1 的结构侧（区域分割/门洞净宽/漏斗确认）。
+> **已失效的部分**：a2 的 deadend 靶子（**deadend 旋钮已舍弃**）、一切以 `stalled` 为因变量的 B 段判定。
+>
+> 详见 `logs/idea.md` v7 §0.2/§0.3/§9.2、`logs/STAGE_A_AUDIT.md` §8、`logs/PHASE1_KNOB_SIGNALS.md` v2、`logs/research_log_2026-W31.md`。
+
 > **对象**：在 Ubuntu 上执行 Stage A 的 Claude Code / 人。
-> **锚点**：`logs/idea.md` v6 §9.2 Stage A · 判据自扩展最小验证
+> **锚点**：~~`logs/idea.md` v6 §9.2~~ → **`logs/idea.md` v7 §9.2 Stage A（重写版）**
 > **必读顺序**：本文 §0 → `logs/STAGE_A_AUDIT.md`（首版为什么作废）→ `code/tools/stage_a/agent_protocol.md`（§5 之前必须读完）
 > **范围红线**：只在 Habitat + HM3D 栈内跑。**不碰 UE / Infinigen / SAGE 训练；不放量生成；不训 π。** 越界即违反 `idea.md` §7 治理红线。
 
