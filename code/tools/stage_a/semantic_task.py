@@ -205,23 +205,43 @@ def census(scenes, instances_by_scene, n_per_scene=40, seed=0, body_kw=None,
 # ===========================================================================
 # 普查入口：python -m stage_a.semantic_task
 # ===========================================================================
-def _load_floors(root, n_scenes=None, cell=0.08, semantics="l2"):
-    """semantics: l1=用 semantic.txt(只覆盖 6/20 栋) | l2=用渲染+检测(全部 20 栋)"""
+def _load_floors(root, n_scenes=None, cell=0.08, semantics="l2",
+                 shard=None, n_shards=1, verbose=True):
+    """semantics: l1=用 semantic.txt(官方标注) | l2=用渲染+检测(不需标注)
+
+    `shard`/`n_shards`：按场景取模分片，供多进程并行普查（每片独立进程，互不共享状态）。
+    L1 下自动只取带标注的场景——HM3D-Semantics v0.2 只标了 181/900 栋。
+    """
     from . import hm3d_scenes as H
     from . import calibrate as CAL
-    from . import detect_semantics as D
     scenes, inst_by = [], {}
-    for name, path, kind in H.list_scenes(limit=n_scenes):
+    listed = H.list_scenes(limit=n_scenes, annotated_only=(semantics == "l1"))
+    if n_shards and n_shards > 1:
+        listed = [t for i, t in enumerate(listed) if i % n_shards == int(shard or 0)]
+    if verbose:
+        print("场景数=%d (semantics=%s, shard=%s/%s)"
+              % (len(listed), semantics, shard, n_shards))
+    for name, path, kind in listed:
         sim, pf = H.open_scene(path, kind)
-        sd = os.path.join(root, name)
+        # ⚠ 不能用 os.path.join(root, name)：官方目录结构下少了 train/ 或 val/ 这一段，
+        #   会让 L1 在每个场景上抛 "no semantic.txt"。必须走 resolve_scene_dir。
+        sd = H.resolve_scene_dir(name)
         if semantics == "l2":
+            # 惰性 import：detect_semantics 会拉起 torch/ultralytics，L1 路线不该为它付代价
+            # （也不该冒 numpy 被顶到 2.x 的险）。
+            from . import detect_semantics as D
             try:
                 inst_by[name] = D.to_instance_format(D.detect_scene(sd, None, None))
             except Exception as e:
                 print("  [%s] 无 L2 检测缓存，跳过: %s" % (name, str(e)[:60]))
                 continue
         else:
-            inst_by[name] = S.load_or_extract(sd)
+            try:
+                inst_by[name] = S.load_or_extract(sd)
+            except Exception as e:
+                # 单个场景标注坏掉不该带走整片：记录并跳过。
+                print("  [%s] 语义提取失败，跳过: %s" % (name, str(e)[:80]))
+                continue
         for k, fl in enumerate(pf.floor_levels(min_area_m2=12.0)[:4]):
             try:
                 scenes.append(CAL.analyze_scene(pf, "%s#f%d" % (name, k), cell=cell,
@@ -242,21 +262,40 @@ def main():
                     help="参考策略：nearest_to_agent(FBE) | info_gain | euclid_to_goal")
     ap.add_argument("--tag", default="")
     ap.add_argument("--semantics", default="l2", choices=["l1", "l2"])
+    ap.add_argument("--shard", type=int, default=0, help="本进程处理的分片号 [0, n-shards)")
+    ap.add_argument("--n-shards", type=int, default=1, help="分片总数（多进程并行普查）")
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="产物已存在就直接返回（断点续跑：重启只补没跑完的分片）")
     ap.add_argument("--out", default=os.path.join(
         os.environ.get("NAVFORGE_OUT", os.path.expanduser("~/navforge_out")), "stage_a"))
     a = ap.parse_args()
 
+    suffix = a.tag or ""
+    if a.n_shards > 1:
+        suffix += "_s%02dof%02d" % (a.shard, a.n_shards)
+    os.makedirs(a.out, exist_ok=True)
+    p = os.path.join(a.out, "census_semantic_regret%s.json" % suffix)
+    if a.skip_existing and os.path.isfile(p):
+        print("已存在，跳过: %s" % p)
+        return []
+
     root = os.environ.get("HM3D_ROOT", ".")
     print("=== 语义搜索普查（描述性，不设阈值、不判过关）===")
-    scenes, inst_by = _load_floors(root, a.n_scenes, semantics=a.semantics)
+    scenes, inst_by = _load_floors(root, a.n_scenes, semantics=a.semantics,
+                                   shard=a.shard, n_shards=a.n_shards)
     print("楼层数=%d  来自 %d 栋" % (len(scenes), len(inst_by)))
     rows = census(scenes, inst_by, n_per_scene=a.n_per_scene, seed=a.seed,
                   body_kw={"selection": a.selection})
 
-    os.makedirs(a.out, exist_ok=True)
-    p = os.path.join(a.out, "census_semantic_regret%s.json" % (a.tag or ""))
+    # meta 随产物走：合并/复算/审计时不必回头猜这批数是怎么来的。
+    meta = {"semantics": a.semantics, "selection": a.selection,
+            "n_per_scene": a.n_per_scene, "seed": a.seed,
+            "shard": a.shard, "n_shards": a.n_shards,
+            "hm3d_root": root, "hm3d_split": os.environ.get("HM3D_SPLIT", "val"),
+            "n_scenes_loaded": len(inst_by), "n_floors": len(scenes)}
     with open(p, "w") as fh:
-        json.dump({"n": len(rows), "rows": rows}, fh, ensure_ascii=False, default=str)
+        json.dump({"n": len(rows), "meta": meta, "rows": rows},
+                  fh, ensure_ascii=False, default=str)
     print("saved: %s  (n=%d)" % (p, len(rows)))
     return rows
 

@@ -34,9 +34,18 @@ CREATE_RENDERER = os.environ.get("STAGE_A_CREATE_RENDERER", "0") not in ("0", "f
 
 
 def _roots():
-    """候选场景目录：val/ 、val_glb/ 、以及轻量 navmesh 包目录都支持。"""
+    """候选场景目录：val/ 、val_glb/ 、以及轻量 navmesh 包目录都支持。
+
+    `HM3D_SPLIT` 支持逗号分隔（如 `train,val`）——全量 L1 普查要跨两个 split 才够
+    181 栋带标注建筑（train 145 / val 36）。
+    """
     out = []
-    for sub in (SPLIT, "%s_glb" % SPLIT, "%s_navmesh" % SPLIT, "navmesh"):
+    subs = []
+    for sp in str(SPLIT).split(","):
+        sp = sp.strip()
+        if sp:
+            subs += [sp, "%s_glb" % sp, "%s_navmesh" % sp]
+    for sub in subs + ["navmesh"]:
         d = os.path.join(HM3D_ROOT, sub)
         if os.path.isdir(d):
             out.append(d)
@@ -56,17 +65,24 @@ def find_dataset_config():
     return cands[0] if cands else None
 
 
-def list_scenes(limit=None, prefer="navmesh"):
+def list_scenes(limit=None, prefer="navmesh", annotated_only=False):
     """返回 [(scene_name, path, kind)]，kind ∈ {"navmesh","glb"}，按名字排序去重。
 
     同一场景同时有 .navmesh 与 .glb 时，按 `prefer` 取其一（默认 navmesh —— 最轻）。
     既支持 HM3D 官方目录结构（每场景一个子目录），也支持"一堆 .navmesh 平铺"的轻量包。
+
+    `annotated_only=True` 只保留带 `*.semantic.txt` 的场景（HM3D-Semantics v0.2 只标了
+    181/900 栋）——L1 语义普查必须先过这道筛，否则 3/4 的场景会在 extract 阶段抛错。
     """
-    found = {}   # name -> {"navmesh": path, "glb": path}
+    found = {}   # name -> {"navmesh": path, "glb": path, "dir": 场景目录}
 
     def note(name, path, kind):
         rec = found.setdefault(name, {})
         rec.setdefault(kind, path)
+        # 场景目录 = 该文件所在目录。官方结构下就是 <root>/<split>/<scene>/，
+        # 平铺包下就是 root 本身。语义标注(semantic.txt/glb)只能在这里找到——
+        # 调用方**不要**自己用 os.path.join(HM3D_ROOT, name) 拼，那会漏掉 split 段。
+        rec.setdefault("dir", os.path.dirname(path))
 
     for root in _roots():
         if not os.path.isdir(root):
@@ -93,12 +109,36 @@ def list_scenes(limit=None, prefer="navmesh"):
 
     order = ("navmesh", "glb") if prefer == "navmesh" else ("glb", "navmesh")
     out = []
+    _DIRS.clear()
     for name in sorted(found):
+        d = found[name].get("dir")
+        if annotated_only and not glob.glob(os.path.join(d or "", "*.semantic.txt")):
+            continue
         for kind in order:
             if kind in found[name]:
+                _DIRS[name] = d
                 out.append((name, found[name][kind], kind))
                 break
     return out[:limit] if limit else out
+
+
+_DIRS = {}   # scene_name -> 场景目录，由最近一次 list_scenes() 填充
+
+
+def resolve_scene_dir(name):
+    """scene_name → 该场景的目录（语义标注所在处）。
+
+    优先用最近一次 `list_scenes()` 记下的真实目录；没有记录时再退回扫描。
+    **这是取语义标注目录的唯一正确方式**——`os.path.join(HM3D_ROOT, name)` 在官方
+    目录结构下是错的（少了 train/ 或 val/ 这一段）。
+    """
+    if name in _DIRS and _DIRS[name]:
+        return _DIRS[name]
+    for root in _roots():
+        d = os.path.join(root, name)
+        if os.path.isdir(d):
+            return d
+    return os.path.join(HM3D_ROOT, name)
 
 
 def _scene_name(filename):
