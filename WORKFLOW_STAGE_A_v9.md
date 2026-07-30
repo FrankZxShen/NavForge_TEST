@@ -217,11 +217,22 @@ W3-a 后来进一步确认：类别直接来自 `objects[].id`，尺寸来自随
 **顺带的好处**：ProcTHOR-10k 本身就能提供"同一 schema 下的多样房子"，第 3 条验收（多场景）也一并有了着落。
 唯一必须等 Holodeck 本体的是**第 4 条：受控改动** —— 那是 Holodeck 约束层特有的能力，也是最关键的一条。
 
-### 5.5 尚未就位的东西（只阻塞 W3-b，不阻塞 W3-a）
+### 5.5 第二台 Ubuntu 的 W3-b 接续入口
 
-1. **LLM 后端**。Holodeck 原版用 `gpt-4o` + `openai==0.27.6` + `langchain==0.0.171`（都是老版本，接口是 legacy `openai.ChatCompletion`）。本机 `.env` 不在（mac 上那份 DashScope key 没带过来）。
-   → 需要：一个可用 key，或把调用层换到别的后端。它只阻塞“文本生成/受控改动”验收。
-2. W3-b 若要真实渲染，再下载 objathor 3D assets 并搭 headless AI2-THOR；W3-a 不需要。
+第二台 Ubuntu 没有 Holodeck/ProcTHOR 时，不要先装全套 3D 资产。按
+[`UBUNTU_HOLODECK_PREBATCH_CHECKLIST.md`](UBUNTU_HOLODECK_PREBATCH_CHECKLIST.md)
+执行：W0/W4 与固定 revision 的 ProcTHOR-10K W3-a 是科学主线；Holodeck/Objathor
+依赖和资产可以同步下载以节省等待时间，但两边通过后才能用仓库附带的 adapter
+将 `llm(prompt) -> text` 小接口接到 DeepSeek 并生成场景。
+
+纪律仍然不变：
+
+1. Holodeck 原版的 `openai==0.27.6` + `langchain==0.0.171` 老栈与 `sagenav` 隔离；
+2. API key 只从进程环境读取，不写仓库；已在聊天或日志出现的 key 必须先轮换；
+3. W3-a 不需要 objathor 资产；但真正让 Holodeck 从文本造房时，上游会硬检查
+   base data / 3D assets / annotations / features，四组都要；
+4. 本轮只允许单场景 smoke。受控 paired-intervention harness 尚未验收，所以不能直接
+   跳到 `generate_multi_scenes`、variants 或训练。
 
 ---
 
