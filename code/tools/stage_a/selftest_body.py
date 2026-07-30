@@ -11,6 +11,8 @@
 #   T6 决策可诊断     每次 frontier 决策都留下候选集 + 选中项 + 理由（E3）
 #   T7 对照臂复现     同一批起止点上 BlindGreedyBody 卡停率 >> 0 而 FrontierBody = 0
 #                     （EXP-023 的合成世界版复现）
+#   T8 D8 语义通道    缺 scorer/sensor 必须报错；alpha=0 精确退化为 FBE；
+#                     非平凡语义可改变选择且留下处理强度记录
 #
 # 运行：cd code/tools && python -m stage_a.selftest_body
 
@@ -209,12 +211,69 @@ def t7_exp023_replication():
     return ok
 
 
+def t8_semantic_channel():
+    print("\n[T8] D8 语义通道（防静默退化与通道饿死）")
+    pf, _ = SW.world_open()
+
+    class Scorer(object):
+        def __init__(self, active=True):
+            self.active = active
+
+        def frontier_multiplier(self, xz, seen):
+            # 第二个候选得到强语义提示；alpha=0 对照则全部为 1。
+            lift = 4.0 if self.active and float(xz[0]) > 5.0 else 1.0
+            return 1.0 / lift, {"lift": lift, "n_near": len(seen)}
+
+    ok = True
+    try:
+        FrontierBody(pf, selection="semantic")
+        ok &= check("缺 semantic_scorer 被拒绝", False, "未抛异常")
+    except ValueError:
+        ok &= check("缺 semantic_scorer 被拒绝", True)
+
+    body = FrontierBody(pf, task="objectnav", selection="semantic",
+                        semantic_scorer=Scorer())
+    s, g = pf.random_point(), pf.random_point()
+    try:
+        body.rollout(s, g, detector=lambda _: {"found": False, "seen_xz": None})
+        ok &= check("缺 semantic_sensor 被拒绝", False, "未抛异常")
+    except ValueError:
+        ok &= check("缺 semantic_sensor 被拒绝", True)
+
+    cands = [{"xz": (4.0, 4.0), "n_cells": 5},
+             {"xz": (8.0, 4.0), "n_cells": 5}]
+    costs = [1.0, 2.0]
+    fbe = FrontierBody(pf, selection="nearest_to_agent")
+    j_fbe, score_fbe = fbe._choose(cands, (3.0, 4.0), None, costs)
+    sem0 = FrontierBody(pf, selection="semantic",
+                        semantic_scorer=Scorer(active=False))
+    j0, score0 = sem0._choose(cands, (3.0, 4.0), None, costs)
+    ok &= check("alpha=0 精确退化为 FBE",
+                j0 == j_fbe and np.allclose(score0, score_fbe),
+                "choice=%d scores=%s" % (j0, score0))
+
+    sem = FrontierBody(pf, selection="semantic",
+                       semantic_scorer=Scorer(active=True))
+    sem.seen_objects = [("sleeping", (8.0, 4.0))]
+    js, _ = sem._choose(cands, (3.0, 4.0), None, costs)
+    ok &= check("非平凡语义能改变 FBE 选择",
+                j_fbe == 0 and js == 1, "FBE=%d semantic=%d" % (j_fbe, js))
+    detail = sem._last_choice_details[1]
+    ok &= check("处理强度 telemetry 已记录",
+                detail["semantic_multiplier"] != 1.0
+                and sem._last_fbe_index == j_fbe,
+                "mult=%.2f fbe_index=%d"
+                % (detail["semantic_multiplier"], sem._last_fbe_index))
+    return ok
+
+
 def main():
     print("=" * 74)
     print("FrontierBody 离线自测（合成世界；验代码正确性，非科学结论）")
     print("=" * 74)
     for fn in (t1_contract, t2_gate_enforced, t3_partial_not_full, t4_can_plan,
-               t5_decoy_effect, t6_decisions_logged, t7_exp023_replication):
+               t5_decoy_effect, t6_decisions_logged, t7_exp023_replication,
+               t8_semantic_channel):
         fn()
     print("\n" + "=" * 74)
     print("SELFTEST: %d PASS / %d FAIL" % (len(PASS), len(FAIL)))

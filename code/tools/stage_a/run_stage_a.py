@@ -4,9 +4,14 @@
 # Stage A 三步（严格顺序，前一步不过不许进下一步）：
 #   a1  前置检查：HM3D 可加载 / navmesh 可用 / 建图非退化
 #   a2  把 decoy 判据（v7 首个旋钮）走通 C3 的 A+B 反标定 → 通过则**冻结**
-#   a3  Agent 从真实失败证据里自生成 1 个新判据 → 同一套 A+B → 通过则冻结
+#   a3  ⚠ 历史实现：Agent 从真实失败证据里自生成 1 个新判据
 #         a3-evidence : 产出证据包（给 Claude Code 读）
 #         a3          : 校验 agent_criteria.py 里的候选判据
+#
+# 2026-07-30 D8 后的状态：
+#   旧 a3 是 PointNav/纯几何 FBE 管线，证据包明写“策略没有语义知识”，不能作为现行 W5。
+#   默认已封锁；只允许 `--allow-legacy-a3` 做历史复现。现行顺序见
+#   WORKFLOW_STAGE_A_v9.md §6：先过 W4 三臂闸门，再另建语义 π 的 W5。
 #
 # 用法（Ubuntu, sagenav 环境）：
 #   source env.sh && conda activate sagenav
@@ -98,7 +103,7 @@ def selftest(verbose=True):
         pass
     ok &= good
     print("  FrontierBody 过 / BlindGreedyBody 被拒: %s" % ("PASS" if good else "FAIL"))
-    print("  （更完整的执行体自测见 `python -m stage_a.selftest_body`，24 项）")
+    print("  （更完整的执行体自测见 `python -m stage_a.selftest_body`，29 项）")
 
     # --- C3 B 段统计：判据 vs **连续** grounded 失败信号 + 阴性对照 ---
     #
@@ -259,6 +264,12 @@ def stage_a2(args):
 
 def stage_a3_evidence(args):
     """产出 grounded 失败证据包，供 Claude Code 诊断→编译新判据。"""
+    if not args.allow_legacy_a3:
+        print("⛔ a3-evidence 是 D8 前的历史通路（PointNav/纯几何 FBE），不能作为现行 W5。")
+        print("   先跑 `bash code/tools/stage_a/workflow.sh w4`；W4 工程闸门与效果判读后，")
+        print("   按 WORKFLOW_STAGE_A_v9.md §6 构建语义 π 的新证据链。")
+        print("   仅为历史复现时显式加 --allow-legacy-a3。")
+        return False
     from stage_a.reference_body import FrontierBody, assert_executor_contract
     scenes, sims = _load_scenes(args.n_scenes, args.scenes, args.n_samples,
                                 args.cell, args.r_core, args.min_region)
@@ -312,6 +323,10 @@ def stage_a3_evidence(args):
 
 def stage_a3(args):
     """校验 agent 自生成判据（同一套 A+B，同一条 held-out）。"""
+    if not args.allow_legacy_a3:
+        print("⛔ a3 是 D8 前的历史验证通路；它不检验语义 π，也不是现行 W5。")
+        print("   仅为历史复现时显式加 --allow-legacy-a3。")
+        return False
     C.load_agent_criteria()
     if not args.criterion:
         print("需要 --criterion <name>；已注册: %s" % C.available())
@@ -380,6 +395,8 @@ def main():
     ap.add_argument("--min-region", type=float, default=1.0)
     ap.add_argument("--holdout", type=float, default=0.4)
     ap.add_argument("--no-robustness", action="store_true", help="跳过阈值鲁棒带（快跑用）")
+    ap.add_argument("--allow-legacy-a3", action="store_true",
+                    help="仅历史复现：允许运行 D8 前的 PointNav/FBE a3 通路")
     ap.add_argument("--out", default=OUT_DEFAULT)
     ap.add_argument("--list-criteria", action="store_true")
     args = ap.parse_args()

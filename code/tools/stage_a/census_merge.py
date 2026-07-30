@@ -14,7 +14,8 @@ from __future__ import print_function
 
 import os
 import json
-import glob
+import re
+from collections import Counter
 
 import numpy as np
 
@@ -38,12 +39,22 @@ HEALTH = {
 
 
 def load_shards(out_dir, tag):
-    """收集 census_semantic_regret<tag>_sXXofYY.json（无分片时收单文件）。"""
-    pats = [os.path.join(out_dir, "census_semantic_regret%s_s*of*.json" % tag),
-            os.path.join(out_dir, "census_semantic_regret%s.json" % tag)]
-    files = []
-    for p in pats:
-        files += sorted(glob.glob(p))
+    """收集 census_semantic_regret<tag>_sXXofYY.json（无分片时收单文件）。
+
+    ⚠ **必须精确匹配 tag**，不能只靠 glob。踩过的坑（2026-07-30）：
+      glob `..._d8_sem_s*of*.json` 会把 `..._d8_sem_starved_s00of24.json` 也吃进来
+      （`_s` 匹配 `_s`、`*` 吞掉 `tarved_s00`）——于是"语义臂"混进了作废的饿死版，
+      episode 数直接翻倍成 13478，而对照臂只有 6739。**两臂样本量不等却不报错**，
+      正是本项目反复吃亏的那类"看着对、实则脏"的合并。
+      现在用正则钉死分片后缀：tag 之后只能是 `_s<数字>of<数字>.json` 或直接 `.json`。
+    """
+    pat = re.compile(r"^census_semantic_regret" + re.escape(tag)
+                     + r"(_s\d+of\d+)?\.json$")
+    try:
+        names = sorted(os.listdir(out_dir))
+    except OSError:
+        names = []
+    files = [os.path.join(out_dir, n) for n in names if pat.match(n)]
     rows, metas = [], []
     for f in files:
         with open(f, "r") as fh:
@@ -52,6 +63,72 @@ def load_shards(out_dir, tag):
         if d.get("meta"):
             metas.append(d["meta"])
     return rows, metas, files
+
+
+def validate_shards(tag, metas, files):
+    """验证分片集合完整且同批。
+
+    只看 episode 总数不够：两臂都漏同一片时数量仍可能相等，比较照样是脏的。
+    """
+    errors = []
+    if not files:
+        return ["tag %r 没有任何产物" % tag]
+
+    shard_pat = re.compile(
+        r"^census_semantic_regret" + re.escape(tag)
+        + r"_s(\d+)of(\d+)\.json$")
+    parsed = [shard_pat.match(os.path.basename(f)) for f in files]
+    sharded = [m for m in parsed if m is not None]
+    if sharded and len(sharded) != len(files):
+        errors.append("同时存在分片与非分片产物")
+    if sharded:
+        totals = {int(m.group(2)) for m in sharded}
+        if len(totals) != 1:
+            errors.append("分片总数不一致: %s" % sorted(totals))
+        else:
+            total = next(iter(totals))
+            got = [int(m.group(1)) for m in sharded]
+            if len(got) != len(set(got)):
+                errors.append("有重复分片: %s" % got)
+            missing = sorted(set(range(total)) - set(got))
+            extra = sorted(set(got) - set(range(total)))
+            if missing:
+                errors.append("缺分片: %s" % missing)
+            if extra:
+                errors.append("非法分片号: %s" % extra)
+
+    # 同一 tag 内这些元数据必须一致；selection 是 tag 的身份，也一并钉死。
+    fields = ("semantics", "selection", "semantic_alpha", "holdout_only",
+              "policy_schema", "executor_name", "executor_version",
+              "semantic_range_m", "semantic_prior_sha256",
+              "n_per_scene", "seed", "n_shards", "hm3d_split")
+    for k in fields:
+        vals = {json.dumps(m.get(k), sort_keys=True) for m in metas}
+        if len(vals) > 1:
+            errors.append("meta.%s 不一致: %s" % (k, sorted(vals)))
+
+    if sharded and len(metas) != len(files):
+        errors.append("有产物缺 meta: files=%d metas=%d" % (len(files), len(metas)))
+    return errors
+
+
+def episode_key(row):
+    """配对实验的 episode 身份；策略改变不得改变这四项。"""
+    def vec(name):
+        return tuple(round(float(x), 5) for x in (row.get(name) or []))
+    return (str(row.get("scene", "")), str(row.get("category", "")),
+            vec("start"), vec("goal"))
+
+
+def validate_pairing(rows_a, rows_b):
+    """逐条验证两臂 episode 多重集合相同，而不只是数量相同。"""
+    ca = Counter(episode_key(r) for r in rows_a)
+    cb = Counter(episode_key(r) for r in rows_b)
+    if ca == cb:
+        return []
+    only_a = list((ca - cb).items())[:3]
+    only_b = list((cb - ca).items())[:3]
+    return ["episode 身份不配对: only_A=%s only_B=%s" % (only_a, only_b)]
 
 
 def health(rows):
@@ -127,10 +204,14 @@ def main():
     a = ap.parse_args()
 
     if a.compare:
+        sizes = {}
+        batches = {}
+        failed = False
         for t in a.compare:
-            rows, _, files = load_shards(a.out, t)
+            rows, metas, files = load_shards(a.out, t)
             d = describe(rows)
             h = health(rows)
+            shard_errors = validate_shards(t, metas, files)
             print("=== %s ===  (%d 个分片文件)" % (t or "<no tag>", len(files)))
             print("  episodes=%s decisions=%s 找到率=%.1f%% 卡停p99=%.0f/max=%.0f 每决策推进=%.2fm"
                   % (d.get("n_episodes"), d.get("n_decisions"),
@@ -145,10 +226,42 @@ def main():
                 r = d["decision_regret_m"]
                 print("  决策级 regret: 中位=%.2fm p90=%.2fm 有损占比=%.1f%%"
                       % (r["median"], r["p90"], 100 * r["frac_positive"]))
-        return
+            sizes[t] = (d.get("n_episodes"), len(files))
+            batches[t] = rows
+            if shard_errors:
+                failed = True
+                for e in shard_errors:
+                    print("  [FAIL] 分片闸门: %s" % e)
+            if not h.get("ok", False):
+                failed = True
+                print("  [FAIL] 执行体健康闸门未通过")
+
+        # 配对设计的硬闸门：两臂 episode 数不等 ⇒ 合并错了或某臂没跑完。
+        # 不拦的话会得到一个"看着能读、其实不可比"的对照表（2026-07-30 踩过）。
+        ns = [v[0] for v in sizes.values()]
+        if len(set(ns)) > 1:
+            print("\n⚠⚠ 两臂 episode 数不相等 %s —— **这个对比不成立**。"
+                  % {k: v[0] for k, v in sizes.items()})
+            print("   常见原因：tag 前缀撞车把别的批次混了进来；或某臂分片没跑完。")
+            failed = True
+
+        ta, tb = a.compare
+        pair_errors = validate_pairing(batches.get(ta, []), batches.get(tb, []))
+        if pair_errors:
+            failed = True
+            for e in pair_errors:
+                print("  [FAIL] 配对闸门: %s" % e)
+        else:
+            print("\n[PASS] episode 身份逐条配对（scene/category/start/goal 多重集合一致）")
+        return 1 if failed else 0
 
     rows, metas, files = load_shards(a.out, a.tag)
     print("合并 %d 个分片文件 → %d 条 episode" % (len(files), len(rows)))
+    shard_errors = validate_shards(a.tag, metas, files)
+    if shard_errors:
+        for e in shard_errors:
+            print("  [FAIL] 分片闸门: %s" % e)
+        return 1
     d = describe(rows)
     h = health(rows)
     print("\n--- 执行体健康度（EXP-041 缺陷的早期告警）---")

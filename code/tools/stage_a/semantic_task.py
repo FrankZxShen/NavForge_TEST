@@ -32,7 +32,13 @@ from . import semantic_scene as S
 from .reference_body import (FrontierBody, assert_executor_contract,
                              decision_regrets, summarize_regrets, score_episode)
 
-DETECT_RANGE = 3.0        # m，看见目标的最大距离
+DETECT_RANGE = 3.0        # m，看见**目标**的最大距离（确认"找到了"用）
+# 语义观测的量程 —— 与执行体的深度传感器量程一致（reference_body.SENSOR_RANGE=5.0）。
+# ⚠ 不要复用 DETECT_RANGE：那是"确认目标"的距离，不是"看清那边有沙发"的距离。
+#   首版误用 3.0 m 的后果（EXP-046 实测）：语义系数只在 **6%** 的 frontier 打分上非平凡、
+#   每条 episode 平均只观测到 2 件物体 ⇒ 94% 的决策退化成纯 FBE，
+#   于是"语义 π vs FBE"测出来几乎完全相同 —— 那是**通道饿死**，不是"语义没用"。
+SEMANTIC_RANGE = 5.0
 SUCCESS_DIST = 1.0        # m，判定"找到"的距离（ObjectNav 惯例）
 VIS_STEP = 0.25           # m，视线采样步长
 VIS_MAX_BLOCKED = 0.10    # 视线上不可通行采样点占比超过此值 = 被挡住
@@ -147,11 +153,62 @@ def build_episodes(scene, instances, n_per_scene=40, seed=0, min_geodesic=3.0,
     return eps
 
 
-def run_episode(scene, ep, body_kw=None):
+def make_semantic_sensor(pf, instances, target_category,
+                         detect_range=SEMANTIC_RANGE):
+    """D8：执行体的**非目标**语义观测通道 → [(功能组, (x,z))]。
+
+    纪律三条（少一条 D8 就白做）：
+      ① **排除目标类别** —— 目标只能走 detector。否则语义通道就成了目标位置的旁路，
+         "找到"会退化成"传感器直接告诉我目标在哪"。
+      ② 与 detector 同样的量程 + 视线遮挡，不给额外的观测特权。
+      ③ 只报**功能组**不报具体实例 id，避免把标注粒度当成感知能力。
+    """
+    from .semantic_prior import group_of
+    pool = []
+    for o in instances or []:
+        cat = o.get("category", "")
+        if cat == target_category:
+            continue                     # ① 目标不进这个通道
+        g = group_of(cat)
+        if g is None:
+            continue
+        c = o.get("center")
+        if c is None:
+            continue
+        pool.append((g, np.asarray(c, dtype=float)))
+
+    def sensor(pos):
+        p = np.asarray(pos, dtype=float)
+        out = []
+        for g, c in pool:
+            if np.hypot(c[0] - p[0], c[2] - p[2]) > detect_range:
+                continue
+            if not line_of_sight(pf, p, c):      # ② 同样被墙挡
+                continue
+            out.append((g, (float(c[0]), float(c[2]))))
+        return out
+
+    return sensor
+
+
+def run_episode(scene, ep, body_kw=None, instances=None, affinity=None,
+                semantic_alpha=None):
     """跑一条语义搜索 episode，并算出决策级 regret。"""
     pf = scene["pf"]
     kw = dict(task="objectnav", selection="nearest_to_agent")
     kw.update(body_kw or {})
+
+    sem_sensor = None
+    if kw.get("selection") == "semantic":
+        # D8：装配语义 π。scorer 只吃"冻结的先验 + 执行体自己的观测"。
+        from .semantic_policy import SemanticScorer
+        if affinity is None:
+            raise ValueError("selection='semantic' 需要已冻结的 affinity 先验")
+        kw["semantic_scorer"] = SemanticScorer(
+            affinity, ep["category"],
+            **({"alpha": semantic_alpha} if semantic_alpha is not None else {}))
+        sem_sensor = make_semantic_sensor(pf, instances, ep["category"])
+
     body = FrontierBody(pf, **kw)
     assert_executor_contract(body)
 
@@ -159,7 +216,8 @@ def run_episode(scene, ep, body_kw=None):
     det = make_detector(pf, targets)
     goal = np.asarray(ep["nearest_target"], dtype=np.float32)
 
-    res = body.rollout(np.asarray(ep["start"], dtype=np.float32), goal, detector=det)
+    res = body.rollout(np.asarray(ep["start"], dtype=np.float32), goal,
+                       detector=det, semantic_sensor=sem_sensor)
     dr = decision_regrets(res, pf, goal)
     out = score_episode(res, ep["oracle_geodesic_m"])
     out.update(summarize_regrets(dr))
@@ -172,7 +230,7 @@ def run_episode(scene, ep, body_kw=None):
 
 
 def census(scenes, instances_by_scene, n_per_scene=40, seed=0, body_kw=None,
-           verbose=True):
+           verbose=True, affinity=None, semantic_alpha=None):
     """**描述性普查**——不设阈值、不判过关。
 
     只回答：真实房子里 frontier 选择失败长什么样、多常见、代价多大。
@@ -186,7 +244,8 @@ def census(scenes, instances_by_scene, n_per_scene=40, seed=0, body_kw=None,
         n_ok = 0
         for ep in eps:
             try:
-                r = run_episode(sc, ep, body_kw=body_kw)
+                r = run_episode(sc, ep, body_kw=body_kw, instances=inst,
+                                affinity=affinity, semantic_alpha=semantic_alpha)
             except Exception as e:
                 if verbose:
                     print("    [%s] episode failed: %s" % (sc["name"], e))
@@ -206,7 +265,7 @@ def census(scenes, instances_by_scene, n_per_scene=40, seed=0, body_kw=None,
 # 普查入口：python -m stage_a.semantic_task
 # ===========================================================================
 def _load_floors(root, n_scenes=None, cell=0.08, semantics="l2",
-                 shard=None, n_shards=1, verbose=True):
+                 shard=None, n_shards=1, verbose=True, only_buildings=None):
     """semantics: l1=用 semantic.txt(官方标注) | l2=用渲染+检测(不需标注)
 
     `shard`/`n_shards`：按场景取模分片，供多进程并行普查（每片独立进程，互不共享状态）。
@@ -216,6 +275,9 @@ def _load_floors(root, n_scenes=None, cell=0.08, semantics="l2",
     from . import calibrate as CAL
     scenes, inst_by = [], {}
     listed = H.list_scenes(limit=n_scenes, annotated_only=(semantics == "l1"))
+    if only_buildings:
+        # D8 对比只在先验的留出建筑上跑（标定集绝不进来）
+        listed = [t for t in listed if t[0] in only_buildings]
     if n_shards and n_shards > 1:
         listed = [t for i, t in enumerate(listed) if i % n_shards == int(shard or 0)]
     if verbose:
@@ -259,7 +321,12 @@ def main():
     ap.add_argument("--n-scenes", type=int, default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--selection", default="nearest_to_agent",
-                    help="参考策略：nearest_to_agent(FBE) | info_gain | euclid_to_goal")
+                    help="参考策略：nearest_to_agent(FBE) | info_gain | euclid_to_goal "
+                         "| semantic(D8，需已冻结先验)")
+    ap.add_argument("--semantic-alpha", type=float, default=None,
+                    help="语义先验强度；0=退化为纯 FBE（消融用）")
+    ap.add_argument("--holdout-only", action="store_true",
+                    help="只跑先验的**留出建筑**（D8 对比必须用这个，否则标定集泄漏）")
     ap.add_argument("--tag", default="")
     ap.add_argument("--semantics", default="l2", choices=["l1", "l2"])
     ap.add_argument("--shard", type=int, default=0, help="本进程处理的分片号 [0, n-shards)")
@@ -281,14 +348,36 @@ def main():
 
     root = os.environ.get("HM3D_ROOT", ".")
     print("=== 语义搜索普查（描述性，不设阈值、不判过关）===")
+
+    # D8：语义 π 需要**已冻结**的先验；且比较必须在**留出建筑**上做，
+    # 否则先验见过的建筑会把优势灌水（C3 的 calibrate/apply 单向纪律）。
+    affinity, holdout, affinity_sha256 = None, None, None
+    if a.selection == "semantic" or a.holdout_only:
+        import hashlib
+        from .semantic_policy import Affinity, DEFAULT_TABLE
+        affinity = Affinity.load()
+        with open(DEFAULT_TABLE, "rb") as fh:
+            affinity_sha256 = hashlib.sha256(fh.read()).hexdigest()
+        holdout = set(affinity.table.get("holdout_buildings") or [])
+        print("先验: %d 栋标定 / %d region；留出建筑 %d 栋"
+              % (affinity.table.get("n_buildings", -1),
+                 affinity.table.get("n_regions", -1), len(holdout)))
+
     scenes, inst_by = _load_floors(root, a.n_scenes, semantics=a.semantics,
-                                   shard=a.shard, n_shards=a.n_shards)
+                                   shard=a.shard, n_shards=a.n_shards,
+                                   only_buildings=(holdout if a.holdout_only else None))
     print("楼层数=%d  来自 %d 栋" % (len(scenes), len(inst_by)))
     rows = census(scenes, inst_by, n_per_scene=a.n_per_scene, seed=a.seed,
-                  body_kw={"selection": a.selection})
+                  body_kw={"selection": a.selection},
+                  affinity=affinity, semantic_alpha=a.semantic_alpha)
 
     # meta 随产物走：合并/复算/审计时不必回头猜这批数是怎么来的。
     meta = {"semantics": a.semantics, "selection": a.selection,
+            "semantic_alpha": a.semantic_alpha, "holdout_only": bool(a.holdout_only),
+            "policy_schema": 2,
+            "executor_name": FrontierBody.name, "executor_version": FrontierBody.version,
+            "semantic_range_m": SEMANTIC_RANGE,
+            "semantic_prior_sha256": affinity_sha256,
             "n_per_scene": a.n_per_scene, "seed": a.seed,
             "shard": a.shard, "n_shards": a.n_shards,
             "hm3d_root": root, "hm3d_split": os.environ.get("HM3D_SPLIT", "val"),

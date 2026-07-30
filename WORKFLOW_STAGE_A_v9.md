@@ -1,6 +1,6 @@
 # Stage A 工作流 v9（Ubuntu 本机 · 可直接调用）
 
-> 2026-07-29 · 分支 `stage-a/v7-frontier-semantic-search`
+> 2026-07-29 建立，2026-07-30 更新至 W4 · 分支 `stage-a/v7-frontier-semantic-search`
 > **取代**：`REPRODUCE_STAGE_A.md`（已自标过期）、`HANDOFF_2026-07-29.md` §4 六步（D7 后作废）。
 > **不取代**：`MIGRATION_UBUNTU_2026-07-29.md` 的方向判断（D7 结论仍然成立），本文是它的**可执行化**。
 
@@ -44,10 +44,11 @@ cd $REPO
 
 | 阶段 | 命令 | 耗时 | 闸门 |
 |---|---|---|---|
-| **W0** 环境与不变量自检 | `bash code/tools/stage_a/workflow.sh w0` | ~3 min | numpy=1.23.x / 24 项执行体自测 / 20 项 DSL 自测 / ≥100 栋带标注 |
+| **W0** 环境与不变量自检 | `bash code/tools/stage_a/workflow.sh w0` | ~3 min | numpy=1.23.x / **29 项**执行体自测 / 20 项 DSL 自测 / ≥100 栋带标注 |
 | **W1** 全量普查 + 缺陷①记账 | `bash code/tools/stage_a/workflow.sh w1` | ~25 min（两臂各 181 栋） | 卡停 p99 ≤ 10、每决策净推进 ≥ 0.30 m、找到率 ≥ 70% |
 | **W2** 观察 vs 干预（放满） | `bash code/tools/stage_a/workflow.sh w2` | ~40 min | 换标签零分布落在 0.50±0.02 |
-| **W3** Holodeck 复现 | 见 §5 | 见 §5 | MIGRATION §4 四条验收 |
+| **W3-a** Holodeck/ProcTHOR schema 复现 | `bash code/tools/stage_a/workflow.sh w3` | ~30 min | 300 栋导出器交叉验证 + 家具占地 + 冻结执行体健康闸门 |
+| **W4** D8 语义 π | `bash code/tools/stage_a/workflow.sh w4` | ~45 min（三臂） | 分片完整 / episode 精确配对 / 处理强度 / α=0 / 建筑级统计 |
 
 **W0 → W1 → W2 顺序强制**：W1 的闸门不过，W2 的输入就是脏的。
 
@@ -159,15 +160,46 @@ W1d  两批对比 → 缺陷① 到底挪动了多少
 | **W3-a 布局级**（先做） | 只要 house JSON | 房间多边形 → 栅格；`objects` → 带标签物体位置 → 直接喂现有执行体与统计层 | 现在 |
 | W3-b 渲染级（后做） | AI2-THOR + objathor 3D 资产 + headless X | 渲染图，供 SceneSmith 式 critic 看图打分 | 真的需要视觉证据时 |
 
-对应地，资产也分级：`download_annotations` + `download_features`（物体检索用，轻）**是 W3-a 的必需**；`download_assets`（3D 模型，重）**只有 W3-b 需要**。→ 先下前两个。
+W3-a 后来进一步确认：类别直接来自 `objects[].id`，尺寸来自随仓库冻结的
+`data/procthor_asset_bbox.json`，所以 **objathor 标注、特征、3D 资产全部不是 W3-a 依赖**。
+只有 W3-b 的真实渲染才需要 3D 资产。
+
+### 5.2b W3-a 已完成的部分（2026-07-30，EXP-045）
+
+| 件 | 状态 |
+|---|---|
+| `holodeck_export.py`（house JSON → 栅格 + 带标签物体） | ✅ 300 栋 ProcTHOR 实测，**1500 项检查 0 失败** |
+| `holodeck_rollout.py`（世界 → 冻结 FrontierBody → 同一统计层） | ✅ 链路打通 |
+| 物体类别 | ✅ 直接取 `objects[].id` 前缀，**不需要 objathor 标注包** |
+| 家具占地 | ✅ ProcTHOR asset database 的 1653 个 bbox 已冻结进仓库；默认阻挡通行 |
+| 渲染/资产依赖 | ✅ 全部不需要（无 Unity / AI2-THOR / GPU） |
+
+**验收判据被我改过一次，改对了才有意义**：初版查"房子应当全连通"——那测的是**数据**的性质。
+换成真正的交叉验证不变式：
+
+> **栅格连通块数（几何光栅化出来的）== 门图连通块数（只读 doors 元数据，零共享代码）**
+
+**300 栋一致率 100.0%**：`图连通但栅格断开`0 栋（无 bug）、`图断开但栅格连通`0 栋（无穿墙）。
+
+**顺带测出 ProcTHOR-10k 的一条性质：只有 71.7% 的房子全连通**（10 房间的只有 42%）。
+必须筛——目标落在断开块里，"找不到" ≡ "不可达"，正是 `STAGE_A_AUDIT` §3 判死的同义反复。
+`is_fully_connected()` 已作强制筛选；71.7% × 10k ≈ 7,200 栋可用，量够。
+
+家具缺口已在同日补上：`procthor_asset_bbox.json` 覆盖 1653 个 asset / 109 类，
+正式导出默认盖家具占地；每栋中位盖约 32 件，可走面积保留约 81%。
+墙门交叉验证仍固定在 `furniture_blocks=False` 上做——开家具后连通性本来就可能改变，
+不能再拿门图当期望值。详见周志 §30.5。
+
+⚠ 当前占地是旋转 bbox 的**轴对齐外接框**，属于保守近似，不是 AI2-THOR 物理碰撞体；
+它足够用于 W3-a 布局级接口验收，但家具遮挡的论文结论仍须 W3-b 渲染/物理层确认。
 
 ### 5.3 验收标准（沿用 MIGRATION §4，逐条给出怎么测）
 
 | # | 标准 | 怎么测（W3-a 级别） |
 |---|---|---|
-| 1 | 按一段文本生成可导航室内场景 | `main.py --query "..." --generate_image False --use_milp False` 产出 house JSON |
-| 2 | 导出可通行栅格 + 带类别标签物体位置 | 新写 `holodeck_export.py`：JSON → `GridPathfinder`（签名已定）+ 物体表；**用 `selftest_dsl` 的同一批检查验它**（栅格与 pathfinder 逐格一致、单连通、目标存在可见方位） |
-| 3 | 同文本 + 不同 seed → 多个场景 | 跑 N 次，比较 house JSON 的房间数/门位/物体集合，确认确有变化 |
+| 1 | 按一段文本生成可导航室内场景 | ⏳ 等 LLM key。`main.py --query "..." --generate_image False --use_milp False` 产出 house JSON |
+| 2 | 导出可通行栅格 + 带类别标签物体位置 | ✅ **已完成** `holodeck_export.py` + `holodeck_rollout.py`，含家具占地；300 栋 1500 项检查 0 失败（见 §5.2b） |
+| 3 | 同文本 + 不同 seed → 多个场景 | ✅ ProcTHOR-10k 侧已满足（房间数 1–10、面积 14–213 m²、36 类物体，差异充分）；Holodeck 侧待 key |
 | 4 | **受控改动**（改一处约束，其余尽量不变） | 最关键、最可能不成立的一条。Holodeck 的约束在 `object_selector` / `floor_objects` 层；须实测"改一条约束后其余布局的逐格差异"有多大。**EXP-042 的全部统计功效都来自配对设计，这条不成立则干预实验做不了** |
 
 ### 5.4 怎么绕开 LLM 阻塞点、今天就能开工（推荐路径）
@@ -185,34 +217,58 @@ W1d  两批对比 → 缺陷① 到底挪动了多少
 **顺带的好处**：ProcTHOR-10k 本身就能提供"同一 schema 下的多样房子"，第 3 条验收（多场景）也一并有了着落。
 唯一必须等 Holodeck 本体的是**第 4 条：受控改动** —— 那是 Holodeck 约束层特有的能力，也是最关键的一条。
 
-### 5.5 尚未就位的两样东西（诚实记账，不要当已解决）
+### 5.5 尚未就位的东西（只阻塞 W3-b，不阻塞 W3-a）
 
 1. **LLM 后端**。Holodeck 原版用 `gpt-4o` + `openai==0.27.6` + `langchain==0.0.171`（都是老版本，接口是 legacy `openai.ChatCompletion`）。本机 `.env` 不在（mac 上那份 DashScope key 没带过来）。
-   → 需要：一个可用 key，或把调用层换到别的后端。**这是 W3 的第一个真实阻塞点。**
-2. **objathor 标注/特征包**的实际体积与下载耗时未实测。
+   → 需要：一个可用 key，或把调用层换到别的后端。它只阻塞“文本生成/受控改动”验收。
+2. W3-b 若要真实渲染，再下载 objathor 3D assets 并搭 headless AI2-THOR；W3-a 不需要。
 
 ---
 
-## 6. 下一步：在干净普查上重跑签名分析（W1 之后的直接后继）
+## 6. W4：D8 已落地，先证明“π 真的用了语义”
 
-W1 把干净的输入准备好了，但**还没有**回答"AUC 0.585 是否仍然成立"。要回答它，需要在
-`census_semantic_regret_fixed041_merged.json` 上重跑第三轮那套流程：
+D8 已由 PI 于 2026-07-30 拍板。实现是冻结的 region 共现先验：
+`cost(frontier) × lift(target|observed)^(-alpha)`；先验只用 60 栋标定建筑，
+策略对比只在其余 121 栋上跑。
+
+首轮曾出现一次危险的伪零结果：3 m 语义量程使非平凡打分只占 6%，两臂 94% 的决策
+其实还是同一个 FBE。修到与深度传感器一致的 5 m 后，非平凡候选升至 45.3%。
+因此 W4 v2 不再只看最终均值，而是三臂：
 
 ```
-证据包（calib 建筑）→ Agent 诊断出机制 → 编成可执行谓词 → held-out 建筑上检验
-   evidence_pack.build_trajectory_pack   agent_criteria.py    verify_predictions
-   （驱动入口 run_stage_a.py --stage a3-evidence / a3）
+FBE                          _d8v2_fbe
+semantic(alpha=1)            _d8v2_sem
+semantic(alpha=0，代码对照)  _d8v2_sem_a0
 ```
 
-**但注意两件事**，别直接开跑：
+`policy_compare.py` 有四道硬闸门：
 
-1. **`run_stage_a.py` 的 a3 通路是按 mac 那套 20 栋 L2 数据写的**，`_load_floors` 的三处
-   修复只落在 `semantic_task` 上；a3 通路要不要同样接 `annotated_only` / 分片，需先核对。
-2. **D8 未决**：π 看不见语义（`_choose` 只用路径距离），任何语义机制对它只能是几何代理
-   （EXP-042 §26.5）。**在 D8 拍板前重跑签名分析，最好的结果也只是把一个原理上不可能
-   是因果的东西估得更准。** 这是本项目现在最值得先解决的问题，不是数据量。
+1. 所有分片齐全、meta 同批；
+2. 两臂 `scene/category/start/goal` 多重集合逐条相同；
+3. 语义臂有足够多的非平凡打分，且确实改变过 FBE 选择；
+4. α=0 在主指标上精确复现 FBE。
 
-→ 所以 §6 的 D8 不是"顺带一提"，它**卡在 W1 与"再来一轮诊断"之间**。
+效应统计以**建筑**为独立单位做 cluster bootstrap / Wilcoxon；同栋几千条决策不能当独立样本。
+工程闸门只判“实验有效”，**不替科学结果设通过线**。
+
+### 6.1 W4 后的分支（下一段 workflow）
+
+- 若工程闸门不过：只修数据/通道，不能解读效果。
+- 若闸门过且语义 π 改善 SR/SPL：冻结 π，进入 W5 诊断其**残余**高-regret 决策。
+- 若闸门过但效果为零或变差：这不是“语义没用”的证明；只能说明当前
+  region-cooccurrence scorer 不够。先升级/更换 π，再做 W5，不能拿失败的 π 充当语义策略。
+
+W5 才重启原来的诊断链：
+
+```
+语义 π 的干净轨迹 → 空间证据包 → Agent 诊断 → Holodeck 约束/变换代码
+                  → 生成器内配对干预 → grounded verifier
+```
+
+旧 `run_stage_a.py a3` 已确认是 D8 前的 PointNav/几何 FBE 通路，现默认封锁，
+只有显式 `--allow-legacy-a3` 才能做历史复现；**不要解除它来充当 W5**。
+W5 开工前，121 栋留出集还要固定为 diagnosis / final-verification 两个
+**按建筑互斥**的集合，并让新的 evidence/verification 全程识别语义 π。
 
 ---
 
@@ -220,11 +276,12 @@ W1 把干净的输入准备好了，但**还没有**回答"AUC 0.585 是否仍�
 
 | 编号 | 问题 | 为什么卡在这 |
 |---|---|---|
-| **D8** | π 看不见语义（`_choose` 只用路径距离）→ 任何"语义机制"对它只能是几何代理。要不要换一个会用语义的 π？ | 这决定 W1 普查的**用途**：如果 π 永远看不见语义，那么从普查里长出的语义旋钮在原理上就不可能是因果的（EXP-042 §26.5） |
 | — | 干预式实验的验收门限 | 0.65 是给**观察式** AUC 标定的；干预式该用配对 `dz` 还是最小可检效应量，没有定 |
 | — | 旋钮代码的形态 | Agent 生成 Holodeck 约束片段（闭合词表、安全）vs 生成可执行场景变换函数（表达力强、要沙箱） |
+| **D9** | W4 若工程有效但语义 π 无收益：升级当前 scorer，还是直接接一个已有语义策略？ | 这决定 W5 诊断的对象；不能自主用一个“有语义输入但行为无效”的 π 代替研究目标 |
 
-**红线未变**：放量生成 + 训 π 须 PI 明确拍板。W0–W2 是**测量**，W3-a 是**复现基础设施**，均在授权范围内；W3-b 起的渲染放量、以及任何训练，停下请示。
+**D8 已结案，不再列为待决。** 红线未变：放量生成 + 训 π 须 PI 明确拍板。
+W0–W4 是测量/复现基础设施；W3-b 起的渲染放量、以及任何训练，停下请示。
 
 ---
 

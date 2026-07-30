@@ -339,7 +339,8 @@ class FrontierBody(object):
     """
 
     name = "frontier_greedy_euclid"
-    version = 1
+    # v2：D8 语义选择 + 处理强度 telemetry。产物 meta 会记录此版本。
+    version = 2
 
     # --- 契约的机器可读声明（assert_executor_contract 会逐条断言）---
     uses_global_planner_on_full_map = False   # E2
@@ -348,8 +349,11 @@ class FrontierBody(object):
     # 兼容旧断言名（旧 calibrate 里检查的是这个）
     uses_global_planner = False
 
+    # "semantic" = D8（PI 2026-07-30）：**真的会用语义**的选择规则。
+    # 它在 FBE 的路径代价上乘一个语义系数（见 semantic_policy.SemanticScorer），
+    # 系数只由**执行体自己观测到的非目标物体**决定 —— 不碰 oracle、不碰目标坐标。
     SELECTION_RULES = ("euclid_to_goal", "nearest_to_agent", "cost_plus_euclid",
-                       "info_gain")
+                       "info_gain", "semantic")
 
     def __init__(self, pf, selection="euclid_to_goal", task="pointnav",
                  step_len=STEP_LEN, max_steps=MAX_STEPS, success_radius=SUCCESS_RADIUS,
@@ -357,7 +361,7 @@ class FrontierBody(object):
                  sensor_range=SENSOR_RANGE, n_rays=N_RAYS,
                  observe_every=OBSERVE_EVERY, redecide_every=REDECIDE_EVERY,
                  frontier_reach=FRONTIER_REACH, min_frontier_cells=MIN_FRONTIER_CELLS,
-                 keep_trajectory=False):
+                 keep_trajectory=False, semantic_scorer=None):
         if selection not in self.SELECTION_RULES:
             raise ValueError("unknown selection rule %r" % selection)
         if task not in ("pointnav", "objectnav"):
@@ -377,6 +381,14 @@ class FrontierBody(object):
         self.frontier_reach = float(frontier_reach)
         self.min_frontier_cells = int(min_frontier_cells)
         self.keep_trajectory = bool(keep_trajectory)
+        self.semantic_scorer = semantic_scorer
+        if selection == "semantic" and semantic_scorer is None:
+            raise ValueError(
+                "selection='semantic' 需要 semantic_scorer —— 不给就会静默退化成 FBE，"
+                "那正是 D8 要消除的情形（看起来在用语义，实际只用距离）")
+        # 执行体一路观测到的**非目标**物体：[(功能组, (x,z))]。
+        # 由 rollout 的 semantic_sensor 累积；目标本身走 detector，不进这里。
+        self.seen_objects = []
 
     # ---------------- 选择策略（冻结、故意贪心）----------------
     def _choose(self, cands, agent_xz, goal_xz, costs):
@@ -391,12 +403,27 @@ class FrontierBody(object):
         """
         ax = np.array([agent_xz[0], agent_xz[1]], dtype=float)
         gx = np.array([goal_xz[0], goal_xz[1]], dtype=float) if goal_xz is not None else None
-        rule = self.selection if gx is not None else "nearest_to_agent"
+        # 目标位置未知时，"朝目标最近"算不出来 → 退化为 FBE。
+        # **但 semantic 规则例外**：它正是为"目标未知"设计的——用沿途看见的东西
+        # 推断目标在哪个方向。若这里也把它退化掉，D8 就等于没做（看着在用语义、
+        # 实际还是纯距离），那恰恰是 EXP-042 §26.5 判定的病根。
+        if gx is not None:
+            rule = self.selection
+        elif self.selection == "semantic":
+            rule = "semantic"
+        else:
+            rule = "nearest_to_agent"
         scores = []
+        details = []
         for c, cost in zip(cands, costs):
             p = np.asarray(c["xz"], dtype=float)
             e_goal = float(np.linalg.norm(p - gx)) if gx is not None else float("nan")
             e_agent = float(np.linalg.norm(p - ax))
+            detail = {
+                "semantic_multiplier": 1.0,
+                "semantic_lift": 1.0,
+                "semantic_n_near": 0,
+            }
             if rule == "euclid_to_goal":
                 s = e_goal
             elif rule == "nearest_to_agent":
@@ -406,6 +433,19 @@ class FrontierBody(object):
                 #   ② 证据包展示的就是这个量，规则与展示统一后，"看起来没遵守自己的规则"
                 #      那类误导（旧实现里 12% 的决策）从根上消失。
                 s = float(cost)
+            elif rule == "semantic":
+                # D8：FBE 的路径代价 × 语义系数。
+                #   系数 < 1 ⇒ 该方向的观测（衣柜/床头柜…）提示目标就在那边 ⇒ 更容易被选中；
+                #   系数 > 1 ⇒ 观测（马桶/洗手池…）说明这儿不是目标该在的功能区。
+                # 语义只**重排**候选，不改变可达性——走过去仍然是部分图上的 A*。
+                mult, _dbg = self.semantic_scorer.frontier_multiplier(
+                    p, self.seen_objects)
+                s = float(cost) * float(mult)
+                detail.update({
+                    "semantic_multiplier": float(mult),
+                    "semantic_lift": float(_dbg.get("lift", 1.0)),
+                    "semantic_n_near": int(_dbg.get("n_near", 0)),
+                })
             elif rule == "info_gain":
                 # 第二档参考策略：**每米换来多少未知面积**（PONI/SemExp 的 area-potential 家族）。
                 # 普查(EXP-029)点名 FBE 的机制性缺陷 = 只看距离不看信息增益：
@@ -415,11 +455,16 @@ class FrontierBody(object):
             else:                      # cost_plus_euclid（消融用，非冻结默认）
                 s = float(cost) + e_goal
             scores.append(s)
+            details.append(detail)
         j = int(np.argmin(scores))
+        # 留给决策日志：W4 的处理组必须证明“真的被处理了”，不能只看最终指标。
+        # 这些量全部来自策略当时可见的信息，不含 oracle。
+        self._last_choice_details = details
+        self._last_fbe_index = int(np.argmin(np.asarray(costs, dtype=float)))
         return j, scores
 
     # ---------------- 主循环 ----------------
-    def rollout(self, start, goal, detector=None):
+    def rollout(self, start, goal, detector=None, semantic_sensor=None):
         """从 start 出发。返回 grounded 执行结果（**唯一的失败真值来源**）。
 
         * pointnav : `goal` 是已知坐标，选择规则可用它。
@@ -436,6 +481,11 @@ class FrontierBody(object):
         objectnav = (self.task == "objectnav")
         if objectnav and detector is None:
             raise ValueError("objectnav 需要 detector（否则执行体会偷看目标坐标）")
+        if self.selection == "semantic" and semantic_sensor is None:
+            raise ValueError(
+                "selection='semantic' 需要 semantic_sensor —— 没有观测通道，"
+                "语义规则会退化成纯 FBE 而不报错（D8 要消除的正是这种假语义）")
+        self.seen_objects = []      # 每条 episode 重置，不许跨 episode 记忆
         # 执行体**当前所知**的目标位置：pointnav 一开始就知道；objectnav 要靠看见
         goal_xz = None if objectnav else true_goal_xz
         seen_step = None
@@ -488,6 +538,18 @@ class FrontierBody(object):
                 seen_step = t
             return bool(r.get("found"))
 
+        def sense_semantics():
+            """D8：把当前位置能看见的**非目标**物体累积进 self.seen_objects。
+
+            与 detector 一样，这是执行体的**观测**通道，受同样的量程/视线限制；
+            它给的是"我看见了什么"，不是"目标在哪"——目标只走 detector。
+            """
+            if semantic_sensor is None:
+                return
+            for g, xz in (semantic_sensor(pos) or []):
+                self.seen_objects.append((g, (float(xz[0]), float(xz[1]))))
+
+        sense_semantics()
         if sense_goal(0):
             reached = True
 
@@ -557,6 +619,16 @@ class FrontierBody(object):
 
                     k, scores = self._choose(keep, (pos[0], pos[2]), goal_xz, costs)
                     chosen = keep[k]
+                    choice_details = getattr(
+                        self, "_last_choice_details",
+                        [{"semantic_multiplier": 1.0, "semantic_lift": 1.0,
+                          "semantic_n_near": 0} for _ in keep])
+                    fbe_k = int(getattr(
+                        self, "_last_fbe_index",
+                        np.argmin(np.asarray(costs, dtype=float))))
+                    nontrivial = sum(
+                        abs(float(x.get("semantic_multiplier", 1.0)) - 1.0) > 1e-9
+                        for x in choice_details)
                     switched = (cur_target is not None
                                 and float(np.linalg.norm(np.asarray(chosen["xz"])
                                                          - np.asarray(cur_target["xz"])))
@@ -579,6 +651,9 @@ class FrontierBody(object):
                         "chosen_xz": [float(chosen["xz"][0]), float(chosen["xz"][1])],
                         "chosen_score": float(scores[k]),
                         "chosen_partial_cost_m": float(costs[k]),
+                        "semantic_nontrivial_candidates": int(nontrivial),
+                        "semantic_changed_vs_fbe": bool(k != fbe_k),
+                        "n_seen_semantic_objects": int(len(set(self.seen_objects))),
                         # objectnav 未看见目标时，"到目标的欧氏距离"对执行体不存在
                         "chosen_euclid_to_goal_m": (
                             float(np.linalg.norm(np.asarray(chosen["xz"])
@@ -592,8 +667,13 @@ class FrontierBody(object):
                                  np.asarray(c["xz"]) - np.asarray(goal_xz)))
                                  if goal_xz is not None else float("nan")),
                              "partial_cost_m": float(cst),
-                             "score": float(s), "n_cells": int(c["n_cells"])}
-                            for c, cst, s in zip(keep, costs, scores)],
+                             "score": float(s), "n_cells": int(c["n_cells"]),
+                             "semantic_multiplier": float(
+                                 det.get("semantic_multiplier", 1.0)),
+                             "semantic_lift": float(det.get("semantic_lift", 1.0)),
+                             "semantic_n_near": int(det.get("semantic_n_near", 0))}
+                            for c, cst, s, det in zip(
+                                keep, costs, scores, choice_details)],
                         "rule": self.selection,
                         "outcome": "running", "n_steps": 0,
                     })
@@ -657,6 +737,7 @@ class FrontierBody(object):
                 before = pmap.version
                 pmap.integrate_scan(gate, pos, n_rays=self.n_rays,
                                     sensor_range=self.sensor_range)
+                sense_semantics()          # D8：与占据图同频累积语义观测
                 if sense_goal(t):
                     reached = True
                     continue
@@ -828,6 +909,10 @@ def decision_regrets(res, pf, goal_xyz, max_candidates=64):
             rows.append({"xz": c["xz"], "oracle_cost_m": cost,
                          "euclid_to_goal_m": c.get("euclid_to_goal_m"),
                          "partial_cost_m": c.get("partial_cost_m"),
+                         "selection_score": c.get("score"),
+                         "semantic_multiplier": c.get("semantic_multiplier", 1.0),
+                         "semantic_lift": c.get("semantic_lift", 1.0),
+                         "semantic_n_near": c.get("semantic_n_near", 0),
                          "euclid_to_agent_m": float(np.linalg.norm(
                              np.asarray(c["xz"], dtype=float)
                              - np.asarray(d["agent_xz"], dtype=float))),
@@ -865,6 +950,13 @@ def decision_regrets(res, pf, goal_xyz, max_candidates=64):
             "candidates": rows,
             "rule": d.get("rule"),
             "outcome": d.get("outcome"),
+            # W4 处理强度审计：语义臂是否真的重排了候选。
+            "semantic_nontrivial_candidates": int(
+                d.get("semantic_nontrivial_candidates", 0)),
+            "semantic_changed_vs_fbe": bool(
+                d.get("semantic_changed_vs_fbe", False)),
+            "n_seen_semantic_objects": int(
+                d.get("n_seen_semantic_objects", 0)),
         })
     return out
 
@@ -874,11 +966,28 @@ def summarize_regrets(dr):
     if not dr:
         return {"n_decisions": 0, "total_regret_m": 0.0, "mean_regret_m": float("nan"),
                 "max_regret_m": float("nan"), "frac_suboptimal": float("nan"),
-                "mean_spread_m": float("nan"), "n_consequential": 0}
+                "mean_spread_m": float("nan"), "n_consequential": 0,
+                "n_semantic_decisions": 0, "n_semantic_candidates": 0,
+                "n_semantic_nontrivial_candidates": 0,
+                "n_semantic_nontrivial_decisions": 0,
+                "n_semantic_changed_decisions": 0,
+                "semantic_nontrivial_candidate_rate": float("nan"),
+                "semantic_nontrivial_decision_rate": float("nan"),
+                "semantic_changed_decision_rate": float("nan")}
     r = np.array([x["regret_m"] for x in dr], dtype=float)
     sp = np.array([x["spread_m"] for x in dr], dtype=float)
     # "有分量的决策" = 候选之间真的有差别（否则选谁都一样，不该计入分母）
     cons = sp >= 1.0
+    sem = [x for x in dr if x.get("rule") == "semantic"]
+    n_sem_cand = sum(int(x.get("n_candidates_recorded", 0)) for x in sem)
+    n_sem_nontriv_cand = sum(
+        sum(abs(float(c.get("semantic_multiplier", 1.0)) - 1.0) > 1e-9
+            for c in x.get("candidates", []))
+        for x in sem)
+    n_sem_nontriv_dec = sum(
+        int(x.get("semantic_nontrivial_candidates", 0)) > 0 for x in sem)
+    n_sem_changed = sum(
+        bool(x.get("semantic_changed_vs_fbe", False)) for x in sem)
     return {
         "n_decisions": len(dr),
         "n_consequential": int(cons.sum()),
@@ -889,6 +998,17 @@ def summarize_regrets(dr):
         "frac_suboptimal_consequential": (float(np.mean(r[cons] > 1e-6))
                                           if cons.any() else float("nan")),
         "mean_spread_m": float(np.nanmean(sp)),
+        "n_semantic_decisions": int(len(sem)),
+        "n_semantic_candidates": int(n_sem_cand),
+        "n_semantic_nontrivial_candidates": int(n_sem_nontriv_cand),
+        "n_semantic_nontrivial_decisions": int(n_sem_nontriv_dec),
+        "n_semantic_changed_decisions": int(n_sem_changed),
+        "semantic_nontrivial_candidate_rate": (
+            float(n_sem_nontriv_cand) / n_sem_cand if n_sem_cand else float("nan")),
+        "semantic_nontrivial_decision_rate": (
+            float(n_sem_nontriv_dec) / len(sem) if sem else float("nan")),
+        "semantic_changed_decision_rate": (
+            float(n_sem_changed) / len(sem) if sem else float("nan")),
     }
 
 
