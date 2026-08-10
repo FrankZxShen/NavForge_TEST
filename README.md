@@ -56,13 +56,28 @@ configs/              Infinigen 等配置
 
 ### 已确定的场景基座
 
+内环是**配对干预**（同一底座房子开/关旋钮），**两个对等后端，谁先通谁当主力**：
+
 | 基座 | 结论 |
 |---|---|
-| **RoboTHOR** | ✅ **主基座**。60 train + 15 val 内置场景，原生起法，`objectType` 真枚举 |
+| **RoboTHOR + THOR 干预** | ✅ 已跑通一整轮（910/442、12 闸门全过）。起步一条 pip。**但造不出"两卧一卫"** |
+| **Infinigen + SPEAR 干预** | 🟡 平台层已建成（navmesh 1500/1500、契约 8/8）。**参数化房型是它独有的能力**（S2 spec 要的） |
 | ProcTHOR-10k | ❌ **verdict D** —— 3 个 THOR build + `prior.load_dataset` 全部加载失败 |
 | Holodeck | ❌ 物体放置崩了（卡 35 实测 0 栋可用），已有的 5 栋不可再生 |
-| Infinigen + UE/SPEAR | 🟡 平台层已建成（navmesh 1500/1500、契约 8/8），**留作外环 OOD 臂** |
 | 栅格世界 | ✅ 低成本对照臂。**已证实：栅格里长不出语义旋钮**（无物体类别/房间类型） |
+
+上层不许直接 import 任何仿真器，一律走 `code/tools/stage_a/intervene_api.py`
+的 9 方法契约 —— **换后端 = 换一个 `--backend` 参数**：
+
+```bash
+python3 -m tools.stage_a.intervene_api --backend stub  --conformance   # 离线，10/10
+python3 -m tools.stage_a.intervene_api --backend thor  --scene FloorPlan_Train1_1 --conformance
+python3 -m tools.stage_a.intervene_api --backend spear --scene <infinigen_tag>   --conformance
+```
+
+十条里两条带 ★ 是决定性的：**`spawned_in_semantics`**（spawn 的物体下游看不看得见）、
+**`intervention_changes_geodesic`**（干预改不改变可达性）。
+**先到 10/10 的当主力，另一个当增量实验臂**（顺带支撑 C3 跨基座外部效度 + C5 agnostic）。
 
 ---
 

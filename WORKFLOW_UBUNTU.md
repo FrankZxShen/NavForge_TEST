@@ -174,9 +174,9 @@ train_log.json ｜ verl stdout 日志尾部 ｜ 用的配置文件
 
 ---
 
-# B4 · 可选：Ubuntu 也做采数
+# B4 · 可选：Ubuntu 也做采数（THOR 后端）
 
-mac 上 ai2thor 装不起来时，A 段挪过来。**照 `WORKFLOW_MAC.md` 的 A 段做，一字不改**，
+mac 上后端都装不起来时，A 段挪过来。**照 `WORKFLOW_MAC.md` 的 A 段做，一字不改**，
 特别是那五条渲染约定（FOV=120 / 512 / 三视角命名逐字 / sensor 1.5 m / 目录含 `CG-DATA`）。
 
 **THOR 在 Ubuntu 上不稳定（每 1–2 个 scene 挂）的应对**：
@@ -189,23 +189,60 @@ mac 上 ai2thor 装不起来时，A 段挪过来。**照 `WORKFLOW_MAC.md` 的 A
 
 ---
 
-# B5 · 外环（UE / SPEAR / Infinigen）· **未验证，低优先**
+# B5 · SPEAR + Infinigen 干预后端（**内环的第二条腿，不是外环备胎**）
 
-按 `GOALS.md` D10-a，生成能力保留在外环（OOD layout / OOD asset / 跨仿真迁移），
-**不在闭环内环**。执行细节见 `cards/UBUNTU_RUN_CARD_38A_2026-08-10.md`（冒烟八条）
-与 `38B`（Infinigen 底座生成）。
+按 `GOALS.md` D10-a 修订版：内环是**配对干预**，有**两个对等后端**，
+**谁先通谁当主力，另一个当增量实验臂**。
 
-**开工前必须知道的三件事**：
+| | THOR | **SPEAR + Infinigen** |
+|---|---|---|
+| 底座 | RoboTHOR 60+15 栋内置场景 | **Infinigen 参数化生成**的场景池 |
+| **房型可控** | ❌ 造不出"两卧一卫" | ✅ **S2 spec 要的就是这个** |
+| Ubuntu 上已验证 | 卡 36/37 跑通一整轮 | W26/W29 平台层 8/8、navmesh 1500/1500 |
+
+**⚠ "不从零生成"≠"不用生成器"。** Infinigen 的角色是
+**一次性造出底座场景池**（50–80 栋，4 路并行跑一晚），之后所有干预都在其上做，秒级。
+生成是**一次性成本**，不在循环里 —— 这一点我在卡 38B 之前算错过一次。
+
+## B5.1 三件已查明的事（开工前先看，别重找）
 
 1. `ue_bridge.py:75` 的 `self._hfov` **赋了值但全文件没用过** —— 这是 EXP-022 实测
-   FOV=73.7°≠90° 的根因。要在 `align_camera_with_viewport()` **之后**显式设 `FOVAngle` 并**读回验证**。
-2. `_spawn_blockers()`（`ue_bridge.py:104`）**已经能 spawn 带碰撞、影响导航的 actor**，
-   而且 `__init__` 是**先 spawn 再 build navmesh** ⇒ **不需要动态重建 navmesh**。
-3. `get_semantic_objects()`（`:480`）读的是磁盘上的 `geom_<scene>.csv`，**不是活场景**
-   ⇒ spawn 的物体一定不在里面，得自己追加 registry。
+   FOV=**73.7°**≠90° 的根因。要在 `align_camera_with_viewport()` **之后**显式设三个
+   capture 组件的 `FOVAngle=120` 并**读回验证**（写进去 ≠ 生效）。
+2. `_spawn_blockers()`（`:104`）**已经能 spawn 带碰撞、影响导航的 actor**，
+   且 `__init__` 是**先 spawn 再 build navmesh**（`:83-84`）
+   ⇒ **不需要动态重建 navmesh**。这是 SPEAR 后端相对 THOR 的一个便利。
+3. `get_semantic_objects()`（`:480`）读的是磁盘上的静态 `geom_<scene>.csv`，
+   **不是活场景** ⇒ spawn 的物体一定不在里面，得自己追加 registry。
 
-**Infinigen 场景入库前必过 `ue_scene_health`**（9/9 自测），它专门挡 W26-005d 那个病：
-*可导航点落在家具台面上、不是主地板* —— 那种场景**什么都不报错，只是机器人在台面上走路**。
+## B5.2 执行顺序
+
+```bash
+# ① 冒烟八条（含上面三件）
+#    详见 cards/UBUNTU_RUN_CARD_38A_2026-08-10.md
+# ② Infinigen 底座场景池，后台跑一晚
+#    详见 cards/UBUNTU_RUN_CARD_38B_2026-08-10.md
+python -m tools.stage_a.ue_scene_health --out-dir "$WORK/inf_out" --selftest      # 9/9
+python -m tools.stage_a.ue_scene_health --out-dir "$WORK/inf_out" \
+  --corpus "$CORPUS" --tag-prefix inf_scenes --out "$WORK/inf_health.json"
+# ③ ★ 干预契约验收 —— 和 THOR 后端共用同一套十条
+python -m tools.stage_a.intervene_api --backend spear --scene <tag> \
+  --conformance --out "$WORK/conformance_spear.json"
+```
+
+**十条里两条带 ★ 是决定性的**：`spawned_in_semantics`（spawn 的物体下游看不看得见）
+与 `intervention_changes_geodesic`（干预改不改变可达性）。**这两条不过，
+干预是装饰，该后端不可用作内环。**
+
+⚠ **Infinigen 场景入库前必过 `ue_scene_health`**（9/9 自测）。它专挡 W26-005d 那个病：
+*可导航点落在 z=0.67–3.07 m 的家具台面上、不是 z≈0 主地板* ——
+那种场景**什么都不报错、图也渲得出来，只是机器人在台面上走路**。
+
+# B6 · 外环（真·从零生成）
+
+OOD layout / OOD asset / **跨仿真迁移**（在 A 基座训、到 B 基座测）。
+**这里"脏"恰恰是优点** —— 你要的就是世界在一千个维度上都不同。
+支撑 `C3` 跨基座外部效度 与 `C4` 的一臂。**排在 ②③ 两个数之后做。**
 
 ---
 

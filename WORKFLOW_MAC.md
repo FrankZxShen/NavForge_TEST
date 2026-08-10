@@ -57,7 +57,28 @@ $(conda info --base)/envs/sagenav-mac/bin/python -m tools.stage_a.selftest_dsl  
 
 **低于这个基线就先修，别往下走。**
 
-## 0.3 装 ai2thor（**A 段需要，30 分钟见分晓**）
+## 0.3 两个干预后端，装哪个都行（**A 段需要**）
+
+按 `GOALS.md` D10-a，内环是**配对干预**，有**两个对等后端**：
+
+| | **THOR** | **SPEAR + Infinigen** |
+|---|---|---|
+| 底座 | RoboTHOR 60+15 栋内置场景 | Infinigen 参数化生成的场景池 |
+| mac 上装得起来吗 | ⚠ 未验（Rosetta + Metal） | ⚠ 未验（Blender 有 arm64 版；UE 未知） |
+| **房型可控** | ❌ 造不出"两卧一卫" | ✅ **原生能力**（S2 spec 需要） |
+| 起步成本 | 一条 pip | 全栈 |
+
+**谁先通谁当主力，另一个当增量实验臂。** 上层代码走
+`intervene_api.py` 的 9 方法契约，**换后端 = 换一个 `--backend` 参数**。
+
+先在 stub 上确认上层链路是通的（**不需要任何仿真器**）：
+
+```bash
+python3 -m tools.stage_a.intervene_api --selftest                    # 期望 10/10
+python3 -m tools.stage_a.intervene_api --backend stub --conformance  # 期望 10/10
+```
+
+### 0.3a THOR 后端（**30 分钟见分晓**）
 
 ```bash
 conda create -n thor-mac python=3.10 -y && conda activate thor-mac
@@ -74,18 +95,76 @@ c.stop()
 PY
 ```
 
-- **三个数都出来了** ⇒ A 段可在本机做（RoboTHOR 是原生资产，比 Holodeck 快得多）
-- **起不来** ⇒ A 段必须挪到 Ubuntu，mac 只做 C 段。**别花超过 1 小时修**，记进 blocked
+- **三个数都出来了** ⇒ 接着跑干预验收（下面 A0）
+- **起不来** ⇒ 转 0.3b。**别花超过 1 小时修**，记进 blocked
 
 ⚠ AI2-THOR 在 arm64 mac 上走 **Rosetta 2 + Metal**，官方只发 `OSXIntel64` 构建。**没验过，如实报。**
+
+### 0.3b SPEAR + Infinigen 后端（**半天见分晓**）
+
+```bash
+conda activate navforge-infinigen-mac
+# ① Infinigen 能不能生成一栋（Blender 有 arm64 原生版；coarse 单场景 14–28 min）
+#    产物要落成下游认识的两个文件：
+#       $WORK/inf_out/geom_<tag>.csv          cls,cx,cy,cz,dx,dy,dz,name
+#       $WORK/inf_out/nav_points_<tag>_dense.csv
+# ② 健康闸门（专挡 W26-005d：可导航点落在家具台面上、不是主地板）
+python3 -m tools.stage_a.ue_scene_health --out-dir "$WORK/inf_out" --selftest   # 9/9
+python3 -m tools.stage_a.ue_scene_health --out-dir "$WORK/inf_out" \
+  --out "$WORK/inf_health.json"
+
+conda activate navforge-spear-mac
+# ③ SpearSim 能不能在 mac 上起（**最大未知数**，UE 的 mac 构建未验过）
+python3 code/sim/ue_bridge.py --tag <tag>       # 期望 SELF-TEST ALL PASS 8/8
+```
+
+**三件已知的事，开工前先看**（我从 W26/W29 日志和源码里查出来的，不用重找）：
+
+1. `ue_bridge.py:75` 的 `self._hfov` **赋了值但全文件没用过** —— 这是 EXP-022
+   实测 FOV=**73.7°**≠90° 的根因。要在 `align_camera_with_viewport()` **之后**
+   显式设三个 capture 组件的 `FOVAngle=120`，**并读回来验证**。
+2. `_spawn_blockers()`（`:104`）**已经能 spawn 带碰撞、影响导航的 actor**，
+   而 `__init__` 是**先 spawn 再 build navmesh**（`:83-84`）
+   ⇒ **不需要动态重建 navmesh**，干预天然被 Recast 碾进去。
+3. `get_semantic_objects()`（`:480`）读的是磁盘上的静态 `geom_<scene>.csv`，
+   **不是活场景** ⇒ spawn 的物体一定不在里面，得自己往 registry 追加
+   （我们 spawn 时本来就知道类别和位置，比反查更可靠）。
+
+- **UE 起不来** ⇒ SPEAR 后端在 mac 上不可用，**但 Infinigen 生成仍然有用**
+  （场景池可以在 mac 生成、传给 Ubuntu 用）。如实分开报这两件事。
+
+## 0.4 · A0 定主力后端（**两个后端共用的验收**）
+
+```bash
+python3 -m tools.stage_a.intervene_api --backend thor  --scene FloorPlan_Train1_1 \
+  --conformance --out "$WORK/conformance_thor.json"
+python3 -m tools.stage_a.intervene_api --backend spear --scene <infinigen_tag> \
+  --conformance --out "$WORK/conformance_spear.json"
+```
+
+十条里**两条带 ★，是决定性的**：
+
+| 检查 | 不过意味着 |
+|---|---|
+| ★ `spawned_in_semantics` | **spawn 的物体下游看不见** —— 放了个马桶等于没放（卡 37 的坑） |
+| ★ `intervention_changes_geodesic` | **干预不改变可达性** —— 那"干预"只是装饰 |
+
+**先到 10/10 的当主力，另一个记进 `GOALS.md` 的增量实验臂。两个都不过就只剩栅格线。**
 
 ---
 
 # A 段 · 离线采数（mac → 产出 CG-DATA 给 Ubuntu 训）
 
-> 前置：0.3 通过。
+> 前置：0.4 的 A0 定下了主力后端。**下面 A1–A5 两个后端通用**，
+> 只在"底座从哪来"和"渲染谁来做"两处分叉。
 
-## A1 · 建语料库（RoboTHOR 75 场景存根）
+| 步骤 | THOR 主力 | SPEAR 主力 |
+|---|---|---|
+| A1 底座入库 | 75 个场景**存根** | Infinigen 生成的 `geom_*.csv` + `nav_points_*.csv` |
+| A2 渲染 | `thor_render_poses.py` | `ue_render_poses.py`（**待写**，把前者换个 SimEnv 后端，估 1–2 张卡） |
+| A3–A5 | **完全一样** | **完全一样** |
+
+## A1 · 建语料库
 
 RoboTHOR 是内置场景没有 JSON，为了让 `house_id` 能反查，**给每个场景存一份存根**：
 
@@ -106,7 +185,14 @@ python3 -m tools.stage_a.corpus --root "$CORPUS" add --tag rt_scenes "$WORK/rt_s
 python3 -m tools.stage_a.corpus --root "$CORPUS" verify        # 必须 PASS
 ```
 
-**`house_id` 从此 = 该场景存根在 `manifest.jsonl` 里的哈希。取不到就报错，不许 hash 空串**
+**SPEAR 主力时**改为把 Infinigen 的两个 CSV 入库（`ue_scene_health` 带 `--corpus` 会顺手做）：
+
+```bash
+python3 -m tools.stage_a.ue_scene_health --out-dir "$WORK/inf_out" \
+  --corpus "$CORPUS" --tag-prefix inf_scenes --out "$WORK/inf_health.json"
+```
+
+**`house_id` 从此 = 该场景在 `manifest.jsonl` 里的哈希。取不到就报错，不许 hash 空串**
 （卡 37 踩过：360 条 `house_id` 是 `MD5("")` = `d41d8cd98f00`）。
 
 ## A2 · 渲染 CG-DATA
@@ -265,16 +351,39 @@ prediction（可证伪，如 "confusion rate 57% → <30%"）｜ trained_on（�
 
 ## C6 · 物体级配对干预（**下一轮场景的来源**）
 
-**不造房子，改物体。** 同一栋房子：
+**不造房子，改物体。** 同一栋底座房子，三臂：
+
+```python
+from tools.stage_a.intervene_api import get_backend
+env = get_backend("thor")          # 或 "spear" —— 换后端只改这一个字符串
+env.load(scene_id)
+rec = env.apply_spec(spec)         # 按闭合词表落成实际干预；出词表的键记进 ignored_keys
+env.rebuild_nav()
+```
 
 ```
 处理臂：按 spec 干预（放干扰物 / 移目标 / 换房间家具特征）
-对照臂：不干预
-安慰剂臂：derive_placebo —— 同等强度但与机制无关的干预
+对照臂：同一底座，不干预
+安慰剂臂：knob_dsl_semantic.derive_placebo —— 同等强度但与机制无关的干预
 ```
 
 ⚠ **配对是硬纪律**。EXP-042 实测：从零生成两栋房子做对比，效应量 **0.54**；
 配对干预才有 0.71 那个量级。**从零生成是最脏的干预。**
+
+⚠ **但"不从零生成"≠"不用生成器"** —— Infinigen 照样是内环一等公民，
+只是角色变成"**一次性造出底座场景池**，之后在其上做配对干预"。
+它有 THOR 没有的能力：**参数化房型**（S2 spec 要的 `distinct_room_types`，
+RoboTHOR 的固定公寓造不出来）。
+
+## C7 · 增量实验臂（**非主力那个后端**）
+
+主力后端跑完一轮拿到 ②③ 两个数之后，**在另一个后端上重跑同一套 spec**：
+
+- 主力 THOR ⇒ 增量臂做 **SPEAR+Infinigen**：验"同一机制在参数化生成的房子上还成不成立"
+- 主力 SPEAR ⇒ 增量臂做 **THOR**：验"同一机制在完全不同的资产/纹理下还成不成立"
+
+**这一臂顺带支撑两个贡献点**：`C3` 的跨基座外部效度（标定基座 ≠ 部署基座）、
+`C5` 的 agnostic（换平台复现 C1）。**成本低、回报高，别跳过。**
 
 ---
 
