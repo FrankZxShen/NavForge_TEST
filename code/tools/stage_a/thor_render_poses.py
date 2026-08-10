@@ -78,6 +78,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import math
 import os
@@ -215,8 +216,11 @@ def strategies(house, commit_id, local_build, objaverse_dir,
     out = []
     # ★ 卡 37 cont2: RoboTHOR native scenes - no CreateHouse, no format conversion
     if isinstance(house, str) and house.startswith("FloorPlan_"):
+        native = dict(base)
+        if commit_id:
+            native["commit_id"] = commit_id
         out.append(("RoboTHOR native (scene=%s)" % house,
-                    lambda: Controller(commit_id=commit_id, scene=house, **base), False))
+                    lambda: Controller(scene=house, **native), False))
     if commit_id and objaverse_dir:
         from ai2thor.hooks.procedural_asset_hook import ProceduralAssetHookRunner
         hook = ProceduralAssetHookRunner(asset_directory=objaverse_dir,
@@ -430,7 +434,8 @@ def _thin(path_keys, step_m):
 
 
 def plan_trajectory(reachable, goal_xz, grid_size=0.25, seed=0, step_m=1.0,
-                    goal_radius_m=1.5, start=None, min_points=4, terminal=None):
+                    goal_radius_m=1.5, start=None, min_points=4, terminal=None,
+                    terminal_must_be_closest=False):
     """起点 → 目标物体的最短路，抽稀成渲图点列。
 
     终点 = 离目标最近的可达点，**超出 `goal_radius_m` 直接抛异常**（不静默凑合）；
@@ -451,6 +456,20 @@ def plan_trajectory(reachable, goal_xz, grid_size=0.25, seed=0, step_m=1.0,
         if d_goal > goal_radius_m:
             raise RuntimeError("目标物体周围 %.2f m 内没有可达点（最近 %.2f m）"
                                "——换一个目标" % (goal_radius_m, d_goal))
+
+    if terminal is not None and terminal_must_be_closest:
+        # A visible terminal can sit slightly farther from the object than an
+        # occluded point which the unconstrained shortest path crosses first.
+        # Such a path approaches the answer and then retreats, making target_idx
+        # scientifically false.  Remove strictly closer nodes before planning;
+        # the final visible pose is then the closest point on the trajectory.
+        allowed = {k for k in keys
+                   if math.hypot(k[0] - goal_xz[0], k[1] - goal_xz[1])
+                   >= d_goal - 1e-6}
+        allowed.add(dst)
+        adj = {k: [v for v in vs if v in allowed]
+               for k, vs in adj.items() if k in allowed}
+        keys = [k for k in keys if k in allowed]
 
     if start is not None:
         src = min(keys, key=lambda k: math.hypot(k[0] - start[0], k[1] - start[1]))
@@ -512,6 +531,53 @@ def goal_candidates(objects, house_index=None, kind="object"):
     return cand
 
 
+def corpus_house_id(corpus_root, house, house_path=""):
+    """Resolve the exact content hash recorded in ``corpus/manifest.jsonl``.
+
+    RoboTHOR scenes are represented by JSON stubs whose ``scene`` field names the
+    built-in scene.  File-backed houses are resolved by their content hash.  There
+    is deliberately no empty-string/path-hash fallback: a missing corpus record is
+    a hard data-lineage error.
+    """
+    if not corpus_root:
+        raise RuntimeError("render requires --corpus; house_id must come from manifest.jsonl")
+    manifest = os.path.join(corpus_root, "manifest.jsonl")
+    if not os.path.isfile(manifest):
+        raise RuntimeError("corpus manifest not found: %s" % manifest)
+    with open(manifest, encoding="utf-8") as fh:
+        records = [json.loads(line) for line in fh if line.strip()]
+
+    if isinstance(house, str) and house.startswith("FloorPlan_"):
+        matches = []
+        for rec in records:
+            path = os.path.join(corpus_root, "houses", str(rec.get("file", "")))
+            if not os.path.isfile(path) or not path.endswith(".json"):
+                continue
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    payload = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if payload.get("scene") == house:
+                matches.append(str(rec.get("hash", "")))
+    else:
+        if not house_path or not os.path.isfile(house_path):
+            raise RuntimeError("file-backed house is missing: %s" % house_path)
+        h = hashlib.sha256()
+        with open(house_path, "rb") as fh:
+            for block in iter(lambda: fh.read(65536), b""):
+                h.update(block)
+        digest = h.hexdigest()[:12]
+        matches = [str(rec.get("hash", "")) for rec in records
+                   if str(rec.get("hash", "")) == digest]
+
+    matches = sorted(set(value for value in matches if value))
+    if len(matches) != 1:
+        raise RuntimeError("expected exactly one corpus hash for %s, got %s"
+                           % (house if isinstance(house, str) else house_path, matches))
+    return matches[0]
+
+
 def goal_visible_at(c, point, goal, house_index=None):
     """把相机放到 point、朝向 goal，**问模拟器看不看得见**。返回 (bool, yaw, 依据)。
 
@@ -535,7 +601,9 @@ def goal_visible_at(c, point, goal, house_index=None):
         #   原来 seg 未命中时会**继续往下**掉到 `metadata.visible` 兜底，
         #   而它在 1.5 m 内恒为真 ⇒ 0.7 m 处的挂画被判"看得见"，
         #   渲完 30 张图一次没拍到。**seg 开着时它就是真值，没命中就是没命中。**
-        if goal["name"] in seg_labels(dets, 1, 1, house_index):
+        # Bind visibility to the exact instance.  Matching only the display name
+        # lets a different Apple/Mug instance make the requested goal look visible.
+        if str(goal["objectId"]) in {str(oid) for oid in dets}:
             return True, yaw, "seg"
         return False, yaw, "seg-no-hit"
     # ⚠ 只有 seg 整个拿不到时才用这条兜底：THOR 的 `visible` 只在
@@ -593,8 +661,12 @@ def scan_visible_objects(c, reachable, house_index=None, n_scan=40,
             if not (e.metadata or {}).get("lastActionSuccess", True):
                 continue
             dets = getattr(e, "instance_detections2D", None)
-            for name in seg_labels(dets or {}, 1, 1, house_index):
-                vis.setdefault(name, []).append({"point": p, "yaw": y})
+            for oid in (dets or {}):
+                name = display_name({"objectId": oid}, house_index)
+                if not name or is_structural(name) or is_room(name):
+                    continue
+                vis.setdefault(name, []).append(
+                    {"point": p, "yaw": y, "object_id": str(oid)})
     return vis, len(pts)
 
 
@@ -611,7 +683,8 @@ def sample_scan_points(reachable, n):
 
 def choose_goal_and_view(c, objects, reachable, house_index=None, seed=0,
                          kind="object", max_candidates=12, max_view_dist_m=8.0,
-                         max_poses=16, vis_map=None, n_scan=40):
+                         max_poses=16, vis_map=None, n_scan=40,
+                         requested_category="", category_priority=()):
     """挑一个**确实看得见**的目标，并给出终点位姿。
 
     先扫描（或复用 `vis_map`）→ 与候选物体求交 → 按 seed 轮换挑一个 →
@@ -627,7 +700,9 @@ def choose_goal_and_view(c, objects, reachable, house_index=None, seed=0,
     if vis_map is None:
         vis_map, _n = scan_visible_objects(c, reachable, house_index, n_scan)
 
-    usable = [g for g in cand if g["name"] in vis_map]
+    usable = [g for g in cand
+              if any(str(p.get("object_id", "")) == str(g["objectId"])
+                     for p in vis_map.get(g["name"], []))]
     stat = {"n_candidates": len(cand), "n_visible_candidates": len(usable),
             "frac_visible": round(len(usable) / max(len(cand), 1), 4),
             "n_names_seen": len(vis_map)}
@@ -637,22 +712,35 @@ def choose_goal_and_view(c, objects, reachable, house_index=None, seed=0,
             " —— 把这行回传，这是关于这栋房子的事实，不是代码问题"
             % (len(cand), len(vis_map), sorted(vis_map)[:12]))
 
+    requested = str(requested_category or "").strip().casefold()
+    if requested:
+        usable = [g for g in usable if g["name"].casefold() == requested]
+        if not usable:
+            available = sorted({g["name"] for g in cand if g["name"] in vis_map})
+            raise RuntimeError("requested objectgoal %r is not visibly reachable; available=%s"
+                               % (requested_category, available))
+    elif category_priority:
+        rank = {str(name).casefold(): i for i, name in enumerate(category_priority)}
+        usable.sort(key=lambda g: (rank.get(g["name"].casefold(), len(rank)),
+                                   g["name"].casefold(), g["objectId"]))
+        best_rank = rank.get(usable[0]["name"].casefold(), len(rank))
+        chosen_name = usable[0]["name"].casefold()
+        usable = [g for g in usable
+                  if rank.get(g["name"].casefold(), len(rank)) == best_rank
+                  and g["name"].casefold() == chosen_name]
+
     usable.sort(key=lambda g: g["objectId"])
     tried = []
     for i in range(len(usable)):
         g = usable[(seed + i) % len(usable)]
         gx, gz = g["position"]["x"], g["position"]["z"]
-        poses = sorted(vis_map[g["name"]],
-                       key=lambda v: math.hypot(v["point"]["x"] - gx,
-                                                v["point"]["z"] - gz))
-        for v in poses[:max_poses]:
-            ok, yaw, how = goal_visible_at(c, v["point"], g, house_index)
-            if ok:
-                d = math.hypot(v["point"]["x"] - gx, v["point"]["z"] - gz)
-                tried.append({"name": g["name"], "ok": True, "dist_m": round(d, 2)})
-                return g, {"point": v["point"], "yaw": yaw, "how": how,
-                           "dist_m": round(d, 2), "n_tried": len(tried)}, \
-                       dict(stat, tried=tried)
+        view = find_view_pose(c, g, reachable, house_index,
+                              max_view_dist_m=max_view_dist_m,
+                              max_poses=max_poses)
+        if view is not None:
+            tried.append({"name": g["name"], "ok": True,
+                          "dist_m": view["dist_m"]})
+            return g, view, dict(stat, tried=tried)
         # 扫描时斜着能看到、正对着反而被挡（近距离常见）⇒ 换下一个
         tried.append({"name": g["name"], "ok": False, "why": "正对时被挡"})
     raise RuntimeError("有 %d 个候选在扫描里可见，但**正对着都拍不到** —— "
@@ -784,9 +872,12 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                    label_mode="project", compare_labels=False,
                    min_reachable=60, min_main_frac=0.80, kind="object",
                    face_goal_at_end=True, max_view_dist_m=8.0, max_poses=16,
-                   vis_map=None, n_scan=40):
+                   vis_map=None, n_scan=40, house_id="", category_priority=(),
+                   expected_width=512, expected_height=512, expected_fov=120.0):
     """渲图并落成 NavDataset 要的目录树。返回 (seed_dict, 统计)。"""
     from PIL import Image
+    if not house_id:
+        raise RuntimeError("house_id is required and must be a corpus manifest hash")
     hidx = build_house_index(house) if (house and not isinstance(house, str)) else {}
     ev = c.step(action="GetReachablePositions")
     reachable = ev.metadata.get("actionReturn") or []
@@ -800,11 +891,14 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
     goal, view, gdiag = choose_goal_and_view(
         c, objs, reachable, house_index=hidx, seed=seed, kind=kind,
         max_view_dist_m=max_view_dist_m, max_poses=max_poses,
-        vis_map=vis_map, n_scan=n_scan)
+        vis_map=vis_map, n_scan=n_scan, requested_category=objectgoal,
+        category_priority=category_priority)
     pts, tinfo = plan_trajectory(reachable, (goal["position"]["x"], goal["position"]["z"]),
                                  grid_size=grid_size, seed=seed, step_m=step_m,
                                  goal_radius_m=goal_radius_m,
-                                 terminal=(view["point"]["x"], view["point"]["z"]))
+                                 terminal=(view["point"]["x"], view["point"]["z"]),
+                                 terminal_must_be_closest=True)
+    tinfo["terminal_must_be_closest"] = True
     tinfo["view_dist_m"] = view["dist_m"]
     tinfo["view_how"] = view["how"]
     tinfo["goal_candidates_tried"] = gdiag["tried"]
@@ -817,6 +911,7 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
     os.makedirs(seed_dir, exist_ok=True)
 
     points, n_img, agree, goal_seen, t0 = [], 0, [], [], time.time()
+    observed_fovs, camera_ys = [], []
     for ix, p in enumerate(pts):
         # ★ 朝向 = 最短路上的下一步（照抄 process_HM3D_data.py:705-707）。
         if ix < len(pts) - 1:
@@ -845,11 +940,20 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
             fname = "point_%d%s.png" % (ix, suffix)
             Image.fromarray(e.frame).save(os.path.join(point_dir, fname))
             h, w = e.frame.shape[0], e.frame.shape[1]
+            if (w, h) != (int(expected_width), int(expected_height)):
+                raise RuntimeError("render size %dx%d != expected %dx%d"
+                                   % (w, h, expected_width, expected_height))
 
             cam = e.metadata.get("cameraPosition") or {}
             cam_xyz = (cam.get("x", p["x"]), cam.get("y", p["y"] + 0.675),
                        cam.get("z", p["z"]))
             fov = float(e.metadata.get("fov", 90.0) or 90.0)
+            if abs(fov - float(expected_fov)) > 1e-3:
+                raise RuntimeError("render FOV %.3f != expected %.3f"
+                                   % (fov, expected_fov))
+            observed_fovs.append(fov)
+            if "y" in cam:
+                camera_ys.append(float(cam["y"]))
             proj = project_labels(e.metadata.get("objects", objs), cam_xyz, yaw,
                                   fov, w, h, house_index=hidx)
             segc = seg_labels(getattr(e, "instance_detections2D", None), w, h, hidx) \
@@ -870,11 +974,18 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                        # NavDataset:236-241 用它；填 "None" 走 no-experience 分支
                        "objectgoal_experience": "None", "eqa_experience": "None"})
 
-    import hashlib
-    house_id = hashlib.md5((house_path or "").encode()).hexdigest()[:12]
     seed_dict = {"path_seed": seed, "scene_id": scene_id, "task_format": "objectgoal",
                  "house_id": house_id,
-                 "objectgoal": objectgoal or goal["name"],
+                 "objectgoal": goal["name"],
+                 "requested_objectgoal": objectgoal or None,
+                 "render_settings": {
+                     "width": int(expected_width), "height": int(expected_height),
+                     "fov_requested": float(expected_fov),
+                     "fov_observed": sorted(set(observed_fovs)),
+                     "camera_y_min": round(min(camera_ys), 4) if camera_ys else None,
+                     "camera_y_max": round(max(camera_ys), 4) if camera_ys else None,
+                     "view_rotations": ROTATIONS,
+                 },
                  # ★ 卡 24：room / object 必须落盘，指标分开报，不许静默混合
                  "goal_kind": goal["goal_kind"],
                  "goal_object": goal, "trajectory": tinfo, "health": health,
@@ -966,6 +1077,8 @@ def _raises(fn):
 
 def selftest():
     """只测不依赖 ai2thor / PIL 的部分。"""
+    import shutil
+    import tempfile
     ok = True
     step, arm = 1.0, 10.0
     reach = _u_map(step, int(arm))
@@ -1011,6 +1124,24 @@ def selftest():
                           _reach[0], goal_candidates(holo)[0])
     _smap, _sn = scan_visible_objects(_FakeCtl({(5.0, 3.0)}), _reach, n_scan=10)
     _g2, _v2, _d2 = choose_goal_and_view(_FakeCtl({(5.0, 3.0)}), holo, _reach, n_scan=10)
+    _g3, _v3, _d3 = choose_goal_and_view(
+        _FakeCtl({(5.0, 3.0)}), holo, _reach, n_scan=10,
+        requested_category="microwave oven")
+
+    # ★ 卡 39：RoboTHOR house_id 必须来自 corpus manifest 的存根哈希。
+    _ctmp = tempfile.mkdtemp(prefix="thor_corpus_")
+    try:
+        _chouses = os.path.join(_ctmp, "houses")
+        os.makedirs(_chouses)
+        _stub = json.dumps({"scene": "FloorPlan_Train1_1"}, sort_keys=True).encode()
+        _hid = hashlib.sha256(_stub).hexdigest()[:12]
+        with open(os.path.join(_chouses, _hid + ".json"), "wb") as _fh:
+            _fh.write(_stub)
+        with open(os.path.join(_ctmp, "manifest.jsonl"), "w", encoding="utf-8") as _fh:
+            _fh.write(json.dumps({"hash": _hid, "file": _hid + ".json"}) + "\n")
+        _resolved_hid = corpus_house_id(_ctmp, "FloorPlan_Train1_1")
+    finally:
+        shutil.rmtree(_ctmp, ignore_errors=True)
     # 投影：相机在原点朝 +z，fov=90，正方形图
     cam, yaw, fov = (0.0, 1.0, 0.0), 0.0, 90.0
     proj = project_labels(holo, cam, yaw, fov, 256, 256)
@@ -1121,6 +1252,17 @@ def selftest():
          _g2["name"] == "microwave oven" and _v2["how"] == "seg"
          and _d2["n_visible_candidates"] == 1 and _d2["n_candidates"] == 2,
          (_g2["name"], _d2["frac_visible"])),
+        ("★ 显式 objectgoal 约束的是实际目标，不只改问题文本",
+         _g3["name"] == "microwave oven" and _v3["how"] == "seg",
+         _g3["name"]),
+        ("★ 请求不可见类别会失败，不把问题与真实目标写成两件事",
+         _raises(lambda: choose_goal_and_view(
+             _FakeCtl({(5.0, 3.0)}), holo, _reach, n_scan=10,
+             requested_category="television")), "raised"),
+        ("★ RoboTHOR house_id 来自 corpus manifest 的真实哈希",
+         _resolved_hid == _hid and _resolved_hid != "d41d8cd98f00", _resolved_hid),
+        ("★ 缺 corpus 时立即报错，不再 hash 空串",
+         _raises(lambda: corpus_house_id("", "FloorPlan_Train1_1")), "raised"),
         ("★ 房子里看不见的物体比例被算出来（这是关于生成器的独立事实）",
          _d2["frac_visible"] == 0.5, _d2["frac_visible"]),
         ("★ 终点由可视位姿给定，不再是欧氏最近点",
@@ -1196,10 +1338,13 @@ def main():
                     help="★ 卡 31：对齐 SAGE 的 hfov=120。"
                          "三视角 ±120° 正是为 FOV=120 设计的（刚好拼满 360°）；"
                          "用 THOR 默认的 90 会留 1/4 盲区")
-    ap.add_argument("--label-mode", default="project", choices=("project", "seg"))
+    ap.add_argument("--label-mode", default="seg", choices=("project", "seg"),
+                    help="A2 默认用实例分割真值；project 会把遮挡物也算进标签，仅作对照")
     ap.add_argument("--compare-labels", action="store_true",
                     help="同时算 seg 真值并报一致率（需 seg 开着，慢 5×，只在校验时用）")
     ap.add_argument("--out-root", default="")
+    ap.add_argument("--corpus", default=os.environ.get("CORPUS", ""),
+                    help="内容寻址语料库；render 时 house_id 必须从 manifest 解析")
     ap.add_argument("--scene-id", default="scene")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--step-m", type=float, default=1.0)
@@ -1207,7 +1352,10 @@ def main():
     ap.add_argument("--grid-size", type=float, default=0.25)
     ap.add_argument("--min-reachable", type=int, default=60)
     ap.add_argument("--min-main-frac", type=float, default=0.80)
-    ap.add_argument("--objectgoal", default="", help="留空则用自动挑的目标物体名")
+    ap.add_argument("--objectgoal", default="",
+                    help="要求选择的真实目标类别；不可见/不存在时直接失败")
+    ap.add_argument("--goal-priority", default="",
+                    help="逗号分隔的类别优先级；选择本场景第一个真实可见类别")
     ap.add_argument("--goal-kind", default="object", choices=("object", "room", "any"),
                     help="挑实物 / 房间 / 都要（★ 卡 24：两种任务，别静默混）")
     ap.add_argument("--no-face-goal-at-end", action="store_true",
@@ -1309,6 +1457,14 @@ def main():
         c.stop()
         return 2
     try:
+        house_id = corpus_house_id(a.corpus, house, a.house)
+    except RuntimeError as exc:
+        c.stop()
+        print("[FAIL] %s" % exc)
+        return 2
+    category_priority = [value.strip() for value in a.goal_priority.split(",")
+                         if value.strip()]
+    try:
         _seed, stat = render_to_sage(c, a.out_root, a.scene_id, a.seed, house=house,
                                      house_path=a.house,
                                      step_m=a.step_m, goal_radius_m=a.goal_radius_m,
@@ -1320,7 +1476,11 @@ def main():
                                      kind=a.goal_kind,
                                      face_goal_at_end=not a.no_face_goal_at_end,
                                      max_view_dist_m=a.max_view_dist_m,
-                                     max_poses=a.max_poses, n_scan=a.n_scan)
+                                     max_poses=a.max_poses, n_scan=a.n_scan,
+                                     house_id=house_id,
+                                     category_priority=category_priority,
+                                     expected_width=a.width, expected_height=a.height,
+                                     expected_fov=a.fov)
     finally:
         c.stop()
     print("=" * 72)

@@ -154,6 +154,15 @@ Infinigen 照样是内环的一等公民，只是它的角色从"每轮造新房
 ⇒ 锚点从"真实扫描"改为"**标定基座 ≠ 部署基座**"，方向仍是 `calibrate → freeze → apply`，单向不可逆。
 这条由 UE/Infinigen 外环支撑。**比真实扫描弱，但不是空的，且诚实可写。**
 
+## 5.2 已知边界（mac 卡 39 留痕）
+
+1. **THOR 运行时不重建 navmesh。** spawn 的物体只通过 blocker footprint 挡住
+   `intervene_api.reachable()/geodesic()` 使用的适配器可达图；直接调用 THOR
+   `GetReachablePositions` 的代码看不见该干预。因此执行体必须一律走干预契约，不能绕过。
+2. **THOR 可 spawn 类别是场景已有类别的子集。** 当前后端用 `SetObjectPoses` 复制已有
+   实例，没有运行时 prefab catalog。75 场景的实际集合已量化在
+   `$WORK/spawnable_categories.json`，S1 编译必须先按该表约束类别。
+
 ---
 
 # 六、路线图（修订后）

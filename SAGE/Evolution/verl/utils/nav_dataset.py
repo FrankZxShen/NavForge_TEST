@@ -384,6 +384,11 @@ class NavDataset(Dataset):
         
         # Shuffle
         random.shuffle(candidates)
+        # ★ 卡 37/39：候选随机置换后保留一个全局 0–3 ID。旧代码随后按
+        # Frontier/Memory 分组并各自 enumerate，答案若是该组唯一成员就会恒为 0，
+        # 把前面的 shuffle 抹掉。分组只改变展示区块，不能重新编号。
+        for choice_index, candidate in enumerate(candidates):
+            candidate["choice_index"] = choice_index
         
         # Split into categories for prompt display
         frontier_imgs = []
@@ -394,9 +399,9 @@ class NavDataset(Dataset):
             else:
                 memory_imgs.append(c)
         
-        # Reconstruct display order: Frontier then Memory
-        # The indices i in "Frontier Image i" and "Memory Image i" are local to the list.
-        # But we need to track where the answer is.
+        # Reconstruct display order: Frontier then Memory.  The displayed index is
+        # the global candidate ID assigned above, so grouping cannot erase the
+        # random answer position.
         
         ground_truth = ""
         
@@ -442,7 +447,8 @@ class NavDataset(Dataset):
         # List Frontier Images
         if frontier_imgs:
             content.append({"type": "text", "text": "\n[Frontier Images]\n"})
-            for i, img in enumerate(frontier_imgs):
+            for img in frontier_imgs:
+                i = img["choice_index"]
                 content.append({"type": "text", "text": f"Frontier Image {i}: "})
                 content.append({"type": "image", "image": img["path"]})
                 labels_text = img["meta"].get("labels", "None")
@@ -458,7 +464,8 @@ class NavDataset(Dataset):
         # List Memory Images
         if memory_imgs:
             content.append({"type": "text", "text": "\n[Memory Images]\n"})
-            for i, img in enumerate(memory_imgs):
+            for img in memory_imgs:
+                i = img["choice_index"]
                 content.append({"type": "text", "text": f"Memory Image {i}: "})
                 content.append({"type": "image", "image": img["path"]})
                 labels_text = img["meta"].get("labels", "None")
@@ -480,7 +487,7 @@ class NavDataset(Dataset):
             "3. Provide your response in the following strict format:\n"
             "   - If you choose a Frontier Image (for reasoning/exploration), return: \"Frontier Image i\nReason: [Reason]\"\n"
             "   - If you choose a Memory Image (for answering), return: \"Memory Image i\nAnswer: [Answer]\"\n"
-            "   (Where i is the index of the chosen image within its category)\n"
+            "   (Where i is the global candidate index printed next to that image.)\n"
             "4. Examples:\n"
             "Frontier Image 0\nReason: The hallway likely leads to the living room.\n"
             "Memory Image 1\nAnswer: The red apple is on the white counter.\n"

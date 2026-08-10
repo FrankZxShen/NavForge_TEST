@@ -1,0 +1,1 @@
+外环 :: Infinigen 环境缺 gin 且 Blender 版本与 bpy==4.2.0 约束不匹配；UE editor 的 M1/SPEAR RPC 已通但 idle gate 固定剩 12 个导航任务，standalone 包则未 cook M1 :: 已分别运行 Blender 真生成、UE editor M1 和 standalone M1 三条最小复测路径
