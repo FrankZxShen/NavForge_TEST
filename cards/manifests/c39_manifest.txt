@@ -1,0 +1,11 @@
+# mac 卡 39 · 必交产物
+后端 :: $WORK/thor_conformance.json :: 300
+后端 :: metric :: $WORK/thor_conformance.json :: n_pass :: 11
+类别 :: $WORK/spawnable_categories.json :: 2000
+语料 :: $CORPUS/manifest.jsonl :: 1000
+渲染 :: $WORK/split_facts.json :: 150
+渲染 :: metric :: $WORK/split_facts.json :: n_train_samples :: 500
+渲染 :: metric :: $WORK/split_facts.json :: n_val_houses :: 3
+渲染 :: metric :: $WORK/split_facts.json :: disjoint :: 1
+# ★★ 卡 37 的两个必修项，闸门卡在这里
+渲染 :: metric :: $WORK/split_facts.json :: goal_balance_ok :: 1
