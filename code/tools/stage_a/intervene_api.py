@@ -72,6 +72,10 @@ class InterveneBackend(object):
     kind = "abstract"
     #: 后端能不能真渲图。stub 不能，`render` 返回合成图。
     can_render = False
+    #: A category that the backend's bundled asset catalog can duplicate during
+    #: conformance.  Backends may override this without weakening the semantic
+    #: visibility check (RoboTHOR does not ship a spawnable Toilet prefab).
+    conformance_spawn_category = "toilet"
 
     def load(self, scene_id):
         raise NotImplementedError
@@ -270,14 +274,26 @@ def conformance(env, scene_id, verbose=True):
 
     # --- 干预三件套 ---
     pos = list(pts[len(pts) // 3]) if pts.shape[0] else [0.0, 0.0, 0.0]
-    oid = env.spawn("toilet", pos)
+    spawn_category = str(getattr(env, "conformance_spawn_category", "toilet"))
+    sem_before = env.semantic_objects()            # ★ 必须在 spawn **之前**取
+    oid = env.spawn(spawn_category, pos)
     r["spawn"] = bool(oid)
 
     env.rebuild_nav()
     sem = env.semantic_objects()
-    # ★ 卡 37 的坑：spawn 的物体必须出现在语义表里，否则下游完全看不见
-    r["spawned_in_semantics"] = any(
-        str(v.get("category", "")).lower() == "toilet" for v in sem.values())
+    # ★ 卡 37 的坑：spawn 的物体必须出现在语义表里，否则下游完全看不见。
+    #
+    # ⚠ 2026-08-11 修：原来这里判的是"语义表里有没有这个**类别**"。
+    #   那是空过的 —— THOR 后端把 spawn 实现为复制场景已有实例，
+    #   `conformance_spawn_category="AlarmClock"`，而 FloorPlan_Train1_1
+    #   **加载后未 spawn 时就已经有 1 个 AlarmClock** ⇒ 即使 spawn 完全不工作
+    #   这条也 PASS。stub 上没暴露，只因为 stub 的 load() 不造 toilet。
+    #   改成判**这一次 spawn 出来的那个 id**在不在表里，与类别选择无关。
+    r["spawned_in_semantics"] = bool(oid) and (
+        str(oid) in {str(k) for k in sem}
+        or any(str(v.get("logical_id", "")) == str(oid) for v in sem.values()))
+    # 附带记账：语义表条目数应当**净增**（能抓住"复制了但没登记"这一类）
+    r["semantics_grew_after_spawn"] = len(sem) > len(sem_before)
 
     r["move"] = bool(env.move(oid, [pos[0] + 0.5, pos[1], pos[2]]))
 
@@ -310,6 +326,29 @@ def conformance(env, scene_id, verbose=True):
     return r
 
 
+
+def _not_vacuous_on_preexisting_category():
+    """回归：底座里**本来就有**同类物体、且 spawn 是空操作时，这条检查必须判 FAIL。
+
+    这正是 THOR 后端上发生过的事 —— 场景自带 1 个 AlarmClock，
+    `conformance_spawn_category="AlarmClock"`，于是旧版判据无条件成立。
+    """
+    class _PreExisting(StubBackend):
+        conformance_spawn_category = "toilet"
+
+        def load(self, scene_id):
+            StubBackend.load(self, scene_id)
+            # 底座自带一个同类物体
+            StubBackend.spawn(self, "toilet", [1.0, 0.0, 1.0], blocking=False)
+            return True
+
+        def spawn(self, category, position, **kw):     # 空操作，假装 spawn 成功
+            return "fake_id_not_registered"
+
+    r = conformance(_PreExisting(seed=3), "s", verbose=False)
+    return r["spawned_in_semantics"] is False
+
+
 # ---------------------------------------------------------------------------
 def selftest():
     env = StubBackend(seed=1)
@@ -333,12 +372,14 @@ def selftest():
                                                  "make_it_cooler": 3}})
 
     checks = [
-        ("stub 过全部 10 条契约验收", all(r.values()), "%d/%d" % (sum(r.values()), len(r))),
+        ("stub 过全部契约验收", all(r.values()), "%d/%d" % (sum(r.values()), len(r))),
         ("★ spawn 的物体出现在语义表里（卡 37 那个坑）",
          r["spawned_in_semantics"], True),
+        ("★★ 该检查不靠「类别恰好已存在」过关（2026-08-11 修）",
+         _not_vacuous_on_preexisting_category(), "ok"),
         ("★ 干预真的改变可达性（否则干预是装饰）",
          r["intervention_changes_geodesic"], True),
-        ("契约 10 个方法 stub 都实现了", not missing_stub, missing_stub),
+        ("契约方法 stub 都实现了", not missing_stub, missing_stub),
         ("配对：同 seed 两臂的对照测地一致",
          abs(StubBackend(seed=2).geodesic(a, b) - d_ctrl) < 1e-9, round(d_ctrl, 3)),
         ("配对：处理臂测地更长", d_trt > d_ctrl, (round(d_ctrl, 2), round(d_trt, 2))),

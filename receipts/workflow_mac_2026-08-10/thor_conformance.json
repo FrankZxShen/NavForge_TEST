@@ -1,0 +1,28 @@
+{
+  "backend": "thor",
+  "scene": "FloorPlan_Train1_1",
+  "ai2thor_version": "5.0.0",
+  "build": "OSXIntel64-f0825767cd50d69f666c7f282e54abfe58f1e917",
+  "checks": {
+    "load": true,
+    "reachable_nonempty": true,
+    "geodesic_finite": true,
+    "list_objects_nonempty": true,
+    "objects_have_category": true,
+    "spawn": true,
+    "spawned_in_semantics": true,
+    "move": true,
+    "intervention_changes_geodesic": true,
+    "remove": true
+  },
+  "n_pass": 10,
+  "n_total": 10,
+  "usable_as_primary": true,
+  "conformance_spawn_category": "AlarmClock",
+  "diagnostic_geodesic_before_m": 5.75,
+  "diagnostic_geodesic_after": "inf",
+  "diagnostic_reachable_before": 227,
+  "diagnostic_reachable_after": 154,
+  "remove_implementation": "DisableObject"
+}
+
