@@ -1,0 +1,22 @@
+# 卡 37 续办⑤ · 必交产物
+# ★ 指标一律读 derive_facts 算出来的 *_facts.json，不读手写汇总
+# ★★ 本单核心是训练 + 甲臂；渲染那几条是防回退
+训练 :: $WORK/c37_train_log.json :: 300
+训练 :: metric :: $WORK/c37_train_log.json :: steps_completed :: 20
+训练 :: metric :: $WORK/c37_probe_after.json :: category_breakdown.Memory.category_rate :: 0.46
+甲臂 :: $WORK/c37_evidence_thor.jsonl :: 5000
+甲臂 :: $WORK/c37_mechanisms_thor.json :: 200
+甲臂 :: $WORK/c37_specs_thor.json :: 150
+渲染 :: $WORK/c37_split_facts.json :: 150
+渲染 :: metric :: $WORK/c37_audit.json :: n_train :: 500
+渲染 :: metric :: $WORK/c37_split_facts.json :: n_val_houses :: 10
+渲染 :: metric :: $WORK/c37_split_facts.json :: disjoint :: 1
+# ★★ 新：目标不许偏斜。上一版只卡"有几类"，8 类都在但一类占 87% 照样过了。
+渲染 :: metric :: $WORK/c37_split_facts.json :: goal_balance_ok :: 1
+渲染 :: $WORK/c37_audit.json :: 200
+乙臂 :: $WORK/c37_grid_facts.json :: 150
+乙臂 :: metric :: $WORK/c37_grid_facts.json :: regret_positive :: 20
+乙臂 :: metric :: $WORK/c37_grid_facts.json :: world_types :: 3
+# 下面两条下限故意写 0：**要真数，不是过闸**。不许调闸门参数去凑。
+甲臂 :: metric :: $WORK/c37_gate_thor.json :: n_pass :: 0
+乙臂 :: metric :: $WORK/c37_gate_grid.json :: n_pass :: 0

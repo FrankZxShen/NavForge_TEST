@@ -1,0 +1,7 @@
+# 卡 37 续办 · 合并声明（`文件 :: 片段 :: 原因`）
+# 本轮无回退。反向发现：我本地这 8 个文件是**旧的**，已全部换成你们回执里的版本 ——
+#   census_merge / deepseek_api_smoke / pathfinder_api / policy_compare /
+#   reference_body / selftest_body / semantic_policy / semantic_task
+# 其中 reference_body.py 我这边是 v2(07-30)、你们是 v6(08-04，卡 7/8 的 LOS + n_steps 修复)。
+#   **不是你们改了冻结执行体，是我这边落后了。** 以你们的 v6 为准。
+# merge_guard --mine code/tools/stage_a --theirs <c37回执>/code/tools/stage_a ⇒ 会回退 0

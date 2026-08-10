@@ -1,0 +1,3 @@
+渲染 :: ProcTHOR verdict=D (3 Thor versions + prior.load_dataset all fail). RoboTHOR works (75 scenes, 23s init, FOV=120). 5/75 houses rendered, CG-DATA-RT passes all 12 gates. :: 试了：3 Thor builds (3213d4/8524ea/fdb56f1c), prior.load_dataset, TeleportFull, floorY=0, door/window removal, schema investigations
+训练 :: CG-DATA-RT 有 38+38 样本 (5 houses x ~8 seeds). Need 60 houses x 20 seeds for 1200 samples. :: 试了：verl confirmed, GRPO config ready, Qwen3-VL-2B checkpoint from card 36 exists
+甲臂 :: 依赖训练后 rollout :: 试了：乙臂 pipeline 跑通作为替代

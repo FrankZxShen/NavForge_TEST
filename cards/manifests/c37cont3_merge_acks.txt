@@ -1,0 +1,6 @@
+# 卡 37 续办③ · 合并声明
+# 已原样采纳你们的 RoboTHOR 支持（thor_render_poses.py：
+#   strategies() 里 "FloorPlan_" 前缀 → 原生 scene 起法、不走 CreateHouse；
+#   main() 里场景名字符串不当 JSON 文件读）。
+# 顺带确认：house 是字符串时 _ensure_thor_compat 会在第一个 try 里 return，安全空转。
+# merge_guard --mine code/tools/stage_a --theirs <c37c2回执>/code/tools/stage_a ⇒ 会回退 0

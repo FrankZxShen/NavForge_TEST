@@ -1,0 +1,226 @@
+# WORKFLOW · Ubuntu（训练服务）· Agent 可执行
+
+> **读者是一个在 Ubuntu 上干活的 Agent。**
+> 按 `GOALS.md` 的三机分工，**Ubuntu 只做一件事：GRPO 训 π。**
+> 采数在 mac，验证与诊断也在 mac。**Ubuntu 掉线只挡训练那一格。**
+>
+> 本文同时包含 **B0 从零 bootstrap**（换新机器时用）。
+
+---
+
+# B0 · 从零 bootstrap（新机器 / Ubuntu 重装）
+
+## B0.1 硬件下限
+
+```
+Linux x86_64 ｜ NVIDIA **≥40 GB 显存**（卡 36 在 40 GB A100 上勉强，卡 37 用 2 卡）
+磁盘 ≥200 GB ｜ 内存 ≥64 GB
+```
+
+## B0.2 环境（**照 SAGE README 的 pin，别自己挑更新的版本**）
+
+```bash
+conda create -n szxnzero python=3.9 -y && conda activate szxnzero
+# habitat-sim 0.2.5 + py3.9 是 SAGE 的 pin，不要升
+pip install -r $NAVFORGE/SAGE/requirements.txt
+pip install ai2thor prior          # 只有需要在本机渲染时才装
+```
+
+## B0.3 拷什么过来
+
+**整个仓库**（约 50 MB，含 code / cards / receipts / SAGE）。**不需要拷任何数据集** ——
+RoboTHOR 场景随 ai2thor 自动下载，Qwen 权重从 HF 拉。
+
+```bash
+export NAVFORGE=/path/to/navforge
+export SAGE_ROOT=$NAVFORGE/SAGE
+export WORK=/path/to/navforge_work
+export CORPUS=$WORK/corpus
+mkdir -p $WORK
+```
+
+## B0.4 冒烟（**不过就别往下走**）
+
+```bash
+cd $NAVFORGE/code
+for f in tools/stage_a/*.py; do
+  grep -q -- "--selftest" $f || continue
+  m=$(basename $f .py); [ "$m" = "__init__" ] && continue
+  printf "%-26s " $m; python -m tools.stage_a.$m --selftest 2>&1 | tail -1 | cut -c1-56
+done
+```
+
+**基线：≥30 个 PASS。** 低于这个说明环境不对。
+
+## B0.5 自动下载的体积
+
+| 资产 | 体积 | 何时拉 |
+|---|---|---|
+| ai2thor Unity 构建 | ~3–5 GB | 首次 `Controller()` |
+| Qwen3-VL-2B-Instruct | ~4 GB | 首次训练 |
+| ProcTHOR-10k（可选） | ~500 MB | **已判 verdict D，默认不要** |
+
+## B0.6 已知丢失、不可重下的
+
+| 资产 | 能否重建 |
+|---|---|
+| CG-DATA-RT 910/442 + 2497 张图 | ✅ mac 重渲，约 2.5 h |
+| checkpoint `global_step_20` | ✅ 重训 |
+| corpus 里 172 栋 ProcTHOR JSON | ✅ `prior.load_dataset` 重下 |
+| **corpus 里 5 栋 Holodeck 房子** | ❌ **生成器已崩，造不出来了** |
+| `c30_houses` 16 栋 | ❌ 卡 34 已确认永久丢失 |
+
+**除了那 5 栋 Holodeck，一切可重建。**
+
+---
+
+# B1 · 收数据（mac → Ubuntu）
+
+```bash
+tar xzf cgdata_MMDD.tar.gz -C $WORK
+shasum -a 256 cgdata_MMDD.tar.gz          # 和 mac 报的对上
+```
+
+**收下之后先自己验一遍，不许信 mac 的结论**（`derive_facts` 的产物也一起传过来了）：
+
+```bash
+python -m tools.stage_a.derive_facts split --index "$WORK/split_index.jsonl" \
+  --out "$WORK/split_facts_ubuntu.json"
+diff <(jq -S . $WORK/split_facts.json) <(jq -S . $WORK/split_facts_ubuntu.json)
+```
+
+**四条不满足就退回 mac，不要开训**：
+
+| 键 | 要求 | 为什么 |
+|---|---|---|
+| `disjoint` | **1** | train/val 共用房子 ⇒ val 只测记忆 |
+| `n_val_houses` | **> 0** | 空真不算过（卡 37 出现过 `n_val_houses:0` 却判 `disjoint:1`） |
+| `goal_balance_ok` | **1** | 目标恒定 ⇒ 模型不必读问题，任务退化 |
+| `contradictions` | **`[]`** | — |
+
+⚠ 目录名**必须含 `CG-DATA`** —— `data_loader.py:64` 靠这个字符串分流到 `NavDataset`，
+不含就走错读取器，**照样吐样本、一条不少**，但全是错的。
+
+---
+
+# B2 · 训练（**Ubuntu 唯一的活**）
+
+## B2.1 已知能跑的配置
+
+```
+模型      Qwen3-VL-2B-Instruct
+算法      GRPO（verl）
+reward    SAGE/Evolution/examples/reward_function/nav_v1.py:compute_score
+rollout.n **≥ 4**        temperature 1.0        n_gpus 2
+```
+
+**卡 37 实测**：20 步、`format = 1.0`（每一步）、checkpoint 每 5 步存一次。
+
+## B2.2 `rollout.n ≥ 4` 是红线，不许为了省显存降
+
+GRPO 的优势是**组内**算的。`n=2` 时一组只有两条轨迹，优势非 +1 即 −1，
+梯度基本是噪声 —— **那不叫训练**。真跑不动就减 batch、减步数，**别减 n**。
+
+## B2.3 显存不够时的顺序（卡 37 验证过的方向）
+
+**VL 模型的显存大头是图像 token，不是 rollout 条数。** 一条样本 4 张 512×512
+≈ 几千 visual token，2B 的权重反而是小头。所以：
+
+| # | 动作 |
+|---|---|
+| 1 | **压 `max_pixels` 到 `256*28*28`**（大头在这，通常一步到位） |
+| 2 | `actor_rollout_ref.rollout.gpu_memory_utilization=0.3`（vLLM 默认预占 0.6） |
+| 3 | `actor.fsdp_config.param_offload=True optimizer_offload=True` |
+| 4 | `dtype=bfloat16` |
+| 5 | LoRA（最后一招） |
+
+**优先照 SAGE 自己的 `run_*.sh` 抄参数** —— 那套是已知能跑的。
+
+## B2.4 训练日志纪律
+
+`train_log.json` 的 **`steps_completed` 必须从 verl 的真实输出取，不许手写**。
+
+> 卡 36 手写了 `steps_completed: 0`，而实际 checkpoint 是 `global_step_68`
+> —— 两边对着一个假数字讨论了整整一轮。
+
+顶层给出（不要埋在 `observations` 里，闸门读不到）：
+
+```json
+{"steps_completed": 20, "status": "COMPLETED",
+ "config": {"rollout_n": 4, "global_batch_size": 32, "n_gpus": 2},
+ "results": {"step_20": {"format": 1.0, "accuracy": 0.0}},
+ "checkpoint_dir": "..."}
+```
+
+---
+
+# B3 · 回传（Ubuntu → mac）
+
+```bash
+# 只传权重，不传优化器状态（4 GB vs 50 GB）
+tar czf ckpt_$(date +%m%d).tar.gz -C $CKPT_DIR/global_step_N <权重文件>
+shasum -a 256 ckpt_*.tar.gz
+```
+
+**同时回传并进 git 的（小文件，必须）**：
+
+```
+train_log.json ｜ verl stdout 日志尾部 ｜ 用的配置文件
+```
+
+⚠ **2026-08-10 事故的直接教训**：Ubuntu 上只放**可再生**的中间物（图、优化器状态）。
+**任何"结论性产物"当天回传 mac 并 commit。** 那次掉线前，corpus / CG-DATA / checkpoint
+一份都没回传过。
+
+---
+
+# B4 · 可选：Ubuntu 也做采数
+
+mac 上 ai2thor 装不起来时，A 段挪过来。**照 `WORKFLOW_MAC.md` 的 A 段做，一字不改**，
+特别是那五条渲染约定（FOV=120 / 512 / 三视角命名逐字 / sensor 1.5 m / 目录含 `CG-DATA`）。
+
+**THOR 在 Ubuntu 上不稳定（每 1–2 个 scene 挂）的应对**：
+
+- **一个场景一个进程，跑完 `controller.stop()` 后退出**，外面 shell 循环调度、失败重试
+  —— 别用长驻 Controller 反复 `reset`，那有已知内存泄漏
+- **渲染和训练不要同时占 GPU**（vLLM 默认预占一大半 VRAM，很可能是主因）
+- 崩了就看 **stderr + 退出码 + `dmesg | tail`**（OOM killer 有痕迹）
+- 顺手查 `/dev/shm` 大小和残留的 `thor-Linux64-*` 僵尸进程
+
+---
+
+# B5 · 外环（UE / SPEAR / Infinigen）· **未验证，低优先**
+
+按 `GOALS.md` D10-a，生成能力保留在外环（OOD layout / OOD asset / 跨仿真迁移），
+**不在闭环内环**。执行细节见 `cards/UBUNTU_RUN_CARD_38A_2026-08-10.md`（冒烟八条）
+与 `38B`（Infinigen 底座生成）。
+
+**开工前必须知道的三件事**：
+
+1. `ue_bridge.py:75` 的 `self._hfov` **赋了值但全文件没用过** —— 这是 EXP-022 实测
+   FOV=73.7°≠90° 的根因。要在 `align_camera_with_viewport()` **之后**显式设 `FOVAngle` 并**读回验证**。
+2. `_spawn_blockers()`（`ue_bridge.py:104`）**已经能 spawn 带碰撞、影响导航的 actor**，
+   而且 `__init__` 是**先 spawn 再 build navmesh** ⇒ **不需要动态重建 navmesh**。
+3. `get_semantic_objects()`（`:480`）读的是磁盘上的 `geom_<scene>.csv`，**不是活场景**
+   ⇒ spawn 的物体一定不在里面，得自己追加 registry。
+
+**Infinigen 场景入库前必过 `ue_scene_health`**（9/9 自测），它专门挡 W26-005d 那个病：
+*可导航点落在家具台面上、不是主地板* —— 那种场景**什么都不报错，只是机器人在台面上走路**。
+
+---
+
+# 交付纪律（和 mac 完全一致）
+
+```bash
+python -m tools.stage_a.merge_guard --mine code/tools/stage_a --theirs <对方副本>
+python -m tools.stage_a.pack_receipt --manifest <清单> --root "$WORK" \
+  --blocked "$WORK/blocked.txt" --extra "$WORK/receipt.md" \
+  --extra "$CORPUS/manifest.jsonl" --code-dir code/tools/stage_a \
+  --out "$WORK/receipt_$(date +%m%d).tar.gz"
+```
+
+**顺序**：`agent_gate_cite` → `derive_facts` → `pack_receipt`，**不能变**。
+`pack_receipt` 会在打包那一刻跑闸门并核对文件指纹 —— 这是为了根治
+"闸门读旧产物"（卡 34/35/36 连中三次）。
+
+**回执 tar 一律回传 mac，放进 `receipts/_tarballs/` 并 commit。**

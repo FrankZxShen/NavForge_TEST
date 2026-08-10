@@ -1,0 +1,175 @@
+{
+ "n": 442,
+ "format_rate": 1.0,
+ "n_minus10": 0,
+ "overall_mean": 0.6029,
+ "overall_std_GLOBAL_DO_NOT_USE_AS_GATE": 0.6988,
+ "n_groups": 248,
+ "n_effective": 10,
+ "effective_group_rate": 0.0403,
+ "n_dead_solved": 141,
+ "n_dead_stuck": 97,
+ "dead_solved_rate": 0.5685,
+ "dead_stuck_rate": 0.3911,
+ "mean_group_spread": 0.0617,
+ "median_group_size": 1,
+ "dead_groups": [
+  [
+   "prompt_b19ee05a",
+   -0.8,
+   1
+  ],
+  [
+   "prompt_d0786d2d",
+   -0.8,
+   1
+  ],
+  [
+   "prompt_a885f0d4",
+   1.0,
+   1
+  ],
+  [
+   "prompt_6c3cf10e",
+   -0.8,
+   1
+  ],
+  [
+   "prompt_1828472f",
+   1.0,
+   1
+  ],
+  [
+   "prompt_7d96a7e0",
+   1.0,
+   1
+  ],
+  [
+   "prompt_ac207498",
+   1.0,
+   1
+  ],
+  [
+   "prompt_8007d97b",
+   1.0,
+   1
+  ]
+ ],
+ "accuracy": 0.7511,
+ "best_constant_answer": "Frontier Image 0",
+ "constant_baseline": 0.3394,
+ "lift_over_constant": 0.4118,
+ "n_distinct_gt": 7,
+ "n_distinct_response": 7,
+ "gt_hist": {
+  "F0": 150,
+  "F1": 63,
+  "F2": 8,
+  "M0": 81,
+  "M1": 88,
+  "M2": 43,
+  "M3": 9
+ },
+ "resp_hist": {
+  "F0": 120,
+  "F1": 41,
+  "F2": 10,
+  "M0": 87,
+  "M1": 114,
+  "M2": 59,
+  "M3": 11
+ },
+ "n_distinct_index": 4,
+ "index_entropy_bits": 1.5936,
+ "index_hist": {
+  "0": 207,
+  "1": 155,
+  "2": 69,
+  "3": 11
+ },
+ "top_index_share": 0.4683,
+ "category_breakdown": {
+  "Frontier": {
+   "n": 221,
+   "picked_same_category": 166,
+   "category_rate": 0.7511,
+   "index_correct_given_category": 124,
+   "acc_given_category": 0.747,
+   "chance_given_category": 0.5529,
+   "lift_given_category": 0.1941,
+   "gt_index_hist": {
+    "0": 150,
+    "1": 63,
+    "2": 8
+   }
+  },
+  "Memory": {
+   "n": 221,
+   "picked_same_category": 216,
+   "category_rate": 0.9774,
+   "index_correct_given_category": 208,
+   "acc_given_category": 0.963,
+   "chance_given_category": 0.3267,
+   "lift_given_category": 0.6363,
+   "gt_index_hist": {
+    "0": 81,
+    "1": 88,
+    "2": 43,
+    "3": 9
+   }
+  }
+ },
+ "group_sanity": {
+  "has_group_id": true,
+  "n_groups": 248,
+  "n_mixed_gt_groups": 27,
+  "mixed_examples": [
+   "prompt_a363c03a",
+   "prompt_3eae63b2",
+   "prompt_53e4fdb4",
+   "prompt_b97e1d33",
+   "prompt_5e211fb8"
+  ],
+  "sizes": {
+   "1": 221,
+   "5": 1,
+   "6": 8,
+   "7": 2,
+   "8": 6,
+   "9": 5,
+   "10": 2,
+   "12": 1,
+   "13": 1,
+   "16": 1
+  },
+  "uneven_sizes": true,
+  "ok": false,
+  "why": "**27 个组里出现了不止一种 GT ⇒ group_id 打错了，组内统计全部作废**"
+ },
+ "effective_group_rate_ci": [
+  0.022,
+  0.0726
+ ],
+ "accuracy_by_gt_index": {
+  "0": {
+   "n": 231,
+   "acc": 0.6926
+  },
+  "1": {
+   "n": 151,
+   "acc": 0.7748
+  },
+  "2": {
+   "n": 51,
+   "acc": 0.902
+  },
+  "3": {
+   "n": 9,
+   "acc": 1.0
+  }
+ },
+ "grade": "WEAK",
+ "grade_why": "卡住组 39% 偏高 ⇒ 先提 rollout.n / 调温",
+ "had_group_id": true,
+ "group_size_assumed": 4
+}

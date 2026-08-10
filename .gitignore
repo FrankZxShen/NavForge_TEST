@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+# 产物目录不进 git（$WORK），但清单/回执必须进
+navforge_work/
+*.egg-info/

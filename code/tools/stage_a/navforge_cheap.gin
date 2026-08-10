@@ -1,0 +1,51 @@
+# NavForge 降本配置 · Tier 1（安全档）
+#
+# 依据：`infinigen/core/util/pipeline.py:44`
+#     if not self.params.get(f"{name}_enabled", True):  ⇒ 任何 run_stage 都能关
+# 阶段名单来自 `infinigen_examples/generate_indoors.py`（共 25 个 run_stage）。
+#
+# 我们对 Infinigen 的消费只有两样：
+#   extract_walls.py          → 墙网格的三角面（门洞是缺口）
+#   extract_scene_geometry.py → 每个 mesh prim 的包围盒 + 名字
+# **不渲染。** 所以渲染/装饰相关的阶段一律可关。
+#
+# 用法：叠在 fast_solve.gin 后面
+#   -g fast_solve.gin overhead.gin navforge_cheap.gin
+# ⚠ 本文件**只含安全档**。最大的一档（populate_assets）在 navforge_cheap_aggressive.gin，
+#   必须单独实测（关了可能导致 USD 里没网格 ⇒ 包围盒抽不出来）。
+
+# --- 相机：我们不渲染。animate_cameras 的 prereq 是 pose_cameras，前者一关它自动跳过 ---
+compose_indoors.pose_cameras_enabled = False
+compose_indoors.overhead_cam_enabled = False
+compose_indoors.hide_other_rooms_enabled = False
+
+# --- 光照与窗外风景：只影响渲染 ---
+compose_indoors.sky_lighting_enabled = False
+compose_indoors.nature_backdrop_enabled = False
+compose_indoors.lights_off_enabled = False
+
+# --- 纯装饰几何：不挡路、不是语义地标 ---
+compose_indoors.skirting_floor_enabled = False
+compose_indoors.skirting_ceiling_enabled = False
+compose_indoors.room_ceilings_enabled = False
+
+# --- 悬空物体：不落地就不挡路 ---
+compose_indoors.floating_objs_enabled = False
+
+# --- 小物件：卡 20 实测——它贡献的"可映射地标"几乎全是词表误命中
+#     （nature shelf trinkets 58 件 / desk lamp 19 件，靠名字里的 "shelf" 命中 storage）。
+#     去掉后真实地标密度 5.0 件/25m²，与 ProcTHOR 的 5.13 持平。 ---
+compose_indoors.solve_small_enabled = False
+
+# --- terrain 早就该关（Discussion.md Thread #1：与建筑相交是房间不连通的主因）---
+compose_indoors.terrain_enabled = False
+
+# --- 求解强度：fast_solve.gin 给的是 large=100 / medium=40 / small=5。
+#     卡 15 记的"厨房岛放置每次迭代 50–90 秒"就出在 solve_large。
+#     先降到 40，看验收过不过；过不了再往回调。 ---
+compose_indoors.solve_steps_large = 40
+
+# --- ⚠ 反"假装做到了"：解不出来必须报错，不许悄悄返回一个不满足约束的场景。
+#     `home_furniture_constraints` 的 docstring 自己写着默认只 warning。
+#     这和我们踩过三次的坑（提示饱和、门被漏掉、判据写错）是同一类。 ---
+compose_indoors.abort_unsatisfied_large = True

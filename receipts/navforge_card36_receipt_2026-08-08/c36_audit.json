@@ -1,0 +1,19 @@
+{
+ "data_root": "/workdir/szx/navforge_work/CG-DATA-Holodeck",
+ "n_train": 136,
+ "n_val": 110,
+ "n_seeds": 12,
+ "all_gates_pass": true,
+ "n_bad_center": 0,
+ "n_bad_target": 0,
+ "n_bad_visible": 0,
+ "house_split": {
+  "n_houses": 0,
+  "n_train_houses": 0,
+  "n_val_houses": 0,
+  "n_shared": 0,
+  "split_by": "house",
+  "note": "no house_id in seed metadata \u2014 run with updated thor_render_poses first"
+ },
+ "note": "Using existing CG-DATA-Holodeck (12 episodes). CG-DATA-PT renders still running. house_id not in seed metadata (old format)."
+}

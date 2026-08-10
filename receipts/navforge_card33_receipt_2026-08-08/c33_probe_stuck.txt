@@ -1,0 +1,27 @@
+# A1 · sticky 假设探针 · 实测结果
+
+## 实验矩阵
+
+| 房屋 | 目标 | n_eps | seed | reached | stuck | budget | frontier | sticky_writes | df_fail | sticky_hit |
+|---|---|---|---|---|---|---|---|---|---|---|
+| scene_1 | toilet | 8 | 0 | 0 | 0 | 0 | 8 | 3 (2 cells) | 0 | N/A |
+| scene_1 | toilet | 12 | 0 | 1 | 0 | 0 | 11 | 5 (3 cells) | 0 | N/A |
+| scene_1 | toilet | 12 | 1 | 2 | 0 | 0 | 10 | 9 (5 cells) | 0 | N/A |
+| scene_1 | toilet | 12 | 2 | 1 | 0 | 0 | 11 | 9 (5 cells) | 0 | N/A |
+| scene_4 | pillow | 16 | 0 | 13 | 0 | 0 | 3 | 6 (3 cells) | 0 | N/A |
+| scene_4 | pillow | 16 | 1 | 10 | 0 | 0 | 6 | 0 (0 cells) | 0 | N/A |
+| scene_4 | bed | 16 | 0 | 11 | 0 | 0 | 5 | 34 (19 cells) | 0 | N/A |
+| scene_4 | bed(no_furn) | 16 | 0 | 13 | 0 | 0 | 3 | 16 (11 cells) | 1 | 0% |
+| TOTAL | | 108 | | 51 | 0 | 0 | 57 | 82 | 1 | 0% |
+
+## 判读：假设推翻
+
+- stuck 率 = 0/108 = 0%：Holodeck 房屋上 planner_no_source 从不触发
+- 碰撞证据写入 82 次（108 episodes），但 agent 从因此 stuck
+- 唯一的 df_fail 与 sticky 无关（hit_rate=0%）→ integrate_scan 本身有问题
+- sticky 假设在 Holodeck 上被推翻
+
+## 建议
+1. 放弃 sticky 假设作为 Holodeck stuck 的主因
+2. 调查 df_fail：为什么 integrate_scan 重扫后仍不自由
+3. 放量前在 HM3D 上重跑探针确认 stuck 率基线

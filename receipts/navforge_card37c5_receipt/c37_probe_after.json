@@ -1,0 +1,110 @@
+{
+ "n": 442,
+ "format_rate": 1.0,
+ "n_minus10": 0,
+ "overall_mean": 0.494,
+ "overall_std_GLOBAL_DO_NOT_USE_AS_GATE": 0.6563,
+ "n_groups": 27,
+ "n_effective": 27,
+ "effective_group_rate": 1.0,
+ "n_dead_solved": 0,
+ "n_dead_stuck": 0,
+ "dead_solved_rate": 0.0,
+ "dead_stuck_rate": 0.0,
+ "mean_group_spread": 1.3833,
+ "median_group_size": 16,
+ "dead_groups": [],
+ "accuracy": 0.6267,
+ "best_constant_answer": "Frontier Image 0",
+ "constant_baseline": 0.5,
+ "lift_over_constant": 0.1267,
+ "n_distinct_gt": 2,
+ "n_distinct_response": 6,
+ "gt_hist": {
+  "F0": 221,
+  "M0": 221
+ },
+ "resp_hist": {
+  "F0": 88,
+  "F1": 16,
+  "F2": 48,
+  "F3": 67,
+  "M0": 189,
+  "M2": 34
+ },
+ "n_distinct_index": 4,
+ "index_entropy_bits": 1.4593,
+ "index_hist": {
+  "0": 277,
+  "1": 16,
+  "2": 82,
+  "3": 67
+ },
+ "top_index_share": 0.6267,
+ "category_breakdown": {
+  "Frontier": {
+   "n": 221,
+   "picked_same_category": 219,
+   "category_rate": 0.991,
+   "index_correct_given_category": 88,
+   "acc_given_category": 0.4018,
+   "chance_given_category": 0.4018,
+   "lift_given_category": 0.0,
+   "gt_index_hist": {
+    "0": 221
+   }
+  },
+  "Memory": {
+   "n": 221,
+   "picked_same_category": 221,
+   "category_rate": 1.0,
+   "index_correct_given_category": 189,
+   "acc_given_category": 0.8552,
+   "chance_given_category": 0.8552,
+   "lift_given_category": 0.0,
+   "gt_index_hist": {
+    "0": 221
+   }
+  }
+ },
+ "group_sanity": {
+  "has_group_id": true,
+  "n_groups": 27,
+  "n_mixed_gt_groups": 27,
+  "mixed_examples": [
+   "rt_Train11_4_s0",
+   "rt_Train11_5_s0",
+   "rt_Train12_1_s0",
+   "rt_Train12_2_s0",
+   "rt_Train1_1_s1"
+  ],
+  "sizes": {
+   "10": 1,
+   "12": 8,
+   "14": 2,
+   "16": 6,
+   "18": 5,
+   "20": 2,
+   "24": 1,
+   "26": 1,
+   "32": 1
+  },
+  "uneven_sizes": true,
+  "ok": false,
+  "why": "**27 个组里出现了不止一种 GT ⇒ group_id 打错了，组内统计全部作废**"
+ },
+ "effective_group_rate_ci": [
+  0.8754,
+  1.0
+ ],
+ "accuracy_by_gt_index": {
+  "0": {
+   "n": 442,
+   "acc": 0.6267
+  }
+ },
+ "grade": "OK",
+ "grade_why": "卡住组 0%、有效组 100% —— 这是 RL 正常的起点，可以谈放量",
+ "had_group_id": true,
+ "group_size_assumed": 4
+}

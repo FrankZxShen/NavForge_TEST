@@ -1,0 +1,8 @@
+==============================================================================
+calib 房子 37 ｜ 留出房子 37（**不进包**）
+样本：亏损大 24 条 ｜ 没亏 16 条
+markdown 11255 字符（≈5627 tokens，够短，能整包塞进一次调用）
+pack sha256 eb20e329165a5261
+saved: /workdir/szx/navforge_work/a3_pack/a3_stale_pack.json / /workdir/szx/navforge_work/a3_pack/a3_stale_pack.md / /workdir/szx/navforge_work/a3_pack/a3_holdout_houses.json
+==============================================================================
+下一步：`agent_diagnose.call_agent`（provider=deepseek，key 从 DEEPSEEK_API_KEY 读）。**留出房子名单已单独落盘，检验时用它。**

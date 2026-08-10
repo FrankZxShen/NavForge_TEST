@@ -1,0 +1,26 @@
+{
+  "specs": [
+    {
+      "id": "S1",
+      "mechanism_id": "M1",
+      "type": "semantic",
+      "statement": "Generate worlds where target objects are placed in visually unambiguous room types visible from frontier views (AlarmClock+Bed in bedroom, Laptop+Desk in office). Model must learn room-type-to-direction mapping.",
+      "prediction": "Frontier accuracy > 0.45 (baseline 0.33), Image-3 positional bias < 30% of errors.",
+      "generation_params": { "target_categories": ["AlarmClock","Apple","Laptop","Mug","Bowl","Television"], "room_types": ["bedroom","kitchen","livingroom","office"], "n_worlds": 20 }
+    },
+    {
+      "id": "S2",
+      "mechanism_id": "M2",
+      "type": "semantic",
+      "statement": "Generate worlds where same room type appears in different directions, forcing fine-grained visual discrimination over coarse room classification for frontier selection.",
+      "prediction": "Index entropy increases from 1.46 to > 1.8 bits with more diverse index selection.",
+      "generation_params": { "room_type_repetition": true, "distinct_furniture_layouts": true, "n_worlds": 15 }
+    }
+  ],
+  "metadata": {
+    "is_semantic": true,
+    "answer": "YES — these mechanisms are about selecting the wrong area/room type. The model sees room-indicative furniture but cannot map 'target X belongs in room type Y' to 'go toward the view showing room type Y'.",
+    "trained_on": "skewed(AlarmClock 86%)",
+    "note": "Authoritative version requires re-running after goal balancing."
+  }
+}

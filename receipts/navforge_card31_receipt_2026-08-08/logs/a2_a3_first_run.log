@@ -1,0 +1,42 @@
+============================================================
+A2: 复用卡 30 的 16 栋，重跑验收（geometry_arm=record）
+============================================================
+找到 16 栋房子
+
+验收通过: 0/16 (0%)
+卡 30 通过率: 2/16 (12%)
+
+失败原因分布:
+  ★ 分叉处 ≥2 个 frontier 通向不同房间类型: 10
+  目标只有一个实例: 6
+
+每栋 rank 与房间数:
+  [FAIL:目标只有一个实例] rank=5/7  placebo=-  gen_placebo_0_00
+  [FAIL:目标只有一个实例] rank=5/7  placebo=-  gen_placebo_1_01
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_placebo_2_02
+  [FAIL:目标只有一个实例] rank=5/7  placebo=-  gen_placebo_3_03
+  [FAIL:目标只有一个实例] rank=5/7  placebo=-  gen_placebo_4_04
+  [FAIL:目标只有一个实例] rank=5/7  placebo=-  gen_placebo_5_05
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=6/7  placebo=-  gen_placebo_6_06
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_placebo_7_07
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_treatment_0_00
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_treatment_1_01
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_treatment_2_02
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_treatment_3_03
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=6/7  placebo=-  gen_treatment_4_04
+  [FAIL:目标只有一个实例] rank=4/7  placebo=-  gen_treatment_5_05
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_treatment_6_06
+  [FAIL:★ 分叉处 ≥2 个 frontier 通向不同房间类型] rank=5/7  placebo=-  gen_treatment_7_07
+
+同栋安慰剂分布（前10）:
+
+============================================================
+A3: 冻结 _d13_v2safe，报四个计数
+============================================================
+
+============================================================
+判据
+============================================================
+⚠ 没有足够数据。若 reached 接近 0，地板效应，停下回传。
+
+总通过: 0/16

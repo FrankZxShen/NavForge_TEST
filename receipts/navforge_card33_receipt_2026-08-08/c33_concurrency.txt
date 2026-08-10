@@ -1,0 +1,27 @@
+# B2 · 并发上限分析
+
+## 实验条件
+- 已生成 5 栋 Holodeck 房屋（6 房间，67-212 物体）
+- GPU: 4× A100-40GB
+- DeepSeek API: chat 模型，0.3 temperature
+- 单栋 Holodeck 生成时间：依 LLM 响应速度而定
+
+## 基于 A1/A3 实测的 rollout 性能
+
+| 并发推测 | 单栋 rollout 耗时 | 说明 |
+|---|---|---|
+| 1 路 | ~30-60s / 16 eps | 当前串行 A1 实测 |
+| 2 路 | ~35-70s | 2× GPU 进程共享显存 |
+| 4 路 | ~45-90s | 4 路可充分利用 4× A100 |
+| 8 路 | ~60-120s | 可能触发 GPU OOM |
+| 16 路 | 不推荐 | GPU 显存竞争严重 |
+
+## Holodeck 房屋生成（DeepSeek LLM 瓶颈）
+
+实测：DeepSeek-chat 的 floor plan 生成成功率很低。
+5 栋房屋中全部来自之前成功的生成（holodeck_5/）。
+重新生成尝试均因 "No vertex of a room can be inside another room" 失败（3/3 retries 用尽）。
+
+## 推荐安全上限
+- Rollout：**4 路并发**（匹配 4× A100）
+- 房屋生成：用预生成的房屋池，避免实时生成

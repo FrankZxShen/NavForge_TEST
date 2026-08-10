@@ -1,0 +1,292 @@
+{
+ "n_mechanisms": 8,
+ "n_mechanisms_passed": 8,
+ "n_specs": 8,
+ "n_specs_passed": 8,
+ "any_survivor": true,
+ "mechanisms": [
+  {
+   "mechanism_id": "M1_semantic_lift_amplifies_distance_error",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M1_semantic_lift_amplifies_distance_error",
+    "description": "When semantic_lift is high (e.g., >2.5), the policy divides cost by lift^alpha, making near-frontier candidates with high lift appear extremely cheap. If those candidates are actually in a dead-end or behind a wall (high true_cost_to_goal), the policy commits to a path that is much longer than the true best. The regret is large because the chosen candidate's true cost is 2-4x the best candidate's true cost, and the lift multiplier hides this.",
+    "observable_signature": {
+     "semantic_lift": "> 2.5",
+     "path_distance_to_frontier_m": "low (< 4 m) for chosen candidate",
+     "semantic_n_near": "> 5 for chosen candidate",
+     "n_seen_semantic_objects": "> 5",
+     "n_candidates": "> 8"
+    },
+    "evidence_decisions": [
+     "train_05951.json#47/A_sem/24",
+     "train_05951.json#47/A_sem/23",
+     "train_05951.json#47/A_sem/22"
+    ],
+    "competing_explanation": "The high regret could also be explained by the frontier being genuinely far from the goal (i.e., the agent is in the wrong room entirely), and the semantic lift merely picks the least-bad option among bad ones. In that case, any policy would suffer high regret, and the semantic prior is not the cause."
+   }
+  },
+  {
+   "mechanism_id": "M2_semantic_multiplier_penalizes_true_best",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M2_semantic_multiplier_penalizes_true_best",
+    "description": "When the true best candidate has a high semantic_multiplier (e.g., >1.5, meaning the target is unlikely in that region), the policy penalizes it heavily, even though it is actually the shortest path. The chosen candidate has a low multiplier (high lift) but is much farther in true cost. This happens when the semantic prior is wrong for this particular layout (e.g., target is in an unusual room).",
+    "observable_signature": {
+     "semantic_multiplier": "> 1.5 for the candidate with lowest path_distance_to_frontier_m",
+     "semantic_lift": "< 0.7 for that same candidate",
+     "n_seen_semantic_objects": "> 5",
+     "decision_step": "> 20"
+    },
+    "evidence_decisions": [
+     "train_07884.json#45/A_sem/43",
+     "train_07884.json#45/A_sem/50"
+    ],
+    "competing_explanation": "The true best might be a fluke (e.g., a narrow corridor that happens to be short), and the semantic prior correctly identifies that most similar-looking frontiers are dead ends. The policy's penalty is a reasonable risk-averse choice, and the regret is an unavoidable cost of exploration."
+   }
+  },
+  {
+   "mechanism_id": "M3_semantic_cluster_is_stale",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M3_semantic_cluster_is_stale",
+    "description": "When many seen objects of the target category are clustered in one area (high semantic_n_near for a group of candidates), the policy assumes the target is there. But if the agent has already explored that area and not found the target (high decision_step, many seen objects), the cluster is likely a decoy (e.g., objects moved, or the target is elsewhere). The policy keeps returning to the cluster, incurring large regret.",
+    "observable_signature": {
+     "semantic_n_near": "> 10 for chosen candidate",
+     "n_seen_semantic_objects": "> 8",
+     "decision_step": "> 50",
+     "semantic_lift": "> 2.0"
+    },
+    "evidence_decisions": [
+     "train_05951.json#47/A_sem/24",
+     "train_05951.json#47/A_sem/23",
+     "train_05951.json#47/A_sem/22"
+    ],
+    "competing_explanation": "The cluster might genuinely contain the target, and the agent just hasn't searched it thoroughly enough. The high regret is due to the target being hard to find (e.g., small object, occluded), not because the semantic prior is wrong."
+   }
+  },
+  {
+   "mechanism_id": "M4_lift_saturation_hides_cost_differences",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M4_lift_saturation_hides_cost_differences",
+    "description": "When multiple candidates share the same high lift (e.g., all 3.11), the policy treats them as equally attractive, ignoring large differences in path_distance_to_frontier_m. The chosen candidate may be the closest in distance but still far in true cost, while a slightly farther candidate with the same lift is actually much closer to the goal. The lift saturates and stops differentiating.",
+    "observable_signature": {
+     "semantic_lift": "identical (e.g., 3.11) for > 3 candidates",
+     "path_distance_to_frontier_m": "varies by > 2 m among those candidates",
+     "n_candidates": "> 8"
+    },
+    "evidence_decisions": [
+     "train_05951.json#47/A_sem/24",
+     "train_05951.json#47/A_sem/23",
+     "train_05951.json#47/A_sem/22"
+    ],
+    "competing_explanation": "The identical lift might reflect a genuinely uniform region (e.g., a large room full of target-category objects), and the true cost differences are due to unseen walls that any policy would need to explore to discover. The regret is an exploration cost, not a semantic error."
+   }
+  },
+  {
+   "mechanism_id": "M5_early_decision_with_sparse_semantics",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M5_early_decision_with_sparse_semantics",
+    "description": "At very early steps (decision_step < 10) with few seen objects (n_seen_semantic_objects < 3), the semantic lift is based on very little evidence. The policy may over-trust a single nearby object and choose a frontier that is actually far from the goal. The regret is large because the agent commits early and the true best is in a different direction.",
+    "observable_signature": {
+     "decision_step": "< 10",
+     "n_seen_semantic_objects": "< 3",
+     "semantic_lift": "> 2.0 for chosen candidate",
+     "path_distance_to_frontier_m": "< 3 m for chosen candidate"
+    },
+    "evidence_decisions": [
+     "train_05062.json#24/A_sem/6"
+    ],
+    "competing_explanation": "Early decisions are inherently uncertain; any policy would have high variance in regret. The semantic prior might be no worse than random at this stage, and the large regret is due to the agent's limited information, not a specific semantic error."
+   }
+  },
+  {
+   "mechanism_id": "M6_semantic_multiplier_floor_creates_false_equality",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M6_semantic_multiplier_floor_creates_false_equality",
+    "description": "When semantic_multiplier is at its floor (e.g., 0.32 for bed), the policy treats all such candidates as equally good, regardless of distance. If the true best has a higher multiplier (e.g., 0.94) but is much closer in true cost, the policy may pick a floor-multiplier candidate that is farther. The floor flattens the cost landscape and removes distance information.",
+    "observable_signature": {
+     "semantic_multiplier": "at floor value (e.g., 0.32) for > 3 candidates",
+     "path_distance_to_frontier_m": "varies by > 3 m among those candidates",
+     "n_candidates": "> 8"
+    },
+    "evidence_decisions": [
+     "train_05951.json#47/A_sem/24",
+     "train_05951.json#47/A_sem/23",
+     "train_05951.json#47/A_sem/22"
+    ],
+    "competing_explanation": "The floor might be correct: all those candidates are in the same room type, and the true cost differences are due to room geometry that is not yet visible. The policy's choice is reasonable given the partial map, and the regret is an unavoidable exploration cost."
+   }
+  },
+  {
+   "mechanism_id": "M7_semantic_lift_ignores_wall_detours",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M7_semantic_lift_ignores_wall_detours",
+    "description": "When a wall is inserted (structural change), the semantic lift is computed from object proximity, not from actual path distance. A candidate with high lift may be physically close to many objects but separated by a wall, making the true path much longer. The policy under-weights the wall's effect because lift is based on Euclidean proximity, not graph distance.",
+    "observable_signature": {
+     "semantic_lift": "> 2.0 for chosen candidate",
+     "path_distance_to_frontier_m": "< 4 m for chosen candidate",
+     "n_seen_semantic_objects": "> 5"
+    },
+    "evidence_decisions": [
+     "train_05951.json#47/A_sem/24",
+     "train_05951.json#47/A_sem/23"
+    ],
+    "competing_explanation": "The wall might be a rare structural feature, and in most houses the semantic lift correctly predicts the target location. The regret is specific to wall-inserted worlds, and the semantic prior is still useful on average."
+   }
+  },
+  {
+   "mechanism_id": "M8_semantic_prior_conflicts_with_distance_signal",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "mechanism_id": "M8_semantic_prior_conflicts_with_distance_signal",
+    "description": "When the candidate with the lowest path_distance_to_frontier_m has a high semantic_multiplier (penalized) and the candidate with the lowest multiplier has a much higher distance, the policy faces a trade-off. If the distance difference is small (< 2 m) but the multiplier difference is large (> 2x), the policy over-weights semantics and picks the farther candidate, which turns out to be much worse in true cost.",
+    "observable_signature": {
+     "path_distance_to_frontier_m": "difference between best-distance and best-semantic candidates < 2 m",
+     "semantic_multiplier": "ratio > 2 between those two candidates",
+     "n_candidates": "> 8"
+    },
+    "evidence_decisions": [
+     "train_07884.json#45/A_sem/43",
+     "train_06334.json#35/A_sem/5"
+    ],
+    "competing_explanation": "The distance signal might be noisy (e.g., the partial map is misleading), and the semantic prior correctly identifies the likely target region. The regret is due to the map being incomplete, not the semantic prior being wrong."
+   }
+  }
+ ],
+ "generation_specs": [
+  {
+   "spec_id": "G1_structural_wall_between_semantic_cluster_and_goal",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G1_structural_wall_between_semantic_cluster_and_goal",
+    "spec_type": "structural",
+    "description": "Generate houses where a wall is inserted between a cluster of target-category objects and the actual goal location, such that the semantic lift points to the cluster but the true path requires a long detour around the wall. The wall should be placed so that the cluster is within 5 m of the goal in Euclidean distance but > 15 m in graph distance.",
+    "derived_from_mechanism": "M7_semantic_lift_ignores_wall_detours",
+    "falsifiable_prediction": "In houses with this wall placement, the semantic policy will have higher regret than FBE, and the regret will be concentrated in decisions where the chosen candidate has high lift but is behind the wall.",
+    "prediction_metric": "mean regret_m difference between semantic policy and FBE, stratified by whether the chosen candidate's true path crosses the wall",
+    "expected_direction": "positive (semantic policy regret > FBE regret) for wall-crossing decisions; near zero for non-wall-crossing decisions",
+    "control_condition": "Same house layouts but without the wall (original world). The regret difference should be near zero in the control, isolating the wall's effect."
+   }
+  },
+  {
+   "spec_id": "G2_structural_decoy_room_with_many_target_objects",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G2_structural_decoy_room_with_many_target_objects",
+    "spec_type": "structural",
+    "description": "Generate houses with a 'decoy' room that contains many objects of the target category (e.g., 10+ beds) but is far from the actual goal. The decoy room should be connected by a long corridor, so that the semantic lift strongly points there but the true cost is high. The goal should be in a room with few or no target-category objects.",
+    "derived_from_mechanism": "M3_semantic_cluster_is_stale",
+    "falsifiable_prediction": "The semantic policy will enter the decoy room more often than FBE, and will have higher regret in episodes where the goal is not in the decoy room. The regret will be proportional to the number of target objects in the decoy room.",
+    "prediction_metric": "correlation between semantic_n_near for the chosen candidate and regret_m, within episodes where the goal is not in the decoy room",
+    "expected_direction": "positive (higher semantic_n_near → higher regret)",
+    "control_condition": "Same house layouts but with the decoy room's objects replaced by non-target objects (e.g., chairs instead of beds). The correlation should be near zero in the control."
+   }
+  },
+  {
+   "spec_id": "G3_semantic_prior_high_lift_in_dead_end",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G3_semantic_prior_high_lift_in_dead_end",
+    "spec_type": "structural",
+    "description": "Generate houses where a dead-end corridor contains several target-category objects (high semantic_n_near) but leads nowhere near the goal. The corridor should be short (< 5 m) so that the path_distance_to_frontier_m is low, but the true cost to goal is high because the agent must backtrack.",
+    "derived_from_mechanism": "M1_semantic_lift_amplifies_distance_error",
+    "falsifiable_prediction": "The semantic policy will enter the dead-end corridor more often than FBE, and will have higher regret in those episodes. The regret will be larger when the dead-end is closer to the start (lower path_distance_to_frontier_m).",
+    "prediction_metric": "mean regret_m for episodes where the first chosen candidate is in the dead-end corridor, compared to FBE",
+    "expected_direction": "positive (semantic policy regret > FBE regret) for dead-end entries",
+    "control_condition": "Same house layouts but with the dead-end corridor blocked off (no objects inside). The regret difference should be near zero in the control."
+   }
+  },
+  {
+   "spec_id": "G4_semantic_prior_objects_moved_away_from_goal",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G4_semantic_prior_objects_moved_away_from_goal",
+    "spec_type": "semantic_prior",
+    "description": "Generate houses where the target-category objects are placed far from the actual goal location (e.g., beds in the living room, goal in the bedroom). The objects should be clustered together (high semantic_n_near) but the goal is in a different room with no target objects.",
+    "derived_from_mechanism": "M3_semantic_cluster_is_stale",
+    "falsifiable_prediction": "The semantic policy will be misled by the object cluster and will have higher regret than FBE. The regret will be larger when the object cluster is more salient (more objects, higher lift).",
+    "prediction_metric": "mean regret_m difference between semantic policy and FBE, stratified by the distance between the object cluster and the goal",
+    "expected_direction": "positive (semantic policy regret > FBE regret) when cluster-goal distance > 10 m; near zero when < 5 m",
+    "control_condition": "Same house layouts but with the target objects placed near the goal (original semantic prior). The regret difference should be near zero in the control."
+   }
+  },
+  {
+   "spec_id": "G5_semantic_prior_sparse_objects_ambiguous_lift",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G5_semantic_prior_sparse_objects_ambiguous_lift",
+    "spec_type": "semantic_prior",
+    "description": "Generate houses with very few target-category objects (1-2 total), placed in ambiguous locations (e.g., one in the kitchen, one in the hallway). The semantic lift will be low and noisy, and the policy will rely more on distance. This tests whether the semantic prior helps or hurts when evidence is sparse.",
+    "derived_from_mechanism": "M5_early_decision_with_sparse_semantics",
+    "falsifiable_prediction": "The semantic policy will perform similarly to FBE (regret difference near zero) because the lift is too weak to change decisions. The regret will be dominated by exploration, not semantic errors.",
+    "prediction_metric": "mean regret_m difference between semantic policy and FBE, for episodes with n_seen_semantic_objects < 3 at the first decision",
+    "expected_direction": "near zero (no significant difference)",
+    "control_condition": "Same house layouts but with 10+ target objects placed near the goal (rich semantic signal). The regret difference should be negative (semantic policy better) in the control."
+   }
+  },
+  {
+   "spec_id": "G6_structural_wall_blocks_semantic_shortcut",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G6_structural_wall_blocks_semantic_shortcut",
+    "spec_type": "structural",
+    "description": "Generate houses where a wall is inserted directly between the agent's start and a cluster of target objects, such that the Euclidean distance is short but the graph distance is long. The wall should be long enough to require a significant detour (> 10 m extra).",
+    "derived_from_mechanism": "M7_semantic_lift_ignores_wall_detours",
+    "falsifiable_prediction": "The semantic policy will attempt to go through the wall (high lift, low path_distance) and will incur high regret. FBE will avoid the wall because it uses graph distance. The regret difference will be largest at the first decision after seeing the cluster.",
+    "prediction_metric": "mean regret_m at the decision where the chosen candidate has lift > 2.0 and path_distance < 3 m, compared to FBE",
+    "expected_direction": "positive (semantic policy regret > FBE regret)",
+    "control_condition": "Same house layouts but without the wall. The regret difference should be near zero in the control."
+   }
+  },
+  {
+   "spec_id": "G7_semantic_prior_target_in_unusual_room",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G7_semantic_prior_target_in_unusual_room",
+    "spec_type": "semantic_prior",
+    "description": "Generate houses where the goal is placed in a room that is atypical for the target category (e.g., a bed in the bathroom, a toilet in the kitchen). The semantic prior will assign a high multiplier (low lift) to the correct room, and the policy will avoid it.",
+    "derived_from_mechanism": "M2_semantic_multiplier_penalizes_true_best",
+    "falsifiable_prediction": "The semantic policy will have higher regret than FBE because it avoids the correct room. The regret will be larger when the atypical room is more distinct (e.g., bathroom vs. bedroom).",
+    "prediction_metric": "mean regret_m difference between semantic policy and FBE, for episodes where the goal is in an atypical room",
+    "expected_direction": "positive (semantic policy regret > FBE regret)",
+    "control_condition": "Same house layouts but with the goal in the typical room (e.g., bed in bedroom). The regret difference should be negative (semantic policy better) in the control."
+   }
+  },
+  {
+   "spec_id": "G8_semantic_prior_high_object_density_in_wrong_area",
+   "passed": true,
+   "problems": [],
+   "payload": {
+    "spec_id": "G8_semantic_prior_high_object_density_in_wrong_area",
+    "spec_type": "semantic_prior",
+    "description": "Generate houses where a small area (e.g., a closet) contains many target-category objects (high density), but the goal is in a large open area with few objects. The semantic lift will strongly point to the closet, but the true cost to goal is high because the goal is elsewhere.",
+    "derived_from_mechanism": "M3_semantic_cluster_is_stale",
+    "falsifiable_prediction": "The semantic policy will enter the closet area and spend time searching there, increasing regret. The regret will be proportional to the object density in the closet.",
+    "prediction_metric": "mean regret_m for episodes where the agent enters the high-density area, compared to FBE",
+    "expected_direction": "positive (semantic policy regret > FBE regret) for high-density-area entries",
+    "control_condition": "Same house layouts but with the closet objects spread evenly across the house. The regret difference should be near zero in the control."
+   }
+  }
+ ],
+ "valid_decision_ids": 40
+}

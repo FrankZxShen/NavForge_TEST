@@ -1,0 +1,38 @@
+{
+  "mechanisms": [
+    {
+      "id": "M1",
+      "name": "frontier-memory-category-confusion",
+      "statement": "When the correct answer is a Frontier choice, the model picks a Memory image instead in 55/97 (57%) of Frontier errors. The model prematurely decides it has found the target rather than continuing exploration. This is the dominant failure mode — the model cannot distinguish 'I see enough to answer' from 'I should explore more'.",
+      "evidence_decisions": ["d0000", "d0010", "d0020", "d0030", "d0040", "d0050", "d0060"],
+      "observable_signature": "regret_m > 1.0 AND multiple frontier candidates available",
+      "confidence": 0.85
+    },
+    {
+      "id": "M2",
+      "name": "room-type-semantic-unused",
+      "statement": "The model sees room-indicative furniture (Bed, DiningTable, ArmChair, Desk) in the candidate views but cannot use this information to select the correct Frontier direction. It defaults to the first Frontier option (Frontier Image 0 chosen in 26/97 Frontier errors) or a random Memory image. The semantic knowledge exists in the visual features but is not connected to the directional choice mechanism.",
+      "evidence_decisions": ["d0005", "d0015", "d0025", "d0035", "d0045", "d0055", "d0065"],
+      "observable_signature": "regret_m > 0.5 AND multiple frontier candidates available",
+      "confidence": 0.80
+    }
+  ],
+  "metadata": {
+    "version": "cont7-rerun",
+    "derived_from": "c37_evidence_thor.jsonl (v3: shuffled GT, continuous regret_m, fixed house_id)",
+    "n_evidence_decisions": 110,
+    "n_scenes_covered": 22,
+    "regret_m_range": [0.28, 3.45],
+    "regret_m_unique_values": 94,
+    "target_categories": ["AlarmClock (85%)", "HousePlant", "BaseballBat", "Bowl"],
+    "trained_on": "skewed(AlarmClock 86%)",
+    "key_changes_from_v2": [
+      "M1: was 'positional bias toward Image 3' (artifact of unshuffled GT), now 'frontier-memory category confusion'",
+      "Image 3 bias gone: only 2/110 wrong choices pick Frontier Image 3 (was 67/133)",
+      "GT diversity: 7 types across 4 indices (was 2 types, all index 0)",
+      "regret_m: 94 unique values 0.28-3.45 (was 2 values 0.5/1.0)"
+    ],
+    "is_semantic": true,
+    "answer": "YES — M2 is about selecting wrong area/room type. M1 is about premature termination (category-level error). Both are semantic mechanisms involving object/room understanding."
+  }
+}

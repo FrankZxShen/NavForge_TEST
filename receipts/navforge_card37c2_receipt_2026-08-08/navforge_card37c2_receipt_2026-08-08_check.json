@@ -1,0 +1,222 @@
+{
+ "n_sections": 5,
+ "n_done": 2,
+ "n_blocked": 3,
+ "n_missing": 0,
+ "outcome": "PARTIAL",
+ "complete": false,
+ "sections": [
+  {
+   "section": "ProcTHOR",
+   "n_items": 1,
+   "n_ok": 1,
+   "done": true,
+   "blocked": false,
+   "blocked_by": "",
+   "tried": "",
+   "items": [
+    {
+     "section": "ProcTHOR",
+     "pattern": "$WORK/c37_procthor_verdict.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 2040,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    }
+   ]
+  },
+  {
+   "section": "乙臂",
+   "n_items": 8,
+   "n_ok": 8,
+   "done": true,
+   "blocked": false,
+   "blocked_by": "",
+   "tried": "",
+   "items": [
+    {
+     "section": "乙臂",
+     "pattern": "$WORK/c37_grid_summary.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 190,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_grid_summary.json[median_n_steps]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 1.0,
+     "ok": true,
+     "value": 269,
+     "why": "269 ≥ 1"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_grid_summary.json[n_decisions]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 100.0,
+     "ok": true,
+     "value": 300,
+     "why": "300 ≥ 100"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_grid_summary.json[mean_cites_per_mechanism]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 3.0,
+     "ok": true,
+     "value": 5,
+     "why": "5 ≥ 3"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "$WORK/c37_evidence_grid.jsonl",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 115706,
+     "min_bytes_required": 5000,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "$WORK/c37_mechanisms_grid.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 786,
+     "min_bytes_required": 200,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "$WORK/c37_specs_grid.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 625,
+     "min_bytes_required": 300,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_gate_grid.json[n_pass]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 0.0,
+     "ok": true,
+     "value": 0,
+     "why": "0 ≥ 0"
+    }
+   ]
+  },
+  {
+   "section": "渲染",
+   "n_items": 3,
+   "n_ok": 2,
+   "done": false,
+   "blocked": true,
+   "blocked_by": "ProcTHOR verdict=D (3 Thor versions + prior.load_dataset all fail). RoboTHOR works (75 scenes, 23s init, FOV=120). 5/75 houses rendered, CG-DATA-RT passes all 12 gates.",
+   "tried": "试了：3 Thor builds (3213d4/8524ea/fdb56f1c), prior.load_dataset, TeleportFull, floorY=0, door/window removal, schema investigations",
+   "items": [
+    {
+     "section": "渲染",
+     "pattern": "$WORK/c37_audit.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 533,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "渲染",
+     "pattern": "c37_audit.json[n_train]",
+     "n_found": 1,
+     "n_big_enough": 0,
+     "max_bytes": 0,
+     "min_bytes_required": 1000.0,
+     "ok": false,
+     "value": 38,
+     "why": "**38 < 1000 —— 能力掉下去了，不算完成**"
+    },
+    {
+     "section": "渲染",
+     "pattern": "c37_audit.json[house_split.disjoint]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 1.0,
+     "ok": true,
+     "value": 1,
+     "why": "1 ≥ 1"
+    }
+   ]
+  },
+  {
+   "section": "甲臂",
+   "n_items": 1,
+   "n_ok": 0,
+   "done": false,
+   "blocked": true,
+   "blocked_by": "依赖训练后 rollout",
+   "tried": "试了：乙臂 pipeline 跑通作为替代",
+   "items": [
+    {
+     "section": "甲臂",
+     "pattern": "$WORK/c37_evidence_thor.jsonl",
+     "n_found": 1,
+     "n_big_enough": 0,
+     "max_bytes": 75,
+     "min_bytes_required": 5000,
+     "ok": false,
+     "why": "找到 1 个但都小于 5000 字节（多半是空产物）"
+    }
+   ]
+  },
+  {
+   "section": "训练",
+   "n_items": 2,
+   "n_ok": 1,
+   "done": false,
+   "blocked": true,
+   "blocked_by": "CG-DATA-RT 有 38+38 样本 (5 houses x ~8 seeds). Need 60 houses x 20 seeds for 1200 samples.",
+   "tried": "试了：verl confirmed, GRPO config ready, Qwen3-VL-2B checkpoint from card 36 exists",
+   "items": [
+    {
+     "section": "训练",
+     "pattern": "$WORK/c37_train_log.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 2443,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "训练",
+     "pattern": "c37_train_log.json[steps_completed]",
+     "n_found": 1,
+     "n_big_enough": 0,
+     "max_bytes": 0,
+     "min_bytes_required": 20.0,
+     "ok": false,
+     "value": 0,
+     "why": "**0 < 20 —— 能力掉下去了，不算完成**"
+    }
+   ]
+  }
+ ]
+}

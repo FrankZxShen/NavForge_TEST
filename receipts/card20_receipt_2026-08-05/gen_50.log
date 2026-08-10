@@ -1,0 +1,400 @@
+[16:57:03.915] [acceleratesupport] [INFO] | No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[16:57:05.022] [init] [INFO] | Addon antlandscape already in blender local addons, attempt to enable it.
+[16:57:05.493] [init] [INFO] | Addon extra_mesh_objects already in blender local addons, attempt to enable it.
+[16:57:05.567] [smb_client] [WARNING] | SMB_AUTH envvar is not set, smb_client upload will not work. Ignore this message if not using upload
+/workdir/szx/infinigen/infinigen/tools/export.py:27: UserWarning: coacd could not be imported. Some features may be unavailable.
+  warnings.warn("coacd could not be imported. Some features may be unavailable.")
+[16:57:05.629] [init] [INFO] | Addon real_snow already in blender local addons, attempt to enable it.
+[16:57:05.634] [init] [INFO] | Converted seed='50' to scene_seed=80, parsed as hexadecimal
+[16:57:05.652] [execute_tasks] [INFO] | infinigen version 1.19.1
+[16:57:05.652] [execute_tasks] [INFO] | CUDA_VISIBLE_DEVICES=None
+[16:57:05.652] [logging] [INFO] | [MAIN TOTAL]
+[16:57:05.653] [execute_tasks] [INFO] | Processing frames 1 through 1 inclusive
+[16:57:06.043] [init] [INFO] | Available devices have types=['OPTIX', 'OPTIX', 'OPTIX', 'OPTIX', 'CUDA', 'CUDA', 'CUDA', 'CUDA', 'CPU']
+[16:57:06.043] [init] [INFO] | Cycles will use use_device_type='OPTIX', len(use_devices)=4
+
+Checking greedy stages coverage:   0%|          | 0/64 [00:00<?, ?it/s]
+Checking greedy stages coverage:  45%|████▌     | 29/64 [00:00<00:00, 284.16it/s]
+Checking greedy stages coverage: 100%|██████████| 64/64 [00:00<00:00, 343.40it/s]
+[16:57:06.419] [logging] [INFO] | [solve_rooms]
+
+Computing typical areas:   0%|          | 0/11 [00:00<?, ?it/s]
+Computing typical areas:  18%|█▊        | 2/11 [00:00<00:00, 17.87it/s]
+Computing typical areas:  45%|████▌     | 5/11 [00:00<00:00, 19.00it/s]
+Computing typical areas:  73%|███████▎  | 8/11 [00:00<00:00, 19.79it/s]
+Computing typical areas: 100%|██████████| 11/11 [00:00<00:00, 19.61it/s]
+Computing typical areas: 100%|██████████| 11/11 [00:00<00:00, 19.44it/s]
+
+Generating graphs for 0:   0%|          | 0/40 [00:00<?, ?it/s]
+Generating graphs for 0:  12%|█▎        | 5/40 [00:00<00:01, 28.14it/s]
+Generating graphs for 0:  18%|█▊        | 7/40 [00:00<00:01, 28.54it/s]
+
+Dividing segments for 0:   0%|          | 0/25 [00:00<?, ?it/s]
+Dividing segments for 0:   4%|▍         | 1/25 [00:00<00:02, 10.76it/s]
+
+Sampling solutions:   0%|          | 0/125 [00:00<?, ?it/s]
+Sampling solutions:   1%|          | 1/125 [00:00<00:02, 43.98it/s, score=6.05e+5]
+Sampling solutions:   2%|▏         | 2/125 [00:00<00:02, 49.19it/s, score=6.05e+5]
+Sampling solutions:   2%|▏         | 3/125 [00:00<00:02, 46.24it/s, score=6.05e+5]
+Sampling solutions:   3%|▎         | 4/125 [00:00<00:02, 49.51it/s, score=4.09e+5]
+Sampling solutions:   4%|▍         | 5/125 [00:00<00:02, 47.62it/s, score=4.09e+5]
+Sampling solutions:   4%|▍         | 5/125 [00:00<00:02, 47.62it/s, score=4.09e+5]
+Sampling solutions:   5%|▍         | 6/125 [00:00<00:02, 47.62it/s, score=4.09e+5]
+Sampling solutions:   6%|▌         | 7/125 [00:00<00:02, 47.62it/s, score=4.08e+5]
+Sampling solutions:   6%|▋         | 8/125 [00:00<00:02, 47.62it/s, score=4.08e+5]
+Sampling solutions:   7%|▋         | 9/125 [00:00<00:02, 47.62it/s, score=4.08e+5]
+Sampling solutions:   8%|▊         | 10/125 [00:00<00:02, 48.59it/s, score=4.08e+5]
+Sampling solutions:   8%|▊         | 10/125 [00:00<00:02, 48.59it/s, score=4.08e+5]
+Sampling solutions:   9%|▉         | 11/125 [00:00<00:02, 48.59it/s, score=4.08e+5]
+Sampling solutions:  10%|▉         | 12/125 [00:00<00:02, 48.59it/s, score=4.08e+5]
+Sampling solutions:  10%|█         | 13/125 [00:00<00:02, 48.59it/s, score=4.08e+5]
+Sampling solutions:  11%|█         | 14/125 [00:00<00:02, 48.59it/s, score=4.08e+5]
+Sampling solutions:  12%|█▏        | 15/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  12%|█▏        | 15/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  13%|█▎        | 16/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  14%|█▎        | 17/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  14%|█▍        | 18/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  15%|█▌        | 19/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  16%|█▌        | 20/125 [00:00<00:02, 47.99it/s, score=4.08e+5]
+Sampling solutions:  17%|█▋        | 21/125 [00:00<00:02, 49.17it/s, score=4.08e+5]
+Sampling solutions:  17%|█▋        | 21/125 [00:00<00:02, 49.17it/s, score=4.08e+5]
+Sampling solutions:  18%|█▊        | 22/125 [00:00<00:02, 49.17it/s, score=4.08e+5]
+Sampling solutions:  18%|█▊        | 23/125 [00:00<00:02, 49.17it/s, score=4.08e+5]
+Sampling solutions:  19%|█▉        | 24/125 [00:00<00:02, 49.17it/s, score=4.08e+5]
+Sampling solutions:  20%|██        | 25/125 [00:00<00:02, 49.17it/s, score=4.08e+5]
+Sampling solutions:  21%|██        | 26/125 [00:00<00:02, 45.48it/s, score=4.08e+5]
+Sampling solutions:  21%|██        | 26/125 [00:00<00:02, 45.48it/s, score=4.08e+5]
+Sampling solutions:  22%|██▏       | 27/125 [00:00<00:02, 45.48it/s, score=4.08e+5]
+Sampling solutions:  22%|██▏       | 28/125 [00:00<00:02, 45.48it/s, score=4.08e+5]
+Sampling solutions:  23%|██▎       | 29/125 [00:00<00:02, 45.48it/s, score=4.08e+5]
+Sampling solutions:  24%|██▍       | 30/125 [00:00<00:02, 45.48it/s, score=4.08e+5]
+Sampling solutions:  25%|██▍       | 31/125 [00:00<00:02, 38.79it/s, score=4.08e+5]
+Sampling solutions:  25%|██▍       | 31/125 [00:00<00:02, 38.79it/s, score=4.08e+5]
+Sampling solutions:  26%|██▌       | 32/125 [00:00<00:02, 38.79it/s, score=4.08e+5]
+Sampling solutions:  26%|██▋       | 33/125 [00:00<00:02, 38.79it/s, score=4.08e+5]
+Sampling solutions:  27%|██▋       | 34/125 [00:00<00:02, 38.79it/s, score=4.08e+5]
+Sampling solutions:  28%|██▊       | 35/125 [00:00<00:02, 38.79it/s, score=4.08e+5]
+Sampling solutions:  29%|██▉       | 36/125 [00:00<00:02, 41.41it/s, score=4.08e+5]
+Sampling solutions:  29%|██▉       | 36/125 [00:00<00:02, 41.41it/s, score=2.26e+5]
+Sampling solutions:  30%|██▉       | 37/125 [00:00<00:02, 41.41it/s, score=7.12e+3]
+Sampling solutions:  30%|███       | 38/125 [00:00<00:02, 41.41it/s, score=7.12e+3]
+Sampling solutions:  31%|███       | 39/125 [00:00<00:02, 41.41it/s, score=7.12e+3]
+Sampling solutions:  32%|███▏      | 40/125 [00:00<00:02, 41.41it/s, score=7.12e+3]
+Sampling solutions:  33%|███▎      | 41/125 [00:00<00:02, 41.41it/s, score=7.05e+3]
+Sampling solutions:  34%|███▎      | 42/125 [00:00<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  34%|███▎      | 42/125 [00:00<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  34%|███▍      | 43/125 [00:00<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  35%|███▌      | 44/125 [00:00<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  36%|███▌      | 45/125 [00:00<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  37%|███▋      | 46/125 [00:01<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  38%|███▊      | 47/125 [00:01<00:01, 45.74it/s, score=7.05e+3]
+Sampling solutions:  38%|███▊      | 48/125 [00:01<00:01, 47.58it/s, score=7.05e+3]
+Sampling solutions:  38%|███▊      | 48/125 [00:01<00:01, 47.58it/s, score=7.05e+3]
+Sampling solutions:  39%|███▉      | 49/125 [00:01<00:01, 47.58it/s, score=7.05e+3]
+Sampling solutions:  40%|████      | 50/125 [00:01<00:01, 47.58it/s, score=7.05e+3]
+Sampling solutions:  41%|████      | 51/125 [00:01<00:01, 47.58it/s, score=7.05e+3]
+Sampling solutions:  42%|████▏     | 52/125 [00:01<00:01, 47.58it/s, score=3.05e+3]
+Sampling solutions:  42%|████▏     | 53/125 [00:01<00:01, 47.58it/s, score=3.05e+3]
+Sampling solutions:  43%|████▎     | 54/125 [00:01<00:01, 50.04it/s, score=3.05e+3]
+Sampling solutions:  43%|████▎     | 54/125 [00:01<00:01, 50.04it/s, score=3.05e+3]
+Sampling solutions:  44%|████▍     | 55/125 [00:01<00:01, 50.04it/s, score=3.05e+3]
+Sampling solutions:  45%|████▍     | 56/125 [00:01<00:01, 50.04it/s, score=3.05e+3]
+Sampling solutions:  46%|████▌     | 57/125 [00:01<00:01, 50.04it/s, score=2.92e+3]
+Sampling solutions:  46%|████▋     | 58/125 [00:01<00:01, 50.04it/s, score=2.92e+3]
+Sampling solutions:  47%|████▋     | 59/125 [00:01<00:01, 50.04it/s, score=2.92e+3]
+Sampling solutions:  48%|████▊     | 60/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  48%|████▊     | 60/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  49%|████▉     | 61/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  50%|████▉     | 62/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  50%|█████     | 63/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  51%|█████     | 64/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  52%|█████▏    | 65/125 [00:01<00:01, 51.07it/s, score=2.92e+3]
+Sampling solutions:  53%|█████▎    | 66/125 [00:01<00:01, 44.89it/s, score=2.92e+3]
+Sampling solutions:  53%|█████▎    | 66/125 [00:01<00:01, 44.89it/s, score=2.92e+3]
+Sampling solutions:  54%|█████▎    | 67/125 [00:01<00:01, 44.89it/s, score=2.92e+3]
+Sampling solutions:  54%|█████▍    | 68/125 [00:01<00:01, 44.89it/s, score=2.92e+3]
+Sampling solutions:  55%|█████▌    | 69/125 [00:01<00:01, 44.89it/s, score=2.92e+3]
+Sampling solutions:  56%|█████▌    | 70/125 [00:01<00:01, 44.89it/s, score=2.92e+3]
+Sampling solutions:  57%|█████▋    | 71/125 [00:01<00:01, 43.05it/s, score=2.92e+3]
+Sampling solutions:  57%|█████▋    | 71/125 [00:01<00:01, 43.05it/s, score=2.91e+3]
+Sampling solutions:  58%|█████▊    | 72/125 [00:01<00:01, 43.05it/s, score=2.91e+3]
+Sampling solutions:  58%|█████▊    | 73/125 [00:01<00:01, 43.05it/s, score=2.79e+3]
+Sampling solutions:  59%|█████▉    | 74/125 [00:01<00:01, 43.05it/s, score=2.63e+3]
+Sampling solutions:  60%|██████    | 75/125 [00:01<00:01, 43.05it/s, score=2.63e+3]
+Sampling solutions:  61%|██████    | 76/125 [00:01<00:01, 37.18it/s, score=2.63e+3]
+Sampling solutions:  61%|██████    | 76/125 [00:01<00:01, 37.18it/s, score=2.63e+3]
+Sampling solutions:  62%|██████▏   | 77/125 [00:01<00:01, 37.18it/s, score=2.63e+3]
+Sampling solutions:  62%|██████▏   | 78/125 [00:01<00:01, 37.18it/s, score=2.63e+3]
+Sampling solutions:  63%|██████▎   | 79/125 [00:01<00:01, 37.18it/s, score=2.63e+3]
+Sampling solutions:  64%|██████▍   | 80/125 [00:01<00:01, 37.18it/s, score=2.56e+3]
+Sampling solutions:  65%|██████▍   | 81/125 [00:01<00:01, 30.26it/s, score=2.56e+3]
+Sampling solutions:  65%|██████▍   | 81/125 [00:01<00:01, 30.26it/s, score=2.56e+3]
+Sampling solutions:  66%|██████▌   | 82/125 [00:02<00:01, 30.26it/s, score=2.5e+3] 
+Sampling solutions:  66%|██████▋   | 83/125 [00:02<00:01, 30.26it/s, score=2.5e+3]
+Sampling solutions:  67%|██████▋   | 84/125 [00:02<00:01, 30.26it/s, score=2.48e+3]
+Sampling solutions:  68%|██████▊   | 85/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  68%|██████▊   | 85/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  69%|██████▉   | 86/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  70%|██████▉   | 87/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  70%|███████   | 88/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  71%|███████   | 89/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  72%|███████▏  | 90/125 [00:02<00:01, 30.81it/s, score=2.48e+3]
+Sampling solutions:  73%|███████▎  | 91/125 [00:02<00:00, 35.29it/s, score=2.48e+3]
+Sampling solutions:  73%|███████▎  | 91/125 [00:02<00:00, 35.29it/s, score=2.48e+3]
+Sampling solutions:  74%|███████▎  | 92/125 [00:02<00:00, 35.29it/s, score=2.48e+3]
+Sampling solutions:  74%|███████▍  | 93/125 [00:02<00:00, 35.29it/s, score=2.48e+3]
+Sampling solutions:  75%|███████▌  | 94/125 [00:02<00:00, 35.29it/s, score=2.48e+3]
+Sampling solutions:  76%|███████▌  | 95/125 [00:02<00:00, 35.29it/s, score=2.47e+3]
+Sampling solutions:  77%|███████▋  | 96/125 [00:02<00:00, 35.29it/s, score=2.47e+3]
+Sampling solutions:  78%|███████▊  | 97/125 [00:02<00:00, 39.35it/s, score=2.47e+3]
+Sampling solutions:  78%|███████▊  | 97/125 [00:02<00:00, 39.35it/s, score=2.47e+3]
+Sampling solutions:  78%|███████▊  | 98/125 [00:02<00:00, 39.35it/s, score=2.47e+3]
+Sampling solutions:  79%|███████▉  | 99/125 [00:02<00:00, 39.35it/s, score=2.45e+3]
+Sampling solutions:  80%|████████  | 100/125 [00:02<00:00, 39.35it/s, score=2.45e+3]
+Sampling solutions:  81%|████████  | 101/125 [00:02<00:00, 39.35it/s, score=2.45e+3]
+Sampling solutions:  82%|████████▏ | 102/125 [00:02<00:00, 39.35it/s, score=2.42e+3]
+Sampling solutions:  82%|████████▏ | 103/125 [00:02<00:00, 42.50it/s, score=2.42e+3]
+Sampling solutions:  82%|████████▏ | 103/125 [00:02<00:00, 42.50it/s, score=2.42e+3]
+Sampling solutions:  83%|████████▎ | 104/125 [00:02<00:00, 42.50it/s, score=2.42e+3]
+Sampling solutions:  84%|████████▍ | 105/125 [00:02<00:00, 42.50it/s, score=2.42e+3]
+Sampling solutions:  85%|████████▍ | 106/125 [00:02<00:00, 42.50it/s, score=2.42e+3]
+Sampling solutions:  86%|████████▌ | 107/125 [00:02<00:00, 42.50it/s, score=2.42e+3]
+Sampling solutions:  86%|████████▋ | 108/125 [00:02<00:00, 43.48it/s, score=2.42e+3]
+Sampling solutions:  86%|████████▋ | 108/125 [00:02<00:00, 43.48it/s, score=2.42e+3]
+Sampling solutions:  87%|████████▋ | 109/125 [00:02<00:00, 43.48it/s, score=2.42e+3]
+Sampling solutions:  88%|████████▊ | 110/125 [00:02<00:00, 43.48it/s, score=2.42e+3]
+Sampling solutions:  89%|████████▉ | 111/125 [00:02<00:00, 43.48it/s, score=2.42e+3]
+Sampling solutions:  90%|████████▉ | 112/125 [00:02<00:00, 43.48it/s, score=2.24e+3]
+Sampling solutions:  90%|█████████ | 113/125 [00:02<00:00, 42.78it/s, score=2.24e+3]
+Sampling solutions:  90%|█████████ | 113/125 [00:02<00:00, 42.78it/s, score=2.24e+3]
+Sampling solutions:  91%|█████████ | 114/125 [00:02<00:00, 42.78it/s, score=2.24e+3]
+Sampling solutions:  92%|█████████▏| 115/125 [00:02<00:00, 42.78it/s, score=2.24e+3]
+Sampling solutions:  93%|█████████▎| 116/125 [00:03<00:00, 42.78it/s, score=2.24e+3]
+Sampling solutions:  94%|█████████▎| 117/125 [00:03<00:00, 42.78it/s, score=2.23e+3]
+Sampling solutions:  94%|█████████▍| 118/125 [00:03<00:00, 26.66it/s, score=2.23e+3]
+Sampling solutions:  94%|█████████▍| 118/125 [00:03<00:00, 26.66it/s, score=2.23e+3]
+Sampling solutions:  95%|█████████▌| 119/125 [00:03<00:00, 26.66it/s, score=2.23e+3]
+Sampling solutions:  96%|█████████▌| 120/125 [00:03<00:00, 26.66it/s, score=2.23e+3]
+Sampling solutions:  97%|█████████▋| 121/125 [00:03<00:00, 26.66it/s, score=2.23e+3]
+Sampling solutions:  98%|█████████▊| 122/125 [00:03<00:00, 26.66it/s, score=2.23e+3]
+Sampling solutions:  98%|█████████▊| 123/125 [00:03<00:00, 30.67it/s, score=2.23e+3]
+Sampling solutions:  98%|█████████▊| 123/125 [00:03<00:00, 30.67it/s, score=2.23e+3]
+Sampling solutions:  99%|█████████▉| 124/125 [00:03<00:00, 30.67it/s, score=2.23e+3]
+Sampling solutions: 100%|██████████| 125/125 [00:03<00:00, 30.67it/s, score=2.23e+3]
+Sampling solutions: 100%|██████████| 125/125 [00:03<00:00, 38.37it/s, score=2.23e+3]
+[16:57:18.140] [logging] [INFO] | [solve_rooms] finished in 0:00:11.720406
+[16:57:18.141] [logging] [INFO] | [solve_large]
+[16:57:18.546] [solve] [INFO] | Greedily solve ('on_floor_and_wall_0', 'bathroom_0/0') - stage has 5/64 bounds, active_count=4/25 objs
+[16:57:19.614] [annealing] [INFO] | it=0/40 dt=1.057 n=26 loss=2.231e+01 viol=3.0 temp=3.00e+00 diff=9.56 viol_diff=-1.0 prob=0.04 accept=True Addition(KitchenCabinetFactory, 2 relations)
+[16:57:20.012] [annealing] [INFO] | it=1/40 dt=0.398 n=27 loss=3.566e+01 viol=2.0 temp=2.37e+00 diff=13.35 viol_diff=-1.0 prob=0.00 accept=True Addition(StandingSinkFactory, 2 relations)
+[16:57:20.636] [annealing] [INFO] | it=2/40 dt=0.623 n=28 loss=3.519e+01 viol=1.0 temp=1.87e+00 diff=-0.47 viol_diff=-1.0 prob=1.28 accept=True Addition(ToiletFactory, 2 relations)
+[16:57:24.756] [annealing] [INFO] | it=3/40 dt=4.120 n=28 loss=3.519e+01 viol=1.0 temp=1.48e+00 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargePlantContainerFactory, 2 relations)
+[16:57:28.981] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:57:30.569] [annealing] [INFO] | it=4/40 dt=5.802 n=28 loss=3.519e+01 viol=1.0 temp=1.17e+00 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargePlantContainerFactory, 2 relations)
+[16:57:30.570] [annealing] [INFO] | it=5/40 dt=0.001 n=28 loss=3.519e+01 viol=1.0 temp=9.24e-01 diff=0.00 viol_diff=0.0 prob=1.00 accept=None propose_rotate
+[16:57:37.513] [annealing] [INFO] | it=6/40 dt=6.937 n=28 loss=3.519e+01 viol=1.0 temp=7.30e-01 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargeShelfFactory, 2 relations)
+[16:57:40.539] [annealing] [INFO] | it=7/40 dt=3.025 n=28 loss=3.541e+01 viol=1.0 temp=5.77e-01 diff=0.22 viol_diff=0.0 prob=0.68 accept=True RelationPlaneChange(names=['274662_ToiletFactory'], relation_idx=1, plane_idx=0)
+[16:57:46.065] [annealing] [INFO] | it=8/40 dt=5.526 n=28 loss=3.541e+01 viol=1.0 temp=4.56e-01 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(SimpleBookcaseFactory, 2 relations)
+[16:57:52.810] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:57:57.079] [annealing] [INFO] | it=9/40 dt=10.999 n=28 loss=3.541e+01 viol=1.0 temp=3.60e-01 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(SimpleBookcaseFactory, 2 relations)
+[16:58:05.221] [annealing] [INFO] | it=10/40 dt=8.142 n=28 loss=3.541e+01 viol=1.0 temp=2.85e-01 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(CellShelfFactory, 2 relations)
+[16:58:08.703] [annealing] [INFO] | it=11/40 dt=3.422 n=28 loss=3.556e+01 viol=1.0 temp=2.25e-01 diff=0.14 viol_diff=0.0 prob=0.53 accept=True RelationPlaneChange(names=['274662_ToiletFactory'], relation_idx=1, plane_idx=3)
+[16:58:08.704] [annealing] [INFO] | it=12/40 dt=0.001 n=28 loss=3.556e+01 viol=1.0 temp=1.78e-01 diff=0.00 viol_diff=0.0 prob=1.00 accept=None propose_rotate
+[16:58:08.842] [annealing] [INFO] | it=13/40 dt=0.138 n=28 loss=3.556e+01 viol=1.0 temp=1.40e-01 diff=-1.32 viol_diff=1.0 prob=1.00 accept=False Deletion(['747604_StandingSinkFactory'])
+[16:58:09.335] [annealing] [INFO] | it=14/40 dt=0.492 n=28 loss=3.556e+01 viol=1.0 temp=1.11e-01 diff=2.00 viol_diff=0.0 prob=0.00 accept=False Resample(names=['794567_KitchenCabinetFactory'], align_corner=None)
+[16:58:10.263] [annealing] [INFO] | it=15/40 dt=0.928 n=28 loss=3.560e+01 viol=1.0 temp=8.77e-02 diff=0.04 viol_diff=0.0 prob=0.64 accept=True RelationPlaneChange(names=['274662_ToiletFactory'], relation_idx=1, plane_idx=0)
+[16:58:22.151] [annealing] [INFO] | it=16/40 dt=11.888 n=28 loss=3.560e+01 viol=1.0 temp=6.93e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargePlantContainerFactory, 2 relations)
+[16:58:31.420] [annealing] [INFO] | it=17/40 dt=9.268 n=28 loss=3.560e+01 viol=1.0 temp=5.48e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(BathtubFactory, 2 relations)
+[16:58:31.421] [annealing] [INFO] | it=18/40 dt=0.001 n=28 loss=3.560e+01 viol=1.0 temp=4.33e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None propose_rotate
+[16:58:31.657] [annealing] [INFO] | it=19/40 dt=0.236 n=28 loss=3.560e+01 viol=1.0 temp=3.42e-02 diff=2.33 viol_diff=0.0 prob=0.00 accept=False ReinitPoseMove(['274662_ToiletFactory'])
+[16:58:43.885] [annealing] [INFO] | it=20/40 dt=12.226 n=28 loss=3.560e+01 viol=1.0 temp=2.70e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(StandingSinkFactory, 2 relations)
+[16:58:43.967] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:58:44.440] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:58:45.199] [annealing] [INFO] | it=21/40 dt=1.313 n=28 loss=3.560e+01 viol=1.0 temp=2.14e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(BathtubFactory, 2 relations)
+[16:58:45.262] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:58:46.210] [annealing] [INFO] | it=22/40 dt=1.011 n=28 loss=3.560e+01 viol=1.0 temp=1.69e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(StandingSinkFactory, 2 relations)
+[16:58:46.843] [annealing] [INFO] | it=23/40 dt=0.632 n=28 loss=3.560e+01 viol=1.0 temp=1.33e-02 diff=-1.45 viol_diff=1.0 prob=1.00 accept=False Addition(ToiletFactory, 2 relations)
+[16:58:47.799] [annealing] [INFO] | it=24/40 dt=0.956 n=28 loss=3.560e+01 viol=1.0 temp=1.05e-02 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(SingleCabinetFactory, 2 relations)
+[16:58:49.213] [annealing] [INFO] | it=25/40 dt=1.413 n=28 loss=3.560e+01 viol=1.0 temp=8.33e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargeShelfFactory, 2 relations)
+[16:58:49.294] [annealing] [INFO] | it=26/40 dt=0.081 n=28 loss=3.560e+01 viol=1.0 temp=6.58e-03 diff=0.38 viol_diff=0.0 prob=0.00 accept=False TranslateMove(['747604_StandingSinkFactory'], 7.66e-02)
+[16:58:50.415] [annealing] [INFO] | it=27/40 dt=1.120 n=28 loss=3.560e+01 viol=1.0 temp=5.20e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargeShelfFactory, 2 relations)
+[16:58:54.456] [annealing] [INFO] | it=28/40 dt=4.041 n=28 loss=3.560e+01 viol=1.0 temp=4.11e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargePlantContainerFactory, 2 relations)
+[16:58:57.193] [annealing] [INFO] | it=29/40 dt=2.737 n=28 loss=3.560e+01 viol=1.0 temp=3.25e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(StandingSinkFactory, 2 relations)
+[16:58:57.609] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:58:58.327] [annealing] [INFO] | it=30/40 dt=1.134 n=28 loss=3.560e+01 viol=1.0 temp=2.56e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(BathtubFactory, 2 relations)
+[16:58:58.391] [annealing] [INFO] | it=31/40 dt=0.064 n=28 loss=3.560e+01 viol=1.0 temp=2.03e-03 diff=0.04 viol_diff=0.0 prob=0.00 accept=False TranslateMove(['274662_ToiletFactory'], 1.25e-02)
+[16:58:58.445] [annealing] [INFO] | it=32/40 dt=0.054 n=28 loss=3.559e+01 viol=1.0 temp=1.60e-03 diff=-0.00 viol_diff=0.0 prob=1.99 accept=True TranslateMove(['747604_StandingSinkFactory'], 2.76e-03)
+[16:58:59.232] [compatibility] [WARNING] | Subsurface Color no longer in use for ShaderNodeBsdfPrincipled
+[16:58:59.420] [annealing] [INFO] | it=33/40 dt=0.975 n=28 loss=3.559e+01 viol=1.0 temp=1.27e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargePlantContainerFactory, 2 relations)
+[16:59:00.409] [annealing] [INFO] | it=34/40 dt=0.988 n=28 loss=3.559e+01 viol=1.0 temp=1.00e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(LargePlantContainerFactory, 2 relations)
+[16:59:00.713] [annealing] [INFO] | it=35/40 dt=0.304 n=28 loss=3.512e+01 viol=1.0 temp=1.00e-03 diff=-0.47 viol_diff=0.0 prob=1.00 accept=True RelationPlaneChange(names=['274662_ToiletFactory'], relation_idx=1, plane_idx=2)
+[16:59:00.766] [annealing] [INFO] | it=36/40 dt=0.053 n=28 loss=3.511e+01 viol=1.0 temp=1.00e-03 diff=-0.01 viol_diff=0.0 prob=222.37 accept=True TranslateMove(['747604_StandingSinkFactory'], 1.01e-03)
+[16:59:00.820] [annealing] [INFO] | it=37/40 dt=0.054 n=28 loss=3.511e+01 viol=1.0 temp=1.00e-03 diff=-0.00 viol_diff=0.0 prob=1.00 accept=True TranslateMove(['794567_KitchenCabinetFactory'], 8.91e-03)
+[16:59:01.874] [annealing] [INFO] | it=38/40 dt=1.054 n=28 loss=3.511e+01 viol=1.0 temp=1.00e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None Addition(CellShelfFactory, 2 relations)
+[16:59:01.875] [annealing] [INFO] | it=39/40 dt=0.001 n=28 loss=3.511e+01 viol=1.0 temp=1.00e-03 diff=0.00 viol_diff=0.0 prob=1.00 accept=None propose_rotate
+[16:59:01.875] [solve] [INFO] | Finished solving ('on_floor_and_wall_0', 'bathroom_0/0'), added 3 objects, loss=35.1142 viol=1
+[16:59:01.879] [solve] [INFO] |             kitchen_sink  lighting  ...  obj_ontop_storage_fullness diningroom
+loss                 NaN       NaN  ...                    6.349345          0
+viol_count           0.0       1.0  ...                         NaN          0
+
+[2 rows x 37 columns]
+[16:59:01.919] [logging] [INFO] | [solve_large] failed with <class 'ValueError'>
+[16:59:01.920] [logging] [INFO] | [MAIN TOTAL] failed with <class 'ValueError'>
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workdir/szx/infinigen/infinigen_examples/generate_indoors.py", line 590, in <module>
+    main(args)
+  File "/workdir/szx/infinigen/infinigen_examples/generate_indoors.py", line 526, in main
+    execute_tasks.main(
+  File "/workdir/szx/infinigen/infinigen/core/execute_tasks.py", line 365, in main
+    execute_tasks(
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/config.py", line 1605, in gin_wrapper
+    utils.augment_exception_message_and_reraise(e, err_str)
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/utils.py", line 41, in augment_exception_message_and_reraise
+    raise proxy.with_traceback(exception.__traceback__) from None
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/config.py", line 1582, in gin_wrapper
+    return fn(*new_args, **new_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workdir/szx/infinigen/infinigen/core/execute_tasks.py", line 244, in execute_tasks
+    info = compose_scene_func(output_folder, scene_seed)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/config.py", line 1605, in gin_wrapper
+    utils.augment_exception_message_and_reraise(e, err_str)
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/utils.py", line 41, in augment_exception_message_and_reraise
+    raise proxy.with_traceback(exception.__traceback__) from None
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/config.py", line 1582, in gin_wrapper
+    return fn(*new_args, **new_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workdir/szx/infinigen/infinigen_examples/generate_indoors.py", line 210, in compose_indoors
+    p.run_stage("solve_large", solve_large, use_chance=False, default=state)
+  File "/workdir/szx/infinigen/infinigen/core/util/pipeline.py", line 89, in run_stage
+    ret = fn(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/workdir/szx/infinigen/infinigen_examples/generate_indoors.py", line 207, in solve_large
+    solve_stage_name("on_floor_and_wall", "large")
+  File "/workdir/szx/infinigen/infinigen_examples/generate_indoors.py", line 196, in solve_stage_name
+    solver.solve_objects(
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/config.py", line 1605, in gin_wrapper
+    utils.augment_exception_message_and_reraise(e, err_str)
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/utils.py", line 41, in augment_exception_message_and_reraise
+    raise proxy.with_traceback(exception.__traceback__) from None
+  File "/workdir/anaconda3/envs/infinigen/lib/python3.11/site-packages/gin/config.py", line 1582, in gin_wrapper
+    return fn(*new_args, **new_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workdir/szx/infinigen/infinigen/core/constraints/example_solver/solve.py", line 214, in solve_objects
+    raise ValueError(msg)
+ValueError: Solver has failed to satisfy constraints for stage ('on_floor_and_wall_0', 'bathroom_0/0'). violations={'lighting': 1}.
+  In call to configurable 'solve_objects' (<function Solver.solve_objects at 0x758ed2a31440>)
+  In call to configurable 'compose_indoors' (<function compose_indoors at 0x758ed27d67a0>)
+  In call to configurable 'execute_tasks' (<function execute_tasks at 0x758ed29a7f60>)
+
+ERROR conda.cli.main_run:execute(127): `conda run python -m infinigen_examples.generate_indoors --seed 50 --task coarse --output_folder /workdir/szx/navforge_work/infinigen_probe/gen_50 -g fast_solve.gin overhead.gin navforge_cheap.gin -p compose_indoors.terrain_enabled=False compose_indoors.invisible_room_ceilings_enabled=True` failed. (See above for error)
+home_furniture_constraints params - furniture_fullness_pct: 0.7565747149500764
+home_furniture_constraints params - obj_interior_obj_pct: 0.8497031835073321
+home_furniture_constraints params - obj_on_storage_pct: 0.6349344855364751
+home_furniture_constraints params - obj_on_nonstorage_pct: 0.7395854997511939
+home_furniture_constraints params - painting_area_per_room_area: 2.3621081249699722
+home_furniture_constraints params - has_tv: False
+home_furniture_constraints params - has_aquarium_tank: False
+home_furniture_constraints params - has_birthday_balloons: False
+home_furniture_constraints params - has_cocktail_tables: False
+home_furniture_constraints params - has_kitchen_barstools: True
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Removed 0 vertices
+Info: Saved "abort_on_floor_and_wall_0.blend"
+

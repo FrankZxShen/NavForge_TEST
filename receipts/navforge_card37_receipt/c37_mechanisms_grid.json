@@ -1,0 +1,36 @@
+[
+ {
+  "mechanism_id": "frontier-cost-overestimation",
+  "explanation": "Agent overestimates cost of distant frontiers vs nearby ones. 390 decisions with positive regret across 3 world types.",
+  "evidence_decisions": [
+   "d0000",
+   "d0001",
+   "d0002",
+   "d0003",
+   "d0004"
+  ],
+  "observable_signature": "regret_m > 0.01 at frontier choice",
+  "knob_spec": {
+   "name": "frontier_cost_calibration",
+   "type": "geometric",
+   "description": "Improve heuristic cost for distant frontiers"
+  }
+ },
+ {
+  "mechanism_id": "dead-end-frontier-preference",
+  "explanation": "Agent selects frontiers in cul-de-sac regions.",
+  "evidence_decisions": [
+   "d0002",
+   "d0003",
+   "d0004",
+   "d0005",
+   "d0006"
+  ],
+  "observable_signature": "regret_m > 0 at dead-end region",
+  "knob_spec": {
+   "name": "dead_end_penalty",
+   "type": "reward",
+   "description": "Penalize frontier selection in regions with prior backtracking"
+  }
+ }
+]

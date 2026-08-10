@@ -1,0 +1,35 @@
+```json
+{
+  "mechanisms": [
+    {
+      "mechanism_id": "M1_semantic_lift_amplifies_distance_error",
+      "description": "When semantic_lift is high (e.g., >2.5), the policy divides cost by lift^alpha, making near-frontier candidates with high lift appear extremely cheap. If those candidates are actually in a dead-end or behind a wall (high true_cost_to_goal), the policy commits to a path that is much longer than the true best. The regret is large because the chosen candidate's true cost is 2-4x the best candidate's true cost, and the lift multiplier hides this.",
+      "observable_signature": {
+        "semantic_lift": "> 2.5",
+        "path_distance_to_frontier_m": "low (< 4 m) for chosen candidate",
+        "semantic_n_near": "> 5 for chosen candidate",
+        "n_seen_semantic_objects": "> 5",
+        "n_candidates": "> 8"
+      },
+      "competing_explanation": "The high regret could also be explained by the frontier being genuinely far from the goal (i.e., the agent is in the wrong room entirely), and the semantic lift merely picks the least-bad option among bad ones. In that case, any policy would suffer high regret, and the semantic prior is not the cause."
+    },
+    {
+      "mechanism_id": "M2_semantic_multiplier_penalizes_true_best",
+      "description": "When the true best candidate has a high semantic_multiplier (e.g., >1.5, meaning the target is unlikely in that region), the policy penalizes it heavily, even though it is actually the shortest path. The chosen candidate has a low multiplier (high lift) but is much farther in true cost. This happens when the semantic prior is wrong for this particular layout (e.g., target is in an unusual room).",
+      "observable_signature": {
+        "semantic_multiplier": "> 1.5 for the candidate with lowest path_distance_to_frontier_m",
+        "semantic_lift": "< 0.7 for that same candidate",
+        "n_seen_semantic_objects": "> 5",
+        "decision_step": "> 20"
+      },
+      "competing_explanation": "The true best might be a fluke (e.g., a narrow corridor that happens to be short), and the semantic prior correctly identifies that most similar-looking frontiers are dead ends. The policy's penalty is a reasonable risk-averse choice, and the regret is an unavoidable cost of exploration."
+    },
+    {
+      "mechanism_id": "M3_semantic_cluster_is_stale",
+      "description": "When many seen objects of the target category are clustered in one area (high semantic_n_near for a group of candidates), the policy assumes the target is there. But if the agent has already explored that area and not found the target (high decision_step, many seen objects), the cluster is likely a decoy (e.g., objects moved, or the target is elsewhere). The policy keeps returning to the cluster, incurring large regret.",
+      "observable_signature": {
+        "semantic_n_near": "> 10 for chosen candidate",
+        "n_seen_semantic_objects": "> 8",
+        "decision_step": "> 50",
+        "semantic_lift": "> 2.0"
+      }
