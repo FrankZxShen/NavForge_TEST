@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Card 41 ProcTHOR four-arm contextual-curriculum bake-off.
+"""Card 41/42 ProcTHOR four-arm contextual-curriculum bake-off.
 
 Simulator state enters this module only through ``intervene_api``.  The frozen
 ``reference_body.py`` supplies mapping, planning, motion and decision logging;
@@ -20,11 +20,14 @@ import time
 import urllib.error
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+import threading
 
 import numpy as np
 
 from .agent_gate_cite import run as citation_gate
+from .category_names import canonical_category
 from .credentials import load_credentials
 from .intervene_api import get_backend
 from .reference_body import FrontierBody, assert_executor_contract, score_episode
@@ -36,6 +39,14 @@ from .thor_efficiency import (InterveneGraphPathfinder, _instances,
 
 ARMS = ("random", "diversity", "regret", "diagnosed")
 ANCHOR_QUANTILES = (0.2, 0.4, 0.6, 0.8)
+MAX_WORKERS = 24
+THOR_TIMEOUT_S = 90
+CONTROLLER_START_LOCK = threading.Lock()
+TARGET_MOVE_DISTANCE_M = 1.0
+TARGET_MOVE_MAX_ANCHOR_ERROR_M = 0.50
+TARGET_MOVE_OFFSETS_DEG = tuple(
+    value for degree in range(0, 181, 15)
+    for value in ((degree,) if degree in (0, 180) else (degree, -degree)))
 PUBLIC_QWEN_FLASH_PRICING = {
     "region": "Singapore",
     "input_cny_per_million_tokens": 0.367,
@@ -46,6 +57,21 @@ PUBLIC_QWEN_FLASH_PRICING = {
     "source": "https://help.aliyun.com/zh/model-studio/qwen-flash",
     "checked_date": "2026-08-11",
 }
+
+
+def _new_thor_backend():
+    return get_backend(
+        "thor", server_timeout=THOR_TIMEOUT_S,
+        server_start_timeout=THOR_TIMEOUT_S)
+
+
+def _load_backend(backend, scene_arg):
+    # AI2-THOR's FIFO server blocks in open() before its configured startup
+    # timeout when many Unity processes launch together.  This narrow lock
+    # keeps Controller startup out of that racy burst.  Episodes run
+    # concurrently immediately after load returns.
+    with CONTROLLER_START_LOCK:
+        return backend.load(scene_arg)
 
 
 def _safe_json(value):
@@ -81,6 +107,8 @@ class QwenClient(object):
         self.timeout = int(timeout)
         self.retries = int(retries)
         self.calls = []
+        self.failed_attempts = 0
+        self._lock = threading.Lock()
 
     def complete(self, messages, max_tokens=24):
         payload = json.dumps({
@@ -104,36 +132,58 @@ class QwenClient(object):
                 elapsed = time.monotonic() - started
                 usage = obj.get("usage") or {}
                 text = str(obj["choices"][0]["message"].get("content") or "")
-                self.calls.append({
-                    "latency_s": elapsed,
-                    "prompt_tokens": int(usage.get("prompt_tokens") or 0),
-                    "completion_tokens": int(usage.get("completion_tokens") or 0),
-                    "total_tokens": int(usage.get("total_tokens") or 0),
-                    "attempt": attempt + 1,
-                })
+                with self._lock:
+                    self.calls.append({
+                        "latency_s": elapsed,
+                        "prompt_tokens": int(usage.get("prompt_tokens") or 0),
+                        "completion_tokens": int(usage.get("completion_tokens") or 0),
+                        "total_tokens": int(usage.get("total_tokens") or 0),
+                        "attempt": attempt + 1,
+                    })
                 return text
             except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError,
                     KeyError, ValueError) as exc:
                 # Exception strings never include the Authorization header.
                 last_error = "%s: %s" % (type(exc).__name__, exc)
+                with self._lock:
+                    self.failed_attempts += 1
                 if attempt + 1 < self.retries:
-                    time.sleep(1.5 * (attempt + 1))
+                    time.sleep(1.5 * (2 ** attempt))
         raise RuntimeError("Qwen request failed after %d attempts (%s)"
                            % (self.retries, last_error))
 
     def choose(self, prompt, n_candidates):
-        text = self.complete([
+        n_candidates = int(n_candidates)
+        if n_candidates <= 0:
+            raise RuntimeError("frontier policy received no candidates")
+        # A singleton frontier has no policy decision. Avoid asking the model to
+        # restate the only valid value (some OpenAI-compatible endpoints return
+        # an empty/one-based answer for this degenerate prompt).
+        if n_candidates == 1:
+            return 0
+
+        messages = [
             {"role": "system", "content": (
                 "You are a text-only ObjectNav frontier policy. Use only the "
                 "listed observations and retrieved experience. Return one frontier "
                 "index as an integer and no other text.")},
-            {"role": "user", "content": prompt},
-        ], max_tokens=12)
-        values = [int(x) for x in re.findall(r"-?\d+", text)]
-        valid = [x for x in values if 0 <= x < int(n_candidates)]
-        if not valid:
-            raise RuntimeError("Qwen returned no valid frontier index")
-        return valid[-1]
+            {"role": "user", "content": (
+                "%s\nValid indices are 0 through %d." %
+                (prompt, n_candidates - 1))},
+        ]
+        for semantic_attempt in range(self.retries):
+            text = self.complete(messages, max_tokens=12)
+            values = [int(x) for x in re.findall(r"-?\d+", text)]
+            valid = [x for x in values if 0 <= x < n_candidates]
+            if valid:
+                return valid[-1]
+            with self._lock:
+                self.failed_attempts += 1
+            if semantic_attempt + 1 < self.retries:
+                time.sleep(1.5 * (2 ** semantic_attempt))
+        raise RuntimeError(
+            "Qwen returned no valid frontier index after %d semantic attempts "
+            "(n_candidates=%d)" % (self.retries, n_candidates))
 
     def json_object(self, prompt):
         text = self.complete([
@@ -147,8 +197,18 @@ class QwenClient(object):
                 text = text[4:]
         return json.loads(text.strip())
 
-    def telemetry(self, start=0):
-        rows = self.calls[int(start):]
+    def mark(self):
+        with self._lock:
+            return len(self.calls), self.failed_attempts
+
+    def telemetry(self, start=(0, 0)):
+        if isinstance(start, tuple):
+            call_start, failed_start = start
+        else:
+            call_start, failed_start = int(start), 0
+        with self._lock:
+            rows = list(self.calls[int(call_start):])
+            failed_attempts = self.failed_attempts - int(failed_start)
         prompt = sum(r["prompt_tokens"] for r in rows)
         completion = sum(r["completion_tokens"] for r in rows)
         cost = (prompt * PUBLIC_QWEN_FLASH_PRICING["input_cny_per_million_tokens"]
@@ -163,6 +223,7 @@ class QwenClient(object):
             "total_tokens": prompt + completion,
             "api_latency_s": float(sum(r["latency_s"] for r in rows)),
             "retry_calls": sum(r["attempt"] > 1 for r in rows),
+            "failed_request_attempts": int(failed_attempts),
             "estimated_cost_cny": cost,
             "pricing": PUBLIC_QWEN_FLASH_PRICING,
             "secret_serialized": False,
@@ -321,9 +382,9 @@ def run_episode(pf, episode, instances, client, arm, house_id, episode_id,
 
 
 def _prepare_house(entry, n_episodes, seed):
-    backend = get_backend("thor")
+    backend = _new_thor_backend()
     try:
-        if not backend.load(entry["scene_arg"]):
+        if not _load_backend(backend, entry["scene_arg"]):
             raise RuntimeError("intervene_api load returned false")
         pf = InterveneGraphPathfinder(backend, seed=seed)
         instances = _instances(backend, pf)
@@ -337,10 +398,10 @@ def _prepare_house(entry, n_episodes, seed):
         backend.close()
 
 
-def prepare_split(entries, seed=41, n_holdout=20, train_candidates=2,
-                  active_train_houses=2):
+def prepare_split(entries, seed=41, n_holdout=100, train_candidates=2,
+                  active_train_houses=40):
     if len(entries) != 200:
-        raise RuntimeError("Card 41 requires exactly 200 pt_scenes houses, got %d"
+        raise RuntimeError("bake-off requires exactly 200 pt_scenes houses, got %d"
                            % len(entries))
     rng = np.random.RandomState(seed)
     order = list(range(len(entries)))
@@ -380,9 +441,9 @@ def prepare_split(entries, seed=41, n_holdout=20, train_candidates=2,
 
 def _load_run(entry, episode, client, arm, episode_id, experience, max_steps,
               intervention=None):
-    backend = get_backend("thor")
+    backend = _new_thor_backend()
     try:
-        if not backend.load(entry["scene_arg"]):
+        if not _load_backend(backend, entry["scene_arg"]):
             raise RuntimeError("intervene_api load returned false")
         intervention_record = None
         if intervention is not None:
@@ -393,12 +454,36 @@ def _load_run(entry, episode, client, arm, episode_id, experience, max_steps,
         if intervention is not None:
             targets = [obj["center"] for obj in instances
                        if obj["category"] == ep["category"]]
-            if not targets:
-                raise RuntimeError("intervention removed all target instances")
             start = pf.snap_point(np.asarray(ep["start"], dtype=np.float32))
-            distance, target_index = pf.goal_region_distance(start, targets)
-            if not np.isfinite(distance):
-                raise RuntimeError("intervened target is unreachable")
+            distance, target_index = ((float("inf"), -1) if not targets else
+                                      pf.goal_region_distance(start, targets))
+            if not targets or not np.isfinite(distance):
+                # Some ProcTHOR fixtures disappear from metadata after a
+                # successful TeleportObject, or land outside the rebuilt nav
+                # component.  Reload the *same* corpus house, retain the same
+                # distractor intervention, and retry one exact one-metre target
+                # move from a fixed candidate sweep.  Never substitute a house
+                # or reduce the physical intervention budget.
+                reason = ("target_missing_after_move" if not targets else
+                          "target_unreachable_after_move")
+                attempted = {
+                    "n_added": len(intervention_record.get("added", [])),
+                    "n_moved": len(intervention_record.get("moved", [])),
+                    "target_category": intervention_record.get("target_category"),
+                }
+                intervention_record, pf, instances, start = (
+                    _apply_target_preserving_move(
+                        backend, entry["scene_arg"], intervention, ep, reason,
+                        attempted, intervention_record.get("requested", {})))
+                targets = [obj["center"] for obj in instances
+                           if obj["category"] == ep["category"]]
+                if not targets:
+                    raise RuntimeError(
+                        "target-preserving fallback has no target instances")
+                distance, target_index = pf.goal_region_distance(start, targets)
+                if not np.isfinite(distance):
+                    raise RuntimeError(
+                        "target-preserving fallback target is unreachable")
             ep.update(start=start.tolist(), targets=targets,
                       nearest_target=targets[target_index],
                       oracle_geodesic_m=float(distance))
@@ -410,6 +495,94 @@ def _load_run(entry, episode, client, arm, episode_id, experience, max_steps,
         return row
     finally:
         backend.close()
+
+
+def _load_run_with_retry(task, client, retries=3):
+    """Run one complete episode; never parallelize its frontier decisions."""
+    last_error = None
+    for attempt in range(int(retries)):
+        try:
+            call_args = dict(task)
+            task_client = call_args.pop("_client", client)
+            row = _load_run(client=task_client, **call_args)
+            row["episode_attempt"] = attempt + 1
+            row["episode_retries"] = attempt
+            return row
+        except Exception as exc:
+            last_error = "%s: %s" % (type(exc).__name__, exc)
+            if attempt + 1 < int(retries):
+                time.sleep(1.5 * (2 ** attempt))
+    raise RuntimeError(
+        "episode %s:%s failed after %d attempts (%s)" % (
+            task["entry"]["house_id"], task["episode_id"], retries,
+            last_error))
+
+
+def _run_episode_tasks(tasks, client, label, max_workers=MAX_WORKERS,
+                       progress=True):
+    """Run independent episodes concurrently and restore submission order.
+
+    Each submitted task constructs and closes its own backend/controller in
+    ``_load_run``.  Thus no THOR Controller crosses an episode or worker
+    boundary.  The sequential ``FrontierBody.rollout`` remains wholly inside
+    one future.
+    """
+    tasks = list(tasks)
+    if not tasks:
+        return [], {"label": label, "n_episodes": 0, "max_workers": 0,
+                    "wall_clock_s": 0.0, "throughput_episodes_per_s": 0.0,
+                    "episode_retries": 0}
+    workers = max(1, min(int(max_workers), MAX_WORKERS, len(tasks)))
+    started = time.monotonic()
+    rows = [None] * len(tasks)
+    if workers == 1:
+        for index, task in enumerate(tasks):
+            rows[index] = _load_run_with_retry(task, client)
+            if progress:
+                print("[%s %d/%d] %s reached=%s raw_ratio=%.3f calls=%d" % (
+                    label, index + 1, len(tasks), task["entry"]["house_id"],
+                    rows[index]["reached"], rows[index]["path_ratio"],
+                    rows[index]["n_qwen_calls"]), flush=True)
+    else:
+        with ThreadPoolExecutor(max_workers=workers,
+                                thread_name_prefix="c42-episode") as pool:
+            futures = {pool.submit(_load_run_with_retry, task, client): index
+                       for index, task in enumerate(tasks)}
+            completed = 0
+            for future in as_completed(futures):
+                index = futures[future]
+                rows[index] = future.result()
+                completed += 1
+                if progress:
+                    print("[%s %d/%d] %s reached=%s raw_ratio=%.3f calls=%d" % (
+                        label, completed, len(tasks),
+                        tasks[index]["entry"]["house_id"],
+                        rows[index]["reached"], rows[index]["path_ratio"],
+                        rows[index]["n_qwen_calls"]), flush=True)
+    elapsed = time.monotonic() - started
+    return rows, {
+        "label": label,
+        "n_episodes": len(rows),
+        "max_workers": workers,
+        "wall_clock_s": elapsed,
+        "throughput_episodes_per_s": len(rows) / max(elapsed, 1e-9),
+        "episode_retries": int(sum(r.get("episode_retries", 0) for r in rows)),
+        "controller_isolation": "one private backend/controller per episode task",
+        "parallelism_scope": "between complete episodes only",
+    }
+
+
+def _episode_task(entry, episode, arm, episode_id, experience, max_steps,
+                  intervention=None):
+    return {
+        "entry": entry,
+        "episode": episode,
+        "arm": arm,
+        "episode_id": episode_id,
+        "experience": experience,
+        "max_steps": max_steps,
+        "intervention": intervention,
+    }
 
 
 def _select_curriculum(arm, baseline_rows, rng, diagnosed_cites=None):
@@ -448,22 +621,33 @@ def _select_curriculum(arm, baseline_rows, rng, diagnosed_cites=None):
         elif arm == "regret":
             choice = max(choices, key=lambda r: (r["regret_sum_m"],
                                                   r["episode_id"]))
-            high = max(choice["decision_evidence"],
-                       key=lambda d: (d["regret_m"], d["decision_id"]))
-            quantile = ANCHOR_QUANTILES[int(high["best_index"])
-                                        % len(ANCHOR_QUANTILES)]
-            basis = "max current-policy geometric total regret (UED proxy)"
+            if choice["decision_evidence"]:
+                high = max(choice["decision_evidence"],
+                           key=lambda d: (d["regret_m"], d["decision_id"]))
+                quantile = ANCHOR_QUANTILES[int(high["best_index"])
+                                            % len(ANCHOR_QUANTILES)]
+                basis = "max current-policy geometric total regret (UED proxy)"
+            else:
+                quantile = ANCHOR_QUANTILES[0]
+                basis = ("no frontier decision evidence; fixed first "
+                         "pre-registered anchor")
         else:
             choice = max(choices, key=lambda r: (
                 sum(d["decision_id"] in cited for d in r["decision_evidence"]),
                 r["regret_sum_m"], r["episode_id"]))
             cited_rows = [d for d in choice["decision_evidence"]
                           if d["decision_id"] in cited]
-            source = max(cited_rows or choice["decision_evidence"],
-                         key=lambda d: (d["regret_m"], d["decision_id"]))
-            quantile = ANCHOR_QUANTILES[int(source["best_index"])
-                                        % len(ANCHOR_QUANTILES)]
-            basis = "citation-gated diagnosis compiled from cited best frontier"
+            sources = cited_rows or choice["decision_evidence"]
+            if sources:
+                source = max(sources,
+                             key=lambda d: (d["regret_m"], d["decision_id"]))
+                quantile = ANCHOR_QUANTILES[int(source["best_index"])
+                                            % len(ANCHOR_QUANTILES)]
+                basis = "citation-gated diagnosis compiled from cited best frontier"
+            else:
+                quantile = ANCHOR_QUANTILES[0]
+                basis = ("no frontier decision evidence; fixed first "
+                         "pre-registered anchor")
         picked = dict(choice)
         picked["anchor_quantile"] = float(quantile)
         picked["selection_basis"] = basis
@@ -576,19 +760,210 @@ def _intervention_for(row):
     }
 
 
+def _target_preserving_fallback_spec(spec):
+    fallback = dict(spec)
+    gp = dict(fallback.get("generation_params") or {})
+    gp["target_deeper"] = False
+    gp["target_room_association"] = False
+    fallback["generation_params"] = gp
+    return fallback
+
+
+def _target_move_candidates(source, deep_anchor, reachable):
+    """Return fixed, deterministic one-metre moves around the registered ray.
+
+    The original intervention aims exactly one metre toward ``deep_anchor``.
+    When that pose is invalid, rotate the same one-metre vector in a
+    preregistered 15-degree sweep and retain only endpoints within two THOR
+    grid cells of a reachable anchor.  Candidate order never depends on an
+    arm's outcome or holdout data.
+    """
+    source = np.asarray(source, dtype=float)
+    deep_anchor = np.asarray(deep_anchor, dtype=float)
+    points = np.asarray(reachable, dtype=float)
+    if source.shape != (3,) or deep_anchor.shape != (3,):
+        raise ValueError("target move source/deep anchor must be xyz")
+    if points.ndim != 2 or points.shape[1] != 3 or not len(points):
+        raise ValueError("target move fallback needs reachable xyz anchors")
+    direction = deep_anchor[[0, 2]] - source[[0, 2]]
+    norm = float(np.linalg.norm(direction))
+    if norm < 1e-9:
+        direction = np.asarray([1.0, 0.0])
+    else:
+        direction = direction / norm
+    rows = []
+    for offset in TARGET_MOVE_OFFSETS_DEG:
+        theta = math.radians(float(offset))
+        rotated = np.asarray([
+            math.cos(theta) * direction[0] - math.sin(theta) * direction[1],
+            math.sin(theta) * direction[0] + math.cos(theta) * direction[1],
+        ])
+        destination = source.copy()
+        destination[[0, 2]] += TARGET_MOVE_DISTANCE_M * rotated
+        anchor_error = float(np.min(np.linalg.norm(
+            points[:, [0, 2]] - destination[[0, 2]], axis=1)))
+        if anchor_error <= TARGET_MOVE_MAX_ANCHOR_ERROR_M + 1e-9:
+            rows.append({
+                "offset_degrees": int(offset),
+                "destination": destination.tolist(),
+                "anchor_error_m": anchor_error,
+            })
+    return rows
+
+
+def _matching_targets(backend, category, near=None):
+    wanted = canonical_category(str(category or ""))
+    rows = [obj for obj in backend.list_objects()
+            if canonical_category(str(obj.get("category") or "")) == wanted]
+    if near is not None:
+        point = np.asarray(near, dtype=float)
+        rows.sort(key=lambda obj: float(np.linalg.norm(
+            np.asarray(obj["position"], dtype=float)[[0, 2]]
+            - point[[0, 2]])))
+    return rows
+
+
+def _apply_target_preserving_move(backend, scene_arg, spec, episode, reason,
+                                  attempted_original, requested_original):
+    """Retry a failed target move without changing house or action budget."""
+    if not _load_backend(backend, scene_arg):
+        raise RuntimeError("target-move fallback planning reload returned false")
+    base_targets = _matching_targets(backend, episode["category"])
+    if not base_targets:
+        raise RuntimeError("target-move fallback base house has no target")
+    base_target = base_targets[0]
+    source = np.asarray(base_target["position"], dtype=float)
+    points = np.asarray(backend.reachable(), dtype=float)
+    quantile = float(spec.get("_anchor_quantile"))
+    deep_index = int(round((1.0 - quantile) * (len(points) - 1)))
+    candidates = _target_move_candidates(source, points[deep_index], points)
+    if not candidates:
+        raise RuntimeError("target-move fallback has no one-metre candidates")
+
+    fallback_spec = _target_preserving_fallback_spec(spec)
+    failures = []
+    for candidate_index, candidate in enumerate(candidates):
+        if not _load_backend(backend, scene_arg):
+            raise RuntimeError("target-move fallback reload returned false")
+        record = backend.apply_spec(fallback_spec)
+        current_targets = _matching_targets(
+            backend, episode["category"], near=source)
+        if not current_targets:
+            failures.append({"candidate_index": candidate_index,
+                             "error": "target missing after distractor"})
+            continue
+        target = current_targets[0]
+        destination = candidate["destination"]
+        if not backend.move(target["id"], destination):
+            failures.append({"candidate_index": candidate_index,
+                             "error": "move returned false"})
+            continue
+        if not backend.rebuild_nav():
+            failures.append({"candidate_index": candidate_index,
+                             "error": "rebuild_nav returned false"})
+            continue
+
+        # Native THOR ids may encode position, so validate by category and the
+        # commanded pose rather than requiring the pre-move id to survive.
+        moved_targets = _matching_targets(
+            backend, episode["category"], near=destination)
+        if not moved_targets:
+            failures.append({"candidate_index": candidate_index,
+                             "error": "target missing after move"})
+            continue
+        actual = np.asarray(moved_targets[0]["position"], dtype=float)
+        pose_error = float(np.linalg.norm(
+            actual[[0, 2]] - np.asarray(destination, dtype=float)[[0, 2]]))
+        moved_distance = float(np.linalg.norm(actual[[0, 2]] - source[[0, 2]]))
+        if pose_error > 0.05 or abs(moved_distance - TARGET_MOVE_DISTANCE_M) > 0.05:
+            failures.append({"candidate_index": candidate_index,
+                             "error": "target pose/distance mismatch",
+                             "pose_error_m": pose_error,
+                             "distance_m": moved_distance})
+            continue
+
+        pf = InterveneGraphPathfinder(backend, seed=41)
+        instances = _instances(backend, pf)
+        moved_instances = [obj for obj in instances
+                           if obj["category"] == episode["category"]
+                           and float(np.linalg.norm(
+                               np.asarray(obj["raw_center"], dtype=float)[[0, 2]]
+                               - actual[[0, 2]])) <= 0.05]
+        if not moved_instances:
+            failures.append({"candidate_index": candidate_index,
+                             "error": "moved target absent from semantic instances"})
+            continue
+        start = pf.snap_point(np.asarray(episode["start"], dtype=np.float32))
+        moved_distance_from_start, _ = pf.goal_region_distance(
+            start, [moved_instances[0]["center"]])
+        if not np.isfinite(moved_distance_from_start):
+            failures.append({"candidate_index": candidate_index,
+                             "error": "moved target unreachable from episode start"})
+            continue
+
+        record["requested"] = dict(requested_original)
+        record["moved"].append({
+            "id": moved_targets[0]["id"],
+            "category": moved_targets[0]["category"],
+            "from": source.tolist(),
+            "to": actual.tolist(),
+            "distance": moved_distance,
+        })
+        record["realized"] = {
+            "n_added": len(record.get("added", [])),
+            "n_moved": len(record.get("moved", [])),
+            "n_spawn_failures": len(record.get("spawn_failures", [])),
+        }
+        record["target_preservation_fallback"] = {
+            "reason": reason,
+            "attempted_original": attempted_original,
+            "policy": ("same corpus house, same distractor spec, and one exact "
+                       "one-metre target move from a fixed angular sweep"),
+            "candidate_index": candidate_index,
+            "direction_offset_degrees": candidate["offset_degrees"],
+            "pre_move_anchor_error_m": candidate["anchor_error_m"],
+            "failed_candidates_before_success": failures,
+        }
+        return record, pf, instances, start
+    raise RuntimeError(
+        "target-move fallback exhausted %d fixed candidates: %s" %
+        (len(candidates), failures))
+
+
 def _arm_metrics(rows):
+    successful = [r for r in rows if bool(r.get("reached"))]
+    path_values = [float(r["path_ratio"]) for r in successful
+                   if r.get("path_ratio") is not None
+                   and math.isfinite(float(r["path_ratio"]))]
     return {
         "SPL": _mean(rows, "spl"),
-        "path_ratio": _mean(rows, "path_ratio"),
+        "SoftSPL": _mean(successful, "soft_spl"),
+        "path_ratio": _mean(successful, "path_ratio"),
         "backtrack_rate": _mean(rows, "backtrack_rate"),
         "SR": float(np.mean([bool(r.get("reached")) for r in rows])),
-        "path_ratio_variance": float(np.var([float(r["path_ratio"]) for r in rows])),
+        "n_success": len(successful),
+        "n_failure": len(rows) - len(successful),
+        "path_ratio_n": len(path_values),
+        "path_ratio_scope": "success_only",
+        "soft_spl_scope": "success_only",
+        "spl_scope": "all_episodes_failure_zero",
+        "path_ratio_variance": (float(np.var(path_values))
+                                if path_values else float("nan")),
     }
 
 
-def _bootstrap_diff(arm_rows, random_rows, key, seed=41, n_boot=4000):
-    a = np.asarray([float(r[key]) for r in arm_rows], dtype=float)
-    b = np.asarray([float(r[key]) for r in random_rows], dtype=float)
+def _bootstrap_diff(arm_rows, random_rows, key, seed=41, n_boot=4000,
+                    success_only=False):
+    pairs = [(a, b) for a, b in zip(arm_rows, random_rows)
+             if not success_only or (bool(a.get("reached"))
+                                     and bool(b.get("reached")))]
+    if not pairs:
+        return {"mean_paired_difference_arm_minus_random": float("nan"),
+                "bootstrap_95_ci": [float("nan"), float("nan")],
+                "wilcoxon_p": float("nan"), "n_pairs": 0,
+                "scope": "both_success" if success_only else "all_episodes"}
+    a = np.asarray([float(row[0][key]) for row in pairs], dtype=float)
+    b = np.asarray([float(row[1][key]) for row in pairs], dtype=float)
     delta = a - b
     rng = np.random.RandomState(seed)
     boots = np.asarray([np.mean(delta[rng.randint(0, len(delta), len(delta))])
@@ -601,7 +976,8 @@ def _bootstrap_diff(arm_rows, random_rows, key, seed=41, n_boot=4000):
     return {"mean_paired_difference_arm_minus_random": float(np.mean(delta)),
             "bootstrap_95_ci": [float(np.percentile(boots, 2.5)),
                                 float(np.percentile(boots, 97.5))],
-            "wilcoxon_p": pvalue}
+            "wilcoxon_p": pvalue, "n_pairs": len(pairs),
+            "scope": "both_success" if success_only else "all_episodes"}
 
 
 def _episode_vector(row):
@@ -610,7 +986,8 @@ def _episode_vector(row):
             round(float(row["backtrack_rate"]), 9), int(row["n_steps"]))
 
 
-def sanity_checks(arm_rows, train_ids, holdout_ids):
+def sanity_checks(arm_rows, train_ids, holdout_ids,
+                  serial_parallel_identical=True):
     pairwise = {}
     all_distinct = True
     for i, left in enumerate(ARMS):
@@ -628,9 +1005,103 @@ def sanity_checks(arm_rows, train_ids, holdout_ids):
         "arms_all_distinct": int(all_distinct),
         "random_arm_sr_below_095": int(random_sr < 0.95),
         "holdout_house_disjoint": int(set(train_ids).isdisjoint(holdout_ids)),
+        "serial_parallel_identical": int(bool(serial_parallel_identical)),
         "random_arm_path_ratio_variance": _arm_metrics(
             arm_rows["random"])["path_ratio_variance"],
         "pairwise": pairwise,
+    }
+
+
+def _comparison_payload(row):
+    return {k: v for k, v in _safe_json(row).items()
+            if k not in ("episode_attempt", "episode_retries")}
+
+
+class _ChoiceRecorder(object):
+    """Record actual Qwen choices without serializing prompts or responses."""
+
+    def __init__(self, client):
+        self.client = client
+        self.records = []
+
+    def choose(self, prompt, n_candidates):
+        choice = self.client.choose(prompt, n_candidates)
+        self.records.append((str(prompt), int(n_candidates), int(choice)))
+        return choice
+
+
+class _ChoiceReplay(object):
+    """Replay one episode's recorded choices and reject trajectory drift."""
+
+    def __init__(self, records):
+        self.records = list(records)
+        self.index = 0
+
+    def choose(self, prompt, n_candidates):
+        if self.index >= len(self.records):
+            raise RuntimeError("parallel trajectory requested an extra frontier choice")
+        expected_prompt, expected_n, choice = self.records[self.index]
+        self.index += 1
+        if str(prompt) != expected_prompt or int(n_candidates) != expected_n:
+            raise RuntimeError("parallel trajectory diverged before replayed choice")
+        return choice
+
+
+def verify_serial_parallel(tasks, client):
+    """Record live serial choices, replay them concurrently, and deep-compare.
+
+    The Qwen endpoint can vary across otherwise identical temperature-zero
+    requests.  Record/replay freezes that external nuisance so this sanity check
+    measures exactly the intended property: episode-level scheduling must not
+    change a THOR trajectory when frontier choices are held fixed.
+    """
+    tasks = list(tasks)
+    serial_started = time.monotonic()
+    serial, recorded = [], []
+    for task in tasks:
+        recorder = _ChoiceRecorder(client)
+        serial.append(_load_run_with_retry(task, recorder))
+        recorded.append(recorder.records)
+    serial_elapsed = time.monotonic() - serial_started
+    serial_stats = {
+        "label": "serial-check",
+        "n_episodes": len(serial),
+        "max_workers": 1,
+        "wall_clock_s": serial_elapsed,
+        "throughput_episodes_per_s": len(serial) / max(serial_elapsed, 1e-9),
+        "episode_retries": sum(r.get("episode_retries", 0) for r in serial),
+        "controller_isolation": "one private backend/controller per episode task",
+        "parallelism_scope": "between complete episodes only",
+        "qwen_choices": "live recorded",
+    }
+    replay_tasks = []
+    for task, records in zip(tasks, recorded):
+        replay = dict(task)
+        replay["_client"] = _ChoiceReplay(records)
+        replay_tasks.append(replay)
+    parallel, parallel_stats = _run_episode_tasks(
+        replay_tasks, client, "parallel-check", max_workers=MAX_WORKERS,
+        progress=False)
+    parallel_stats["qwen_choices"] = "exact per-episode replay of live serial choices"
+    comparisons = []
+    for task, left, right in zip(tasks, serial, parallel):
+        identical = (_comparison_payload(left) == _comparison_payload(right))
+        comparisons.append({
+            "house_id": task["entry"]["house_id"],
+            "episode_id": task["episode_id"],
+            "identical": bool(identical),
+            "serial_vector": _episode_vector(left),
+            "parallel_vector": _episode_vector(right),
+        })
+    return {
+        "identical": bool(all(x["identical"] for x in comparisons)),
+        "n_episodes": len(tasks),
+        "comparison": ("deep equality excluding retry counters; live serial "
+                       "Qwen choices replayed exactly in concurrent run"),
+        "external_model_nondeterminism_controlled": True,
+        "serial": serial_stats,
+        "parallel": parallel_stats,
+        "episodes": comparisons,
     }
 
 
@@ -692,23 +1163,28 @@ def run_pilot(corpus, out, max_steps=60, full_episodes=104, seed=41):
     return output
 
 
-def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
+def run_bakeoff(corpus, out, max_steps=60, seed=41,
+                n_train_houses=40, n_holdout=100, experience_limit=20):
     started = time.monotonic()
     entries = corpus_entries(corpus, ["pt_scenes"])
-    split = prepare_split(entries, seed=seed, n_holdout=20,
-                          train_candidates=2, active_train_houses=2)
+    split = prepare_split(
+        entries, seed=seed, n_holdout=n_holdout, train_candidates=2,
+        active_train_houses=n_train_houses)
     client = QwenClient()
     arm_rows, train_reports, experiences = {}, {}, {}
+    concurrency_phases = []
     for arm_index, arm in enumerate(ARMS):
-        arm_start = len(client.calls)
+        arm_start = client.mark()
         rng = np.random.RandomState(seed + 100 * arm_index)
-        baseline = []
+        baseline_tasks = []
         for entry in split["active_train"]:
             for ep_index, episode in enumerate(
                     split["episode_bank"][entry["house_id"]]):
-                baseline.append(_load_run(
-                    entry, episode, client, arm, "base%d" % ep_index, "",
-                    max_steps=max_steps))
+                baseline_tasks.append(_episode_task(
+                    entry, episode, arm, "base%d" % ep_index, "", max_steps))
+        baseline, phase = _run_episode_tasks(
+            baseline_tasks, client, "%s-train-base" % arm)
+        concurrency_phases.append(phase)
         mechanisms, gate = [], {"n_mechanisms": 0, "n_pass": 0,
                                 "pass_rate": 0.0, "rows": []}
         cited = []
@@ -723,14 +1199,17 @@ def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
         selected = _select_curriculum(arm, baseline, rng,
                                       diagnosed_cites=cited)
         selected_by_house = {row["house_id"]: row for row in selected}
-        treated = []
+        treated_tasks = []
         for entry in split["active_train"]:
             chosen = selected_by_house[entry["house_id"]]
             ep_index = int(chosen["episode_id"].rsplit("base", 1)[-1])
             episode = split["episode_bank"][entry["house_id"]][ep_index]
-            treated.append(_load_run(
-                entry, episode, client, arm, "treated%d" % ep_index, "",
-                max_steps=max_steps, intervention=_intervention_for(chosen)))
+            treated_tasks.append(_episode_task(
+                entry, episode, arm, "treated%d" % ep_index, "", max_steps,
+                intervention=_intervention_for(chosen)))
+        treated, phase = _run_episode_tasks(
+            treated_tasks, client, "%s-train-intervened" % arm)
+        concurrency_phases.append(phase)
         # For the diagnosed arm the gate cites baseline evidence.  The final
         # context nevertheless cites treated, same-arm rollouts only.
         exp_mechanisms = mechanisms
@@ -746,6 +1225,12 @@ def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
         realized = [{"n_added": len(r["intervention"].get("added", [])),
                      "n_moved": len(r["intervention"].get("moved", []))}
                     for r in treated]
+        target_fallbacks = [{
+            "house_id": r["house_id"],
+            "episode_id": r["episode_id"],
+            **r["intervention"]["target_preservation_fallback"],
+        } for r in treated
+            if r["intervention"].get("target_preservation_fallback")]
         train_reports[arm] = {
             "n_baseline_episodes": len(baseline),
             "n_intervened_episodes": len(treated),
@@ -759,6 +1244,7 @@ def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
             } for r in selected],
             "intervention_requested": requested,
             "intervention_realized": realized,
+            "target_preservation_fallbacks": target_fallbacks,
             "experience": experience,
             "experience_provenance": provenance,
             "diagnosis": mechanisms,
@@ -766,42 +1252,60 @@ def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
             "telemetry": client.telemetry(arm_start),
         }
 
+    # Actual simulator/Qwen trajectories: a complete episode is the smallest
+    # parallel unit.  Deep equality here catches accidental frontier-level
+    # concurrency before the holdout batch is allowed to run.
+    check_tasks = []
+    for entry in split["holdout"][:min(2, len(split["holdout"]))]:
+        check_tasks.append(_episode_task(
+            entry, split["episode_bank"][entry["house_id"]][0], "random",
+            "serial-parallel-check", experiences["random"], max_steps))
+    serial_parallel = verify_serial_parallel(check_tasks, client)
+    if not serial_parallel["identical"]:
+        raise RuntimeError(
+            "same-seed serial/parallel episode results differ; refusing holdout")
+
     # Same untouched holdout episodes; only the retrieved experience differs.
     for arm in ARMS:
-        arm_start = len(client.calls)
-        rows = []
+        arm_start = client.mark()
+        tasks = []
         for entry in split["holdout"]:
             episode = split["episode_bank"][entry["house_id"]][0]
-            rows.append(_load_run(
-                entry, episode, client, arm, "holdout", experiences[arm],
-                max_steps=max_steps))
-            print("[%s %02d/20] %s reached=%s ratio=%.3f calls=%d"
-                  % (arm, len(rows), entry["house_id"], rows[-1]["reached"],
-                     rows[-1]["path_ratio"], rows[-1]["n_qwen_calls"]), flush=True)
+            tasks.append(_episode_task(
+                entry, episode, arm, "holdout", experiences[arm], max_steps))
+        rows, phase = _run_episode_tasks(
+            tasks, client, "%s-holdout" % arm)
+        concurrency_phases.append(phase)
         arm_rows[arm] = rows
         train_reports[arm]["holdout_telemetry"] = client.telemetry(arm_start)
 
     train_ids = [e["house_id"] for e in split["train"]]
     holdout_ids = [e["house_id"] for e in split["holdout"]]
-    sanity = sanity_checks(arm_rows, train_ids, holdout_ids)
+    sanity = sanity_checks(
+        arm_rows, train_ids, holdout_ids,
+        serial_parallel_identical=serial_parallel["identical"])
     sanity_pass = all(sanity[k] == 1 for k in
                       ("arms_all_distinct", "random_arm_sr_below_095",
-                       "holdout_house_disjoint"))
+                       "holdout_house_disjoint",
+                       "serial_parallel_identical"))
     metrics = {arm: _arm_metrics(rows) for arm, rows in arm_rows.items()}
     paired = {}
     for arm in ARMS[1:]:
-        paired[arm] = {key: _bootstrap_diff(
-            arm_rows[arm], arm_rows["random"], key,
-            seed=seed + ARMS.index(arm)) for key in
-            ("spl", "path_ratio", "backtrack_rate", "reached")}
-    diag_beats = int(metrics["diagnosed"]["path_ratio"]
-                     < metrics["random"]["path_ratio"]
+        paired[arm] = {}
+        for key in ("spl", "soft_spl", "path_ratio", "backtrack_rate",
+                    "reached"):
+            paired[arm][key] = _bootstrap_diff(
+                arm_rows[arm], arm_rows["random"], key,
+                seed=seed + ARMS.index(arm),
+                success_only=key in ("soft_spl", "path_ratio"))
+    diag_beats = int(metrics["diagnosed"]["SPL"]
+                     > metrics["random"]["SPL"]
                      and metrics["diagnosed"]["SR"] >= metrics["random"]["SR"])
     realized_budgets = [tuple((x["n_added"], x["n_moved"])
                               for x in train_reports[a]["intervention_realized"])
                         for a in ARMS]
     output = {
-        "schema": "navforge.c41.procthor_bakeoff.v1",
+        "schema": "navforge.c42.procthor_bakeoff.v1",
         "date": "2026-08-11",
         "n_arms": 4,
         "arms": list(ARMS),
@@ -813,10 +1317,12 @@ def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
         "retrieved_experience_slot": "SAGE/Evolution/verl/utils/nav_dataset.py:415-428",
         "corpus_tag": "pt_scenes",
         "n_corpus_houses": len(entries),
-        "n_train_houses": len(train_ids),
+        "n_train_houses": len(split["active_train"]),
+        "n_train_pool_houses": len(train_ids),
         "n_holdout_houses": len(holdout_ids),
         "n_active_train_houses_per_arm": len(split["active_train"]),
-        "train_house_ids": train_ids,
+        "train_house_ids": [e["house_id"] for e in split["active_train"]],
+        "train_pool_house_ids": train_ids,
         "active_train_house_ids": [e["house_id"] for e in split["active_train"]],
         "holdout_house_ids": holdout_ids,
         "house_id_source": "verified corpus manifest content hashes",
@@ -838,12 +1344,45 @@ def run_bakeoff(corpus, out, max_steps=60, seed=41, experience_limit=4):
         "paired_vs_random": paired,
         "diagnosed_beats_random": diag_beats,
         "diagnosed_beats_random_definition": (
-            "mean path_ratio lower than random AND SR not lower than random"),
+            "mean SPL higher than random AND SR not lower than random"),
+        "primary_metric": "SPL over all episodes; failures score zero",
+        "metric_policy": {
+            "path_ratio": "mean over successful episodes only",
+            "SoftSPL": "mean over successful episodes only",
+            "SPL": "mean over all episodes; failures score zero",
+            "failures_reported_separately": True,
+        },
         "training": train_reports,
         "holdout_episodes": arm_rows,
         "all_qwen_telemetry": client.telemetry(),
+        "concurrency": {
+            "max_workers": MAX_WORKERS,
+            "parallelism_scope": "between complete episodes only",
+            "controller_isolation": "private backend/controller per episode task",
+            "controller_server_mode": "fifo (local build requirement)",
+            "controller_startup": "serialized narrow load critical section",
+            "thor_start_and_action_timeout_s": THOR_TIMEOUT_S,
+            "qwen_request_timeout_s": client.timeout,
+            "qwen_request_retries": client.retries,
+            "retry_backoff": "exponential 1.5 * 2**attempt seconds",
+            "serial_parallel_check": serial_parallel,
+            "phases": concurrency_phases,
+            "n_main_episode_tasks": sum(x["n_episodes"]
+                                        for x in concurrency_phases),
+            "parallel_phase_wall_clock_s": sum(x["wall_clock_s"]
+                                               for x in concurrency_phases),
+            "aggregate_episode_throughput_per_s": (
+                sum(x["n_episodes"] for x in concurrency_phases)
+                / max(sum(x["wall_clock_s"] for x in concurrency_phases), 1e-9)),
+            "episode_retries": sum(x["episode_retries"]
+                                   for x in concurrency_phases),
+        },
         "split_preparation_rejections": split["rejected"],
         "run_config": {"seed": seed, "max_steps": max_steps,
+                       "n_train_houses": n_train_houses,
+                       "n_holdout": n_holdout,
+                       "experience_limit": experience_limit,
+                       "max_workers": MAX_WORKERS,
                        "candidate_episodes_per_train_house": 2,
                        "intervention_per_active_train_house": 1},
         "wall_clock_s": time.monotonic() - started,
@@ -867,6 +1406,55 @@ def selftest():
 
     fake = FakeQwen()
     slot = experience_slot("IF mug THEN sink")
+    success_only = _arm_metrics([
+        {"reached": True, "spl": 0.5, "soft_spl": 0.5,
+         "path_ratio": 2.0, "backtrack_rate": 0.1},
+        # This deliberately bad early failure has an enticingly low raw ratio.
+        {"reached": False, "spl": 0.0, "soft_spl": 0.9,
+         "path_ratio": 0.1, "backtrack_rate": 0.0},
+    ])
+    empty_decision_rows = [{
+        "house_id": "house-a", "episode_id": "house-a:base0",
+        "category": "Mug", "regret_sum_m": 0.0,
+        "decision_evidence": [],
+    }]
+    empty_regret = _select_curriculum(
+        "regret", empty_decision_rows, np.random.RandomState(1))[0]
+    empty_diagnosed = _select_curriculum(
+        "diagnosed", empty_decision_rows, np.random.RandomState(1))[0]
+    recorder = _ChoiceRecorder(fake)
+    recorded_choice = recorder.choose("same prompt", 3)
+    replay = _ChoiceReplay(recorder.records)
+    replayed_choice = replay.choose("same prompt", 3)
+
+    class SemanticRetryQwen(QwenClient):
+        def __init__(self):
+            self.retries = 2
+            self.failed_attempts = 0
+            self._lock = threading.Lock()
+            self.responses = iter(["not-an-index", "1"])
+            self.complete_calls = 0
+
+        def complete(self, messages, max_tokens=24):
+            del messages, max_tokens
+            self.complete_calls += 1
+            return next(self.responses)
+
+    semantic_qwen = SemanticRetryQwen()
+    singleton_choice = semantic_qwen.choose("one", 1)
+    retried_choice = semantic_qwen.choose("two", 2)
+    fallback_spec = _target_preserving_fallback_spec({
+        "generation_params": {
+            "distractor_near_frontier": True,
+            "target_deeper": True,
+        },
+        "_target_category": "Mug",
+        "_anchor_quantile": 0.4,
+    })
+    move_candidates = _target_move_candidates(
+        [1.0, 0.4, 1.0], [3.0, 0.0, 1.0],
+        [[2.0, 0.0, 1.0], [1.0, 0.0, 2.0], [0.0, 0.0, 1.0]])
+    timeout_backend = _new_thor_backend()
     # The selftest avoids a simulator dependency and tests the red-line helpers.
     rows = {arm: [{"reached": False, "spl": 0.0,
                    "path_ratio": 1.0 + 0.1 * i + 0.01 * ARMS.index(arm),
@@ -880,6 +1468,38 @@ def selftest():
         ("pairwise detector sees distinct vectors", sanity["arms_all_distinct"] == 1),
         ("random ceiling detector", sanity["random_arm_sr_below_095"] == 1),
         ("house disjoint detector", sanity["holdout_house_disjoint"] == 1),
+        ("serial/parallel gate present",
+         sanity["serial_parallel_identical"] == 1),
+        ("early failure cannot improve path_ratio",
+         abs(success_only["path_ratio"] - 2.0) < 1e-12
+         and success_only["path_ratio_n"] == 1
+         and success_only["n_failure"] == 1),
+        ("failed SoftSPL excluded",
+         abs(success_only["SoftSPL"] - 0.5) < 1e-12),
+        ("zero-decision regret/diagnosed use fixed registered anchor",
+         empty_regret["anchor_quantile"] == ANCHOR_QUANTILES[0]
+         and empty_diagnosed["anchor_quantile"] == ANCHOR_QUANTILES[0]),
+        ("serial choice record/replay is exact",
+         recorded_choice == replayed_choice == 2 and replay.index == 1),
+        ("singleton choice and semantic retry are bounded",
+         singleton_choice == 0 and retried_choice == 1
+         and semantic_qwen.complete_calls == 2
+         and semantic_qwen.failed_attempts == 1),
+        ("target fallback retains distractor and same-house fields",
+         fallback_spec["generation_params"]["distractor_near_frontier"] is True
+         and fallback_spec["generation_params"]["target_deeper"] is False
+         and fallback_spec["_target_category"] == "Mug"
+         and fallback_spec["_anchor_quantile"] == 0.4),
+        ("target fallback candidates preserve exact one-metre move",
+         bool(move_candidates)
+         and all(abs(float(np.linalg.norm(
+             np.asarray(row["destination"])[[0, 2]]
+             - np.asarray([1.0, 1.0]))) - TARGET_MOVE_DISTANCE_M) < 1e-9
+                 for row in move_candidates)
+         and move_candidates[0]["offset_degrees"] == 0),
+        ("THOR action/start receive timeouts configured",
+         timeout_backend.controller_kwargs["server_timeout"] == 90
+         and timeout_backend.controller_kwargs["server_start_timeout"] == 90),
         ("exact model default", load_credentials()["model"] == "qwen3.7-flash"),
         ("no rendered-image policy input", "render" not in QwenFrontierBody._choose.__code__.co_names),
     ]
@@ -895,6 +1515,9 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--max-steps", type=int, default=60)
     ap.add_argument("--seed", type=int, default=41)
+    ap.add_argument("--n-train-houses", type=int, default=40)
+    ap.add_argument("--n-holdout", type=int, default=100)
+    ap.add_argument("--experience-limit", type=int, default=20)
     ap.add_argument("--pilot", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
@@ -905,7 +1528,10 @@ def main():
     if args.pilot:
         run_pilot(args.corpus, args.out, max_steps=args.max_steps, seed=args.seed)
     else:
-        run_bakeoff(args.corpus, args.out, max_steps=args.max_steps, seed=args.seed)
+        run_bakeoff(
+            args.corpus, args.out, max_steps=args.max_steps, seed=args.seed,
+            n_train_houses=args.n_train_houses, n_holdout=args.n_holdout,
+            experience_limit=args.experience_limit)
     return 0
 
 
