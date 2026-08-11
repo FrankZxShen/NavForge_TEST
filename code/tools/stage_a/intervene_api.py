@@ -119,13 +119,178 @@ class InterveneBackend(object):
         不猜、不放行（和 `knob_dsl_semantic.validate_spec` 同一个纪律）。
         """
         gp = dict(spec.get("generation_params") or {})
-        rec = {"added": [], "moved": [], "ignored_keys": []}
+        placebo = bool(spec.get("_placebo", False))
+        rec = {"added": [], "moved": [], "ignored_keys": [],
+               "spawn_failures": [], "placebo": placebo,
+               "placement_basis": "deterministic quantiles of backend reachable()"}
         known = {"distractor_near_frontier", "target_deeper",
                  "visible_non_target_categories", "distinct_room_types",
                  "furniture_per_room_min", "target_room_association", "n_worlds"}
         for k in gp:
             if k not in known:
                 rec["ignored_keys"].append(k)
+
+        # Compile the closed generation vocabulary into actual contract calls.
+        # The upper layer deliberately knows nothing about THOR/SPEAR.  Categories
+        # are selected only from list_objects(), because both real backends can
+        # duplicate only assets already present in the loaded base world.
+        points = np.asarray(self.reachable(), dtype=float)
+        objects = self.list_objects()
+        structural = ("floor", "wall", "ceiling", "door", "window", "room")
+        categories = sorted({str(o.get("category", "")) for o in objects
+                             if o.get("category") and not any(
+                                 token in str(o.get("category", "")).casefold()
+                                 for token in structural)})
+        if points.ndim != 2 or points.shape[0] == 0 or not categories:
+            rec["compile_error"] = "loaded world has no reachable points or spawnable categories"
+            return rec
+
+        preferred = ["AlarmClock", "Apple", "BaseballBat", "BasketBall", "Bowl",
+                     "GarbageCan", "HousePlant", "Laptop", "Mug", "SprayBottle",
+                     "Television", "Vase", "Bed", "Sofa", "Sink", "Toilet"]
+        neutral = ["Chair", "Bottle", "Book", "DeskLamp", "Painting", "Pillow",
+                   "RemoteControl", "TableTopDecor", "TeddyBear", "Box"]
+        first = neutral if placebo else preferred
+        category_lookup = {c.casefold(): c for c in categories}
+        chosen_pool = [category_lookup[c.casefold()] for c in first
+                       if c.casefold() in category_lookup]
+        chosen_pool.extend(c for c in categories if c not in chosen_pool)
+
+        n_distractors = (int(gp.get("visible_non_target_categories", 0))
+                         if gp.get("distractor_near_frontier") else 0)
+        room_types = list(gp.get("distinct_room_types") or [])
+        per_room = int(gp.get("furniture_per_room_min", 0)) if room_types else 0
+        requested_signature = len(room_types) * per_room
+        n_target = int(bool(gp.get("target_deeper") or gp.get("target_room_association")))
+        # Targets already exist in the selected ProcTHOR houses.  Moving that
+        # actual instance is a more faithful intervention than duplicating a
+        # second "target proxy" (and THOR cannot duplicate some static types,
+        # notably Toilet).  Spawn budget therefore covers distractors/signature
+        # objects only; treatment and placebo each move one existing target.
+        # A backend may expose room-aware reachable anchors without expanding
+        # the public 10-method contract.  ProcTHOR does; generic/stub backends
+        # retain deterministic whole-world anchors for conformance development.
+        room_slots = []
+        room_provider = getattr(self, "room_spawn_points", None)
+        if room_types and callable(room_provider):
+            room_points = room_provider(room_types, per_room)
+            for room in room_types:
+                norm_room = str(room).casefold().replace("livingroom", "living room")
+                for p in room_points.get(norm_room, []):
+                    room_slots.append((norm_room, list(p)))
+            missing_rooms = [str(r) for r in room_types
+                             if not room_points.get(
+                                 str(r).casefold().replace("livingroom", "living room"))]
+            rec["room_constraints"] = {
+                "requested": room_types, "missing": missing_rooms,
+                "placement": "inside ProcTHOR room floor polygons"}
+        else:
+            missing_rooms = []
+            room_slots = [(str(room), None) for room in room_types
+                          for _ in range(per_room)]
+            if room_types:
+                rec["room_constraints"] = {
+                    "requested": room_types, "missing": [],
+                    "placement": "backend has no room polygon provider; global anchors"}
+        n_signature = len(room_slots)
+        n_spawn = n_distractors + n_signature
+        rec["requested"] = {"distractor_spawns": n_distractors,
+                            "room_signature_spawns": requested_signature,
+                            "target_spawns": 0,
+                            "total_spawns": n_distractors + requested_signature,
+                            "move_operations": n_target,
+                            "distinct_room_types": room_types}
+        if n_spawn == 0 and n_target == 0:
+            return rec
+
+        # Spread actions throughout the same base house; treatment and placebo
+        # use identical anchors and action counts, changing only categories.
+        ids = np.linspace(0, len(points) - 1, n_distractors + n_target,
+                          dtype=int).tolist()
+        global_anchors = [points[i].tolist() for i in ids]
+        spawn_anchors = list(global_anchors[:n_distractors])
+        fallback_ids = np.linspace(0, len(points) - 1, max(n_signature, 1),
+                                   dtype=int).tolist()
+        for i, (_room, point) in enumerate(room_slots):
+            spawn_anchors.append(point if point is not None
+                                 else points[fallback_ids[i]].tolist())
+        deep_anchor = (global_anchors[-1] if n_target else points[-1].tolist())
+        # Treatment changes the task-relevant target; placebo moves a neutral
+        # category selected through derive_placebo at the orchestration layer.
+        target_name = str(spec.get("_target_category")
+                          or ("Chair" if placebo else "Toilet"))
+        target_category = category_lookup.get(target_name.casefold())
+        rec["target_category"] = target_category
+        room_preferences = {
+            "bedroom": ["Bed", "AlarmClock", "Pillow"],
+            "kitchen": ["Bowl", "Mug", "Apple"],
+            "living room": ["Sofa", "Television", "HousePlant"],
+            "office": ["Laptop", "DeskLamp", "Book"],
+        }
+        for i in range(n_spawn):
+            room_pool = []
+            if i < n_distractors or placebo:
+                primary = chosen_pool[i % len(chosen_pool)]
+            else:
+                room, _point = room_slots[i - n_distractors]
+                names = room_preferences.get(room, preferred)
+                room_pool = [category_lookup[name.casefold()] for name in names
+                             if name.casefold() in category_lookup]
+                room_offset = sum(1 for prev, _ in room_slots[:i - n_distractors]
+                                  if prev == room)
+                wanted = names[room_offset % len(names)]
+                primary = category_lookup.get(wanted.casefold(),
+                                              chosen_pool[i % len(chosen_pool)])
+            candidates = ([primary]
+                          + [c for c in room_pool if c != primary]
+                          + [c for c in chosen_pool
+                             if c != primary and c not in room_pool])
+            # Runtime duplication is asset-dependent: e.g. a static painting
+            # may fail while a pickupable book succeeds.  Retry *at the same
+            # anchor* within the arm's closed category pool.  Thus a failed
+            # prefab never silently makes treatment/placebo realized budgets
+            # unequal, and no house is selected or rejected for the outcome.
+            for category in candidates:
+                oid = self.spawn(category, spawn_anchors[i], blocking=False)
+                if oid:
+                    row = {"id": oid, "category": category,
+                           "position": spawn_anchors[i], "slot": i}
+                    rec["added"].append(row)
+                    break
+                rec["spawn_failures"].append({"category": category,
+                                              "position": spawn_anchors[i],
+                                              "slot": i})
+
+        # Move an existing target one metre toward a deterministic deep anchor.
+        # Fixed displacement makes treatment/placebo physical strength exactly
+        # comparable while their semantic category differs.
+        current_objects = self.list_objects()
+        target_options = [o for o in current_objects
+                          if str(o.get("category", "")).casefold()
+                          == str(target_category or "").casefold()]
+        if n_target and target_options:
+            target = target_options[0]
+            source = np.asarray(target["position"], dtype=float)
+            deep = np.asarray(deep_anchor, dtype=float)
+            direction = deep[[0, 2]] - source[[0, 2]]
+            norm = float(np.linalg.norm(direction))
+            if norm < 1e-9:
+                direction = np.asarray([1.0, 0.0])
+                norm = 1.0
+            destination = source.copy()
+            destination[[0, 2]] += direction / norm
+            destination = destination.tolist()
+            if self.move(target["id"], destination):
+                rec["moved"].append({"id": target["id"],
+                                     "category": target["category"],
+                                     "from": source.tolist(), "to": destination,
+                                     "distance": float(np.linalg.norm(
+                                         source[[0, 2]]
+                                         - np.asarray(destination)[[0, 2]]))})
+        self.rebuild_nav()
+        rec["realized"] = {"n_added": len(rec["added"]),
+                           "n_moved": len(rec["moved"]),
+                           "n_spawn_failures": len(rec["spawn_failures"])}
         return rec
 
 
@@ -151,7 +316,7 @@ class StubBackend(InterveneBackend):
     def load(self, scene_id):
         self._scene = scene_id
         self._objs, self._next = {}, 0
-        for c in ("bed", "table", "chair", "lamp", "sink", "sofa"):
+        for c in ("bed", "table", "chair", "lamp", "sink", "sofa", "toilet"):
             self.spawn(c, self._rand_pos(), blocking=False)
         return True
 
@@ -376,6 +541,13 @@ def selftest():
     # 出词表的键要被记账，不能静默放行
     rec = base.apply_spec({"generation_params": {"target_deeper": True,
                                                  "make_it_cooler": 3}})
+    operational = {"generation_params": {"distractor_near_frontier": True,
+                                           "visible_non_target_categories": 3,
+                                           "target_deeper": True}}
+    op_t = StubBackend(seed=7); op_t.load("paired")
+    op_p = StubBackend(seed=7); op_p.load("paired")
+    rec_t = op_t.apply_spec(operational)
+    rec_p = op_p.apply_spec(dict(operational, _placebo=True))
 
     checks = [
         ("stub 过全部契约验收", all(r.values()), "%d/%d" % (sum(r.values()), len(r))),
@@ -391,6 +563,17 @@ def selftest():
         ("配对：处理臂测地更长", d_trt > d_ctrl, (round(d_ctrl, 2), round(d_trt, 2))),
         ("★ 出闭合词表的键被记账，不静默放行",
          rec["ignored_keys"] == ["make_it_cooler"], rec["ignored_keys"]),
+        ("★ apply_spec 真改同一底座：spawn + move 都落地",
+         len(rec_t["added"]) == 3 and len(rec_t["moved"]) == 1,
+         (len(rec_t["added"]), len(rec_t["moved"]))),
+        ("处理/安慰剂同预算、同位置，只换干预类别",
+         (len(rec_t["added"]) == len(rec_p["added"])
+          and [x["position"] for x in rec_t["added"]]
+          == [x["position"] for x in rec_p["added"]]
+          and [x["category"] for x in rec_t["added"]]
+          != [x["category"] for x in rec_p["added"]]),
+         ([x["category"] for x in rec_t["added"]],
+          [x["category"] for x in rec_p["added"]])),
         ("未知后端名报错", _raises(lambda: get_backend("nope")), "ok"),
         ("thor/spear 缺依赖时报人话（不是 ImportError 裸抛）",
          _friendly(lambda: get_backend("thor")) and _friendly(lambda: get_backend("spear")),

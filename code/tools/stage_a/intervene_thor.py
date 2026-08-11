@@ -82,6 +82,7 @@ class ThorBackend(InterveneBackend):
         self._grid = {}
         self._spawned = {}
         self._next_id = 0
+        self._house = None
         self.last_error = ""
 
     # ------------------------------------------------------------------
@@ -116,6 +117,7 @@ class ThorBackend(InterveneBackend):
         )
         args.update(self.controller_kwargs)
         self.controller = Controller(**args)
+        self._house = scene_id if isinstance(scene_id, dict) else None
         self.scene_id = (scene_id.get("id") or scene_id.get("scene")
                          or "procthor_house") if isinstance(scene_id, dict) else str(scene_id)
         self._spawned = {}
@@ -123,6 +125,44 @@ class ThorBackend(InterveneBackend):
         self.rebuild_nav()
         meta = self.controller.last_event.metadata
         return bool(meta.get("lastActionSuccess", True)) and len(self._reachable) > 0
+
+    def room_spawn_points(self, room_types, per_room):
+        """Return reachable anchors inside requested ProcTHOR room polygons."""
+        if not isinstance(self._house, dict):
+            return {}
+
+        def norm(value):
+            return str(value or "").casefold().replace("livingroom", "living room")
+
+        def inside(x, z, polygon):
+            hit = False
+            j = len(polygon) - 1
+            for i in range(len(polygon)):
+                xi, zi = float(polygon[i]["x"]), float(polygon[i]["z"])
+                xj, zj = float(polygon[j]["x"]), float(polygon[j]["z"])
+                if ((zi > z) != (zj > z)):
+                    cross = (xj - xi) * (z - zi) / (zj - zi) + xi
+                    if x < cross:
+                        hit = not hit
+                j = i
+            return hit
+
+        out = {}
+        for requested in room_types:
+            key = norm(requested)
+            polygons = [r.get("floorPolygon") or []
+                        for r in self._house.get("rooms", [])
+                        if norm(r.get("roomType")) == key]
+            eligible = [p for p in self._reachable
+                        if any(len(poly) >= 3 and inside(float(p[0]), float(p[2]), poly)
+                               for poly in polygons)]
+            if eligible:
+                take = np.linspace(0, len(eligible) - 1, int(per_room),
+                                   dtype=int).tolist()
+                out[key] = [eligible[i].tolist() for i in take]
+            else:
+                out[key] = []
+        return out
 
     # ------------------------------------------------------------------
     def _blocking_overlays(self):
@@ -325,7 +365,23 @@ class ThorBackend(InterveneBackend):
     def move(self, object_id, position):
         rec = self._spawned.get(object_id)
         if rec is None:
-            return False
+            # The contract permits moving an object returned by list_objects(),
+            # not just one created in this session.  This is required for a
+            # paired "move the target deeper" intervention when the target is a
+            # static ProcTHOR fixture such as Toilet.
+            obj = self._object_by_id(object_id)
+            if obj is None:
+                return False
+            pos = _vec3(position)
+            event = self._step(action="TeleportObject", objectId=object_id,
+                               positions=[_dict3(pos)],
+                               rotation=obj.get("rotation") or {"x": 0, "y": 0, "z": 0},
+                               forceAction=True, forceKinematic=True,
+                               allowTeleportOutOfHand=True, makeUnbreakable=True)
+            if not self._event_ok(event):
+                self.last_error = self._error(event)
+                return False
+            return True
         pos = _vec3(position)
         actual = [pos[0], pos[1] + float(rec.get("y_offset", 0.0)), pos[2]]
         event = self._step(action="TeleportObject", objectId=rec["physical_id"],
@@ -393,3 +449,4 @@ class ThorBackend(InterveneBackend):
                 self.controller.stop()
             finally:
                 self.controller = None
+                self._house = None
