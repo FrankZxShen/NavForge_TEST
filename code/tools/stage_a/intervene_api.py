@@ -298,8 +298,14 @@ def conformance(env, scene_id, verbose=True):
     r["move"] = bool(env.move(oid, [pos[0] + 0.5, pos[1], pos[2]]))
 
     # --- 干预要能改变可达性（否则"干预"是装饰） ---
+    #
+    # ⚠ 2026-08-11 修：原来把 blocker 放在**两点直线的中点**。小公寓里那就是路径上
+    #   （RoboTHOR 227 个可达点，过），但 10 房间的 ProcTHOR 大宅里绕得开
+    #   —— 实测 d0=16.25 m 纹丝不动，判了个**假 FAIL**。
+    #   改成放在**起点近旁**（沿 i→j 方向 2%），那必定在任何一条 i→j 路径上。
     if pts.shape[0] >= 2:
-        blocker = env.spawn("wall_block", list((pts[i] + pts[j]) / 2.0), blocking=True)
+        on_path = list(pts[i] + (pts[j] - pts[i]) * 0.02)
+        blocker = env.spawn("wall_block", on_path, blocking=True, radius=1.5)
         env.rebuild_nav()
         d2 = env.geodesic(pts[i], pts[j])
         r["intervention_changes_geodesic"] = (not math.isfinite(d2)) or d2 > d + 1e-6
