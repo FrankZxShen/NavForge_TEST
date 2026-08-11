@@ -68,12 +68,17 @@ class ThorBackend(InterveneBackend):
     conformance_spawn_category = "AlarmClock"
 
     def __init__(self, width=512, height=512, hfov=120.0, grid_size=0.25,
-                 visibility_distance=5.0, **controller_kwargs):
+                 visibility_distance=5.0, asset_directory=None,
+                 **controller_kwargs):
         self.width = int(width)
         self.height = int(height)
         self.hfov = float(hfov)
         self.grid_size = float(grid_size)
         self.visibility_distance = float(visibility_distance)
+        # Holodeck scenes reference Objaverse runtime assets.  Keeping hook
+        # construction inside the backend preserves the intervene_api boundary:
+        # callers pass only a directory and never import simulator internals.
+        self.asset_directory = asset_directory
         self.controller_kwargs = dict(controller_kwargs)
         self.controller = None
         self.scene_id = None
@@ -115,6 +120,17 @@ class ThorBackend(InterveneBackend):
             renderDepthImage=True,
             renderInstanceSegmentation=True,
         )
+        if self.asset_directory:
+            try:
+                from ai2thor.hooks.procedural_asset_hook import ProceduralAssetHookRunner
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Holodeck asset loading requires ProceduralAssetHookRunner: %s"
+                    % exc)
+            args["action_hook_runner"] = ProceduralAssetHookRunner(
+                asset_directory=self.asset_directory,
+                asset_symlink=True,
+                verbose=False)
         args.update(self.controller_kwargs)
         self.controller = Controller(**args)
         self._house = scene_id if isinstance(scene_id, dict) else None

@@ -9,6 +9,7 @@ navforge_work/
 API_KEY.txt
 *api_key*
 *API_KEY*
+!API_KEY.txt.example
 .env
 *.key
 secrets/

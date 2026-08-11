@@ -120,9 +120,21 @@ class InterveneBackend(object):
         """
         gp = dict(spec.get("generation_params") or {})
         placebo = bool(spec.get("_placebo", False))
+        # Card 41 operational placement knob.  It is deliberately outside the
+        # generation vocabulary: only four pre-registered reachable-point
+        # quantiles are legal, so curricula can select *where to intervene*
+        # without opening a continuous parameter search.
+        anchor_quantile = spec.get("_anchor_quantile")
+        legal_quantiles = (0.2, 0.4, 0.6, 0.8)
+        if anchor_quantile is not None:
+            anchor_quantile = float(anchor_quantile)
+            if not any(abs(anchor_quantile - q) < 1e-9 for q in legal_quantiles):
+                raise ValueError("_anchor_quantile must be one of %s" %
+                                 (legal_quantiles,))
         rec = {"added": [], "moved": [], "ignored_keys": [],
                "spawn_failures": [], "placebo": placebo,
-               "placement_basis": "deterministic quantiles of backend reachable()"}
+               "placement_basis": "deterministic quantiles of backend reachable()",
+               "anchor_quantile": anchor_quantile}
         known = {"distractor_near_frontier", "target_deeper",
                  "visible_non_target_categories", "distinct_room_types",
                  "furniture_per_room_min", "target_room_association", "n_worlds"}
@@ -205,8 +217,16 @@ class InterveneBackend(object):
 
         # Spread actions throughout the same base house; treatment and placebo
         # use identical anchors and action counts, changing only categories.
-        ids = np.linspace(0, len(points) - 1, n_distractors + n_target,
-                          dtype=int).tolist()
+        if anchor_quantile is None:
+            ids = np.linspace(0, len(points) - 1, n_distractors + n_target,
+                              dtype=int).tolist()
+        else:
+            spawn_index = int(round(anchor_quantile * (len(points) - 1)))
+            deep_index = int(round((1.0 - anchor_quantile) * (len(points) - 1)))
+            ids = ([spawn_index] * n_distractors) + ([deep_index] * n_target)
+            rec["placement_basis"] = (
+                "pre-registered reachable quantile %.1f; mirrored target anchor"
+                % anchor_quantile)
         global_anchors = [points[i].tolist() for i in ids]
         spawn_anchors = list(global_anchors[:n_distractors])
         fallback_ids = np.linspace(0, len(points) - 1, max(n_signature, 1),
