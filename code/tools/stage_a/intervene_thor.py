@@ -100,8 +100,12 @@ class ThorBackend(InterveneBackend):
         from ai2thor.controller import Controller
 
         self.close()
+        # ★ 2026-08-11：`scene` 可以是内置场景名（RoboTHOR），**也可以是一整个 house dict**
+        #   （ProcTHOR-10k 走 `prior.load_dataset` 拿到的就是 dict）。原来无条件 str()
+        #   会把 dict 变成字符串，ProcTHOR 那条路直接死在这里。
+        scene_arg = scene_id if isinstance(scene_id, dict) else str(scene_id)
         args = dict(
-            scene=str(scene_id),
+            scene=scene_arg,
             width=self.width,
             height=self.height,
             fieldOfView=self.hfov,
@@ -112,7 +116,8 @@ class ThorBackend(InterveneBackend):
         )
         args.update(self.controller_kwargs)
         self.controller = Controller(**args)
-        self.scene_id = str(scene_id)
+        self.scene_id = (scene_id.get("id") or scene_id.get("scene")
+                         or "procthor_house") if isinstance(scene_id, dict) else str(scene_id)
         self._spawned = {}
         self._next_id = 0
         self.rebuild_nav()

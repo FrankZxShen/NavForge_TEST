@@ -190,7 +190,11 @@ Infinigen 照样是内环的一等公民，只是它的角色从"每轮造新房
 4. **闸门指标一律来自 `derive_facts` / `probe_nav_reward` 的实算输出，不读手写汇总**
 5. **不动 `group_of` / 冻结先验表**（sha256 `48cd8df1bf59d6c804f5342c9c3f3c4e76e965b66e179edf8dc20693a22301b4`）
 6. **不改 `reference_body.py`**（冻结执行体，v6，E1/E2/E3 契约）
-7. **不改 SAGE 源码**
+7. **不改 SAGE 源码** —— **2026-08-11 修订**：改为「**SAGE 的改动必须具名、可见、可撤、带理由，
+   并经 PI 批准**」。红线的目的是防止悄悄改训练器导致不可复现、不可与原版对比，
+   不是禁止修 SAGE 自己的 bug。所有改动放 `patches/`，`patches/README.md` 记录病症/修法/影响面。
+   **已批准**：`0001-sage-navdataset-global-choice-index`（PI 2026-08-11）——
+   NavDataset 分组后重新编号，把 shuffle 抹掉，导致答案恒为 Image 0；卡 36–37 四轮训练结论作废的根因。
 8. **房子只从 `corpus list` 取**，不许直接 glob 目录
 9. **进模型上下文的文本一律英文**
 10. **产物一律回传并进 git**；key 不进任何回传文件
