@@ -1,0 +1,7 @@
+# mac 卡 44 · 必交产物（只列文件，不设数值判据）
+渲图 :: $WORK/c44_frames_index.json :: 500
+归因 :: $WORK/c44_failures.jsonl :: 1000
+归因 :: $WORK/c44_failure_clusters.json :: 500
+归因 :: $WORK/c44_thinking_ab.json :: 200
+生成 :: $WORK/c44_generation.jsonl :: 200
+交付 :: $WORK/c44_scene_pack/manifest.json :: 500
