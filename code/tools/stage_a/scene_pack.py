@@ -44,11 +44,13 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 
 #: 场景 JSON 里可能装物体的键。Holodeck 把物体分散在好几个列表里。
 _OBJECT_KEYS = ("objects", "floor_objects", "wall_objects", "small_objects",
                 "selected_objects")
+_OBJATHOR_ASSET_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
 def scene_asset_ids(scene):
@@ -107,9 +109,14 @@ def build(scenes_dir, asset_root, out, thor_commit="", copy_assets=True):
         dst = os.path.join(out, "scenes", name)
         shutil.copyfile(p, dst)
         ids = scene_asset_ids(sc)
-        wanted |= ids
+        runtime_ids = {aid for aid in ids if _OBJATHOR_ASSET_ID.fullmatch(aid)}
+        bundled_ids = ids - runtime_ids
+        wanted |= runtime_ids
         entries.append(dict(scene_summary(sc), file=name, sha256=_sha(dst),
-                            asset_ids=sorted(ids), n_assets=len(ids)))
+                            asset_ids=sorted(ids),
+                            runtime_asset_ids=sorted(runtime_ids),
+                            bundled_asset_ids=sorted(bundled_ids),
+                            n_assets=len(ids)))
 
     copied, total_bytes = [], 0
     for aid in sorted(wanted):
@@ -126,8 +133,13 @@ def build(scenes_dir, asset_root, out, thor_commit="", copy_assets=True):
             total_bytes += sum(os.path.getsize(os.path.join(r, f))
                                for r, _d, fs in os.walk(dst) for f in fs)
 
-    man = {"schema": "navforge.scene_pack.v1",
-           "n_scenes": len(entries), "n_unique_assets": len(wanted),
+    all_ids = {aid for e in entries for aid in e["asset_ids"]}
+    bundled_ids = {aid for e in entries for aid in e["bundled_asset_ids"]}
+    man = {"schema": "navforge.scene_pack.v2",
+           "n_scenes": len(entries), "n_unique_assets": len(all_ids),
+           "n_runtime_assets": len(wanted),
+           "n_bundled_thor_assets": len(bundled_ids),
+           "bundled_thor_asset_ids": sorted(bundled_ids),
            "n_assets_copied": len(copied),
            "assets_bytes": total_bytes,
            "assets_mb": round(total_bytes / 1048576, 1),
@@ -150,7 +162,7 @@ def _write_readme(out, man):
 不需要在这边再下 22 GB 的完整资产库。
 
 ```
-场景 %d 栋 ｜ 唯一资产 %d 个 ｜ 资产体积 %.1f MB
+场景 %d 栋 ｜ 唯一 assetId %d 个（外置 Objaverse %d / THOR 内置 %d）｜ 外置资产体积 %.1f MB
 ai2thor commit: %s
 ```
 
@@ -179,7 +191,8 @@ c = Controller(commit_id="%s", scene=house, action_hook_runner=hook,
 2. **收到后先跑一次完整性检查**：
    `python -m tools.stage_a.scene_pack check --pack <本目录>`
    缺资产会在加载时才炸，检查一次几秒钟。
-""" % (man["n_scenes"], man["n_unique_assets"], man["assets_mb"],
+""" % (man["n_scenes"], man["n_unique_assets"], man["n_runtime_assets"],
+       man["n_bundled_thor_assets"], man["assets_mb"],
        man["thor_commit"] or "（未记录，问 mac 侧）",
        man["thor_commit"] or "<commit>"))
 
@@ -202,7 +215,9 @@ def check(pack):
             continue
         if _sha(p) != e["sha256"]:
             tampered.append(e["file"])
-        for aid in e["asset_ids"]:
+        # Non-hex assetIds (e.g. Fridge_14, Laptop_21) are prefabs bundled in
+        # the pinned THOR player, not Objaverse runtime directories.
+        for aid in e.get("runtime_asset_ids", e["asset_ids"]):
             if aid not in have:
                 miss_asset.append((e["file"], aid))
     return {"ok": not (miss_scene or miss_asset or tampered),
@@ -225,20 +240,23 @@ def selftest():
         with open(os.path.join(d, "albedo.jpg"), "w") as fh:
             fh.write("x" * 100)
 
-    for aid in ("A1", "A2", "A3"):
+    a1, a2, a3 = ("1" * 32, "2" * 32, "3" * 32)
+    missing = "f" * 32
+    for aid in (a1, a2, a3):
         asset(aid)
 
     # ★ 物体故意分散在三个不同的键里 —— 漏读任何一个就会缺资产
     s1 = {"rooms": [{"roomType": "living room"}],
           "objects": [{"id": "sofa-0 (living room)", "object_name": "sofa-0",
-                       "roomId": "living room", "assetId": "A1"}],
-          "floor_objects": [{"object_name": "rug-0", "assetId": "A2"}],
-          "small_objects": [{"object_name": "mug-0", "assetId": "A3"}],
+                       "roomId": "living room", "assetId": a1}],
+          "floor_objects": [{"object_name": "rug-0", "assetId": a2}],
+          "small_objects": [{"object_name": "mug-0", "assetId": a3},
+                            {"object_name": "laptop-0", "assetId": "Laptop_21"}],
           "query": "a living room"}
     s2 = {"rooms": [{"roomType": "bedroom"}, {"roomType": "bathroom"}],
-          "objects": [{"object_name": "bed-0", "roomId": "bedroom", "assetId": "A1"},
+          "objects": [{"object_name": "bed-0", "roomId": "bedroom", "assetId": a1},
                       {"object_name": "toilet-0", "roomId": "bathroom",
-                       "assetId": "MISSING"}]}
+                       "assetId": missing}]}
     for n, s in (("s1.json", s1), ("s2.json", s2)):
         with open(os.path.join(sc_dir, n), "w", encoding="utf-8") as fh:
             json.dump(s, fh)
@@ -256,10 +274,11 @@ def selftest():
 
     checks = [
         ("两栋合法场景入包（坏 JSON 被剔除）", man["n_scenes"] == 2, man["n_scenes"]),
-        ("★ 三个键里的 assetId 都被收集（A1/A2/A3 + MISSING）",
-         man["n_unique_assets"] == 4, man["n_unique_assets"]),
+        ("★ 三个键里的外置 assetId 都被收集，内置 prefab 也记账",
+         man["n_unique_assets"] == 5 and man["n_runtime_assets"] == 4
+         and man["bundled_thor_asset_ids"] == ["Laptop_21"], man["n_unique_assets"]),
         ("★ 缺失的资产被点名，不静默放过",
-         "MISSING" in man["missing_assets"], list(man["missing_assets"])),
+         missing in man["missing_assets"], list(man["missing_assets"])),
         ("存在的资产真的被复制进来", man["n_assets_copied"] == 3, man["n_assets_copied"]),
         ("坏 JSON 记进 unreadable_scenes", len(man["unreadable_scenes"]) == 1,
          man["unreadable_scenes"]),

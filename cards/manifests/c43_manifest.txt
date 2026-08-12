@@ -1,0 +1,12 @@
+# mac 卡 43 · 必交文件（只检查存在，不设数值下限）
+场景生成 :: $WORK/c43_generation.jsonl
+场景生成 :: $WORK/c43_scenes/*.json
+ObjectNav :: $WORK/c43_episodes.jsonl
+ObjectNav :: $WORK/c43_load_failures.jsonl
+失败原因 :: $WORK/c43_failures.jsonl
+失败原因 :: $WORK/c43_failure_clusters.json
+定向生成 :: $WORK/c43_targeted/*.json
+第一批场景包 :: $WORK/c43_scene_pack/manifest.json
+第一批场景包 :: $WORK/c43_scene_pack/README.md
+定向场景包 :: $WORK/c43_targeted_pack/manifest.json
+定向场景包 :: $WORK/c43_targeted_pack/README.md
