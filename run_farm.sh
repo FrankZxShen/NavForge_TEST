@@ -45,6 +45,15 @@ preflight() {
     && echo "  [OK]   凭据在 ~/.navforge/credentials" \
     || { echo "  [FAIL] 缺 ~/.navforge/credentials"; bad=1; }
 
+  # ★ 权重离线自检：第一次跑批 27 次失败里 21 次是 HF 联网校验 SSL 挂掉
+  python -c "
+import sys; sys.path.insert(0,'.')
+from tools.stage_a.recipe_farm import check_weights
+ok,_ = check_weights('.')
+sys.exit(0 if ok else 1)" >/dev/null 2>&1 \
+    && echo "  [OK]   CLIP / SBERT 权重可离线加载" \
+    || { echo "  [FAIL] 权重离线加载失败 —— 见下方 ModelScope 兜底"; bad=1; }
+
   # 配置不存在就生成一份默认的
   [ -f "$CONFIG" ] || python -m tools.stage_a.recipe_farm init --config "$CONFIG" \
       --work "$WORK" --repo "$NAVFORGE" >/dev/null
@@ -64,7 +73,12 @@ PY
   [ $? -ne 0 ] && bad=1
   echo "  配置：$CONFIG"
   if [ "$bad" -ne 0 ]; then
-    echo "!! 自检没过。改好 $CONFIG 里的路径再跑。"; return 1
+    echo "!! 自检没过。改好 $CONFIG 里的路径再跑。"
+    echo "   权重缺失时（在 $CONDA_ENV 里跑）："
+    echo "     pip install modelscope"
+    echo "     modelscope download --model AI-ModelScope/CLIP-ViT-L-14-laion2B-s32B-b82K"
+    echo "     modelscope download --model AI-ModelScope/all-mpnet-base-v2"
+    return 1
   fi
   python -m tools.stage_a.recipe_farm status --config "$CONFIG"
   return 0

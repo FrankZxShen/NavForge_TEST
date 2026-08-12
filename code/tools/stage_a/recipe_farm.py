@@ -44,6 +44,8 @@ import tarfile
 import time
 
 _MOD = "tools.stage_a.c43_pipeline"
+#: ledger 里代表"这栋不用再做"的状态。**c43_pipeline 用 generated，不是 ok。**
+_DONE_STATUS = ("generated", "existing", "ok")
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +95,10 @@ def done_jobs(ledger):
                 r = json.loads(line)
             except ValueError:
                 continue
-            if r.get("kind") == "generation" and r.get("status") in ("ok", "existing"):
+            # ⚠ c43_pipeline 写的是 "generated"（成功）/ "existing"（已在盘上）/
+            #   "failed"。2026-08-12 修：原来只认 "ok"/"existing"，导致 33 栋已生成
+            #   的房子在续跑时被判为未完成、整批重做。
+            if r.get("kind") == "generation" and r.get("status") in _DONE_STATUS:
                 if r.get("job_id"):
                     ok.add(r["job_id"])
     return ok
@@ -125,9 +130,17 @@ def run_one(cfg, job, log):
     t0 = time.time()
     # ★ 外层再套一层硬超时：内层 SIGALRM 偶尔杀不掉卡在 C 扩展里的调用
     hard = int(cfg.get("timeout_min", 25) * 60) + 120
+    # ★★ 2026-08-12：第一次跑批 27 次失败里有 21 次是
+    #   `FileNotFoundError: Failed to download open_clip_pytorch_model.bin …
+    #    SSLError: CERTIFICATE_VERIFY_FAILED (huggingface.co)`
+    #   —— **权重本来就在本地**（CLIP 1.59 GB / SBERT 3.6 GB，离线加载实测都成功），
+    #   是 HF 每次启动都去联网校验，网络一抖就整栋失败。强制离线即可。
+    env = dict(os.environ)
+    env.update({"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+                "HF_DATASETS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1"})
     try:
         p = subprocess.run(cmd, cwd=cfg["code_dir"], capture_output=True,
-                           text=True, timeout=hard)
+                           text=True, timeout=hard, env=env)
         ok = p.returncode == 0
         why = "" if ok else (p.stderr or p.stdout or "")[-300:].replace("\n", " ")
     except subprocess.TimeoutExpired:
@@ -139,6 +152,23 @@ def run_one(cfg, job, log):
     return ok, dt, why
 
 
+
+def check_weights(code_dir):
+    """开跑前确认两个权重能**离线**加载。缺了就早报，别等 60 栋各挂一次。"""
+    probe = (
+        "import os,sys\n"
+        "os.environ['HF_HUB_OFFLINE']='1'; os.environ['TRANSFORMERS_OFFLINE']='1'\n"
+        "import open_clip\n"
+        "open_clip.create_model_and_transforms('ViT-L-14', pretrained='laion2b_s32b_b82k')\n"
+        "from sentence_transformers import SentenceTransformer\n"
+        "SentenceTransformer('all-mpnet-base-v2', device='cpu')\n"
+        "print('WEIGHTS_OK')\n")
+    r = subprocess.run([sys.executable, "-c", probe], cwd=code_dir,
+                       capture_output=True, text=True, timeout=600)
+    ok = "WEIGHTS_OK" in (r.stdout or "")
+    return ok, ((r.stderr or r.stdout or "")[-400:] if not ok else "")
+
+
 def farm(cfg):
     os.makedirs(cfg["scene_dir"], exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(cfg["ledger"])) or ".", exist_ok=True)
@@ -148,6 +178,17 @@ def farm(cfg):
         print(line, flush=True)
         with open(cfg["log"], "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
+
+    ok_w, why_w = check_weights(cfg["code_dir"])
+    log("权重离线自检 %s" % ("OK" if ok_w else "**FAIL**"))
+    if not ok_w:
+        log(why_w)
+        log("权重缺失。ModelScope 兜底（在 holodeck-mac 里跑）：")
+        log("  pip install modelscope")
+        log("  modelscope download --model AI-ModelScope/CLIP-ViT-L-14-laion2B-s32B-b82K")
+        log("  modelscope download --model AI-ModelScope/all-mpnet-base-v2")
+        log("下完把文件放进 ~/.cache/huggingface/hub 对应目录后重跑。")
+        return {"planned": 0, "skipped": 0, "ok": 0, "fail": 0, "weights_missing": True}
 
     jobs = plan(cfg)
     already = done_jobs(cfg["ledger"])
