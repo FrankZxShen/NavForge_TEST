@@ -1,8 +1,20 @@
 # WORKFLOW · Ubuntu（训练服务）· Agent 可执行
 
-> **读者是一个在 Ubuntu 上干活的 Agent。**
-> 按 `GOALS.md` 的三机分工，**Ubuntu 只做一件事：GRPO 训 π。**
-> 采数在 mac，验证与诊断也在 mac。**Ubuntu 掉线只挡训练那一格。**
+> ## ⚠ 先读这一段（2026-08-13 补注）
+>
+> **本文写于 2026-08-10 Ubuntu 掉线当天，其后卡 41 / 43 / 44 推翻了其中三条。**
+> 遇到冲突时，**以 `HANDOFF_UBUNTU_2026-08-12.md` 为准**，不以本文为准：
+>
+> | 本文哪里 | 写的 | 已被推翻为 |
+> |---|---|---|
+> | B0.5 表 | ProcTHOR-10k「已判 verdict D，默认不要」 | **卡 41 证伪** —— stock `ai2thor 5.0.0` + `prior.load_dataset` 直接可用 |
+> | B0.6 表 | Holodeck「生成器已崩，造不出来了」 | **卡 43/44 + 农场造出 77 栋**，全在上传包里 |
+> | 卷首 | 「Ubuntu **只做一件事**：GRPO 训 π」 | HANDOFF 另派了**渲 CG-DATA + 失败归因 + 回传 recipe** |
+>
+> 外部依赖（Holodeck / objathor / CLIP / SBERT / THOR commit）的确切版本与装法，
+> **一律看 `SETUP_EXTERNAL.md`**，本文 B0 只讲仓库自身。
+>
+> 三机分工见 `GOALS.md`。**Ubuntu 掉线挡的是训练那一格，采数与诊断在 mac。**
 >
 > 本文同时包含 **B0 从零 bootstrap**（换新机器时用）。
 
@@ -20,16 +32,35 @@ Linux x86_64 ｜ NVIDIA **≥40 GB 显存**（卡 36 在 40 GB A100 上勉强，
 ## B0.2 环境（**照 SAGE README 的 pin，别自己挑更新的版本**）
 
 ```bash
+# ① 训练环境（SAGE / verl / GRPO）
 conda create -n szxnzero python=3.9 -y && conda activate szxnzero
 # habitat-sim 0.2.5 + py3.9 是 SAGE 的 pin，不要升
-pip install -r $NAVFORGE/SAGE/requirements.txt
-pip install ai2thor prior          # 只有需要在本机渲染时才装
+pip install -r $NAVFORGE/SAGE/Evolution/requirements.txt     # ★ 注意是 Evolution/ 下面
+                                                             #   $NAVFORGE/SAGE/requirements.txt 不存在
+
+# ② 渲染环境（只有需要在本机渲 CG-DATA 时才建；和 ① 分开，别混）
+conda create -n thor-render python=3.10 -y && conda activate thor-render
+pip install -r $NAVFORGE/requirements-thor-env.txt
 ```
+
+**要加载上传包里那 77 栋 Holodeck 房子，`ai2thor` 必须是特定 commit，不是 5.0.0。**
+装法与三条加载约定见 `SETUP_EXTERNAL.md` §2；实测跑通的完整版本快照在 `envs/*.freeze.txt`。
 
 ## B0.3 拷什么过来
 
-**整个仓库**（约 50 MB，含 code / cards / receipts / SAGE）。**不需要拷任何数据集** ——
-RoboTHOR 场景随 ai2thor 自动下载，Qwen 权重从 HF 拉。
+**① 整个仓库**（约 150 MB，含 code / cards / receipts / SAGE / envs / patches）。
+
+**② `navforge_upload_2026-08-13.tar.gz`（462 MB）—— 单独 scp，不在 git 里。**
+
+```
+77 栋 Holodeck 场景 + 1073 个 Objaverse 资产 + 失败聚类 + 生成账本
+sha256  271cafb9cd8a7784924daeb73c807a4d6235578ffe37773c1a5f3c606fd17555
+```
+
+**这个包不可重建** —— 重生成要 23 GB objathor + LLM 调用 + 一整晚，且结果不同。
+收到先 `python -m tools.scene_pack check --pack .`（几秒，期望 77 scenes / 0 missing）。
+
+RoboTHOR 场景随 ai2thor 自动下载，Qwen 权重从 HF/ModelScope 拉，都不用拷。
 
 ```bash
 export NAVFORGE=/path/to/navforge
@@ -56,9 +87,14 @@ done
 
 | 资产 | 体积 | 何时拉 |
 |---|---|---|
-| ai2thor Unity 构建 | ~3–5 GB | 首次 `Controller()` |
+| ai2thor Unity 构建 | ~3–5 GB | 首次 `Controller()`（**每个 commit 各一份**） |
 | Qwen3-VL-2B-Instruct | ~4 GB | 首次训练 |
-| ProcTHOR-10k（可选） | ~500 MB | **已判 verdict D，默认不要** |
+| ProcTHOR-10k | ~500 MB | `prior.load_dataset("procthor-10k")` —— **可用**，见下 |
+
+> ⚠ **本表原写「ProcTHOR-10k 已判 verdict D，默认不要」，那是错的。**
+> 卡 41 在 mac 上实测：stock `ai2thor 5.0.0` + `prior.load_dataset` 直接通，
+> schema 已是 1.0.0、2541 个可达点、`objectType == Undefined` 计数为 **0**。
+> ProcTHOR 现在是**几何底座对照组**（对比 Holodeck 的语义房型），不是废弃项。
 
 ## B0.6 已知丢失、不可重下的
 
@@ -67,10 +103,14 @@ done
 | CG-DATA-RT 910/442 + 2497 张图 | ✅ mac 重渲，约 2.5 h |
 | checkpoint `global_step_20` | ✅ 重训 |
 | corpus 里 172 栋 ProcTHOR JSON | ✅ `prior.load_dataset` 重下 |
-| **corpus 里 5 栋 Holodeck 房子** | ❌ **生成器已崩，造不出来了** |
+| ~~corpus 里 5 栋 Holodeck 房子~~ | ✅ **已作废** —— 见下 |
 | `c30_houses` 16 栋 | ❌ 卡 34 已确认永久丢失 |
+| **上传包那 77 栋 + 1073 资产** | ⚠ 技术上可重生成，但**要 23 GB objathor + LLM + 一整晚，且结果不同** ⇒ 当作不可重建，务必留档 |
 
-**除了那 5 栋 Holodeck，一切可重建。**
+> ⚠ **本表原写 Holodeck「生成器已崩，造不出来了」，那是错的** ——
+> 那是 Ubuntu 上的环境问题，不是 Holodeck 的问题。
+> **卡 43 造了 22 栋，卡 44 造了 14 栋，农场又造了 55 栋，合计 77 栋，全在上传包里。**
+> mac 上 Holodeck 完全可用，装法见 `SETUP_EXTERNAL.md` §1。
 
 ---
 

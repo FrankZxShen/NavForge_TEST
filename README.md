@@ -15,9 +15,23 @@
 | **`GOALS.md`** | **最终目标、要拿出的四个数、三机分工、红线** | **所有人，先读这个** |
 | `logs/idea.md` | 研究构想 v7（349 行，含 C1–C5、两次转向、D1–D9 决策记录） | 想理解「为什么这么做」 |
 | `WORKFLOW_MAC.md` | mac 上的可执行流程：离线采数 / 导航验证 / 旋钮自扩展 | mac 上干活的 Agent |
-| `WORKFLOW_UBUNTU.md` | Ubuntu 上的可执行流程：**只做 GRPO 训练** + 从零 bootstrap | Ubuntu 上干活的 Agent |
+| **`HANDOFF_UBUNTU_2026-08-12.md`** | **上传包怎么用 + 8 张卡踩过的坑**（与下面那份冲突时**以本份为准**） | **Ubuntu 上干活的 Agent** |
+| **`SETUP_EXTERNAL.md`** | **仓库外部依赖的全部版本与装法**：Holodeck / objathor 23 GB / CLIP+SBERT / THOR commit / API key | **换任何一台新机器，先读这个** |
+| `WORKFLOW_UBUNTU.md` | Ubuntu 工作流 + B0 从零 bootstrap（⚠ 卷首有 2026-08-13 补注：三条已被卡 41/43 推翻） | Ubuntu 上干活的 Agent |
 | `cards/` | 50 张执行卡，按时间顺序就是完整的工作史 | 溯源某个决定 |
 | `receipts/` | 18 份回执解包后的产物（**Ubuntu 上所有实验的唯一存世快照**） | 复核任何数字 |
+| `envs/*.freeze.txt` | 三个 conda env 的完整 `pip freeze`（实测跑通的快照） | 版本对不上时来查 |
+
+### ⚠ 仓库之外还有一个包
+
+```
+navforge_upload_2026-08-13.tar.gz   462 MB   走 scp，不在 git 里
+sha256  271cafb9cd8a7784924daeb73c807a4d6235578ffe37773c1a5f3c606fd17555
+77 栋 Holodeck 场景 + 1073 个 Objaverse 资产 + 失败聚类 + 生成账本
+```
+
+**没有这个包，仓库里的代码跑不出场景。** 场景 JSON 的补档（农场 55 栋 + 卡 44 定向 14 栋）
+在 `receipts/_tarballs/navforge_card45_farm_receipt.tar.gz`，**但只有 JSON、没有资产**。
 
 ---
 
@@ -25,8 +39,13 @@
 
 ```
 GOALS.md              最终目标 · 四个数 · 三机分工 · 红线
+SETUP_EXTERNAL.md     ★ 外部依赖全部版本与装法（Holodeck/objathor/CLIP/THOR commit/key）
+HANDOFF_UBUNTU_*.md   ★ 上传包怎么用 + 8 张卡的坑（与 WORKFLOW_UBUNTU 冲突时以它为准）
 WORKFLOW_MAC.md       mac 工作流（A 采数 / C 验证与自扩展 / 栅格线）
 WORKFLOW_UBUNTU.md    Ubuntu 工作流（B 训练）+ B0 从零 bootstrap
+requirements-thor-env.txt    加载场景 / 渲图（ai2thor 5.0.0，另附 commit build 装法）
+requirements-holodeck.txt    生成场景（只有要再生成才需要）
+envs/*.freeze.txt            三个 conda env 的完整快照（holodeck-mac / thor-mac / sagenav-mac）
 code/                 72 个 stage_a 工具 + sim/ue_bridge.py + pipeline/
   tools/stage_a/      32 个带 --selftest
   sim/ue_bridge.py    UE5/SPEAR 12 方法 SimEnv 契约（W29 验收 8/8）

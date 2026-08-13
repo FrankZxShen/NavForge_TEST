@@ -8,15 +8,43 @@
 
 # 一、你收到的东西
 
-| 包 | 场景 | 资产 | 体积 | 来源 |
-|---|---|---|---|---|
-| `c43_scene_pack` | **22** | 522 外置 + 65 内置 | 252 MB | 第一批通用场景 |
-| `c43_targeted_pack` | **7** | 352 + 42 | 148 MB | 按长 recipe 定向生成 |
-| `c44_scene_pack` | **14** | 435 + 53 | 191 MB | 按短 recipe 定向生成 |
-| **合计** | **43 栋** | | **591 MB** | 三个包 `check` 全过、缺失资产 0 |
+> **⚠ 2026-08-13 更新：本节原写"三个包 / 43 栋"，已作废。**
+> 场景农场又跑出 55 栋，全部合并成**一个包**上传。以下是现状。
+
+```
+navforge_upload_2026-08-13.tar.gz        462 MB
+sha256  271cafb9cd8a7784924daeb73c807a4d6235578ffe37773c1a5f3c606fd17555
+```
+
+| 场景族 | 数量 | 来源 |
+|---|---|---|
+| `initial_*` | **22** | 卡 43 第一批通用场景 |
+| `farm_*` | **55** | 场景农场按 6 条 recipe 跑批（成功率 60%） |
+| **合计** | **77 栋** | 1073 个资产 / 491.7 MB ｜ `check` 过、缺失 0、篡改 0 |
+
+```
+房间数 中位 6（2–11）   实际放置物体 中位 77（37–269）
+含 ≥2 卧室 28 栋 ｜ 含 ≥2 卫生间 6 栋 ｜ 含走廊 52 栋
+```
+
+> ⚠ **数物体时别把几个键相加。** 场景 JSON 有 5 个 object 键，
+> `objects` 已经是大件的总表，与 `floor_objects` / `wall_objects` **重叠**
+> （抽样：`objects` 33 ｜ `floor` 15 + `wall` 6 ｜ `small` 12 ｜ `selected` 3）。
+> **正确口径 = `objects` + `small_objects`。** 全加起来会得到 116 的虚高值。
+
+**★ 另有 21 栋不在这个包里**（卡 43 长 recipe 7 栋 + **卡 44 视觉归因 14 栋**）——
+JSON 在 `receipts/_tarballs/navforge_card43_receipt.tar.gz` 与
+`navforge_card45_farm_receipt.tar.gz`，**资产没打包**。
+是否补传由 PI 定；**现有 77 栋已足够开训**。
 
 外加：**失败原因 + scene_recipe 原文**（`c43_failure_clusters.json` / `c44_failure_clusters.json`）
 —— **那才是科学产物，房子只是载体。**
+
+⚠ 那 55 栋农场场景**没跑过导航 rollout**，是待训练素材，不是已验证结果。
+卡 43 的 57 条 episode 只覆盖 22 栋 `initial_`。
+
+**环境与外部依赖（Holodeck / objathor / CLIP / SBERT / THOR commit）的确切版本与装法，
+一律看 `SETUP_EXTERNAL.md`。**
 
 ## 房型（Holodeck 的优势所在）
 
@@ -138,7 +166,11 @@ CG-DATA-HD-train/   → NavDataset(..., split='train', val_ratio=0.0)    # 全�
 CG-DATA-HD-val/     → NavDataset(..., split='val',   val_ratio=1.0)    # 全进 val
 ```
 
-**按房子切，train/val 不许共用房子。**（43 栋建议 33 train / 10 val。）
+**按房子切，train/val 不许共用房子。**（**77 栋建议 62 train / 15 val**。）
+
+⚠ 切分**别按场景族整族划** —— `initial_*` 和 `farm_*` 的房间数分布不同
+（**房间中位 4 vs 6**；物体数接近，73 vs 78），整族划到一边会让 val 偏向分布外测试
+而不是泛化测试。**两族各按比例抽。**
 
 ---
 

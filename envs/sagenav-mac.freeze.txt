@@ -1,0 +1,95 @@
+# pip freeze · conda env 'sagenav-mac' · macOS arm64 (M4 Pro, Rosetta for ai2thor)
+# python 3.9.23 · 导出于 2026-08-13
+# 这是【实测跑通】的完整快照，不是手写的。Ubuntu 上按 requirements-*.txt 装，
+# 遇到行为差异再回来查这里的确切版本。
+annotated-doc==0.0.5
+annotated-types==0.7.0
+anyio==4.12.1
+attrs @ file:///home/conda/feedstock_root/build_artifacts/attrs_1741918516150/work
+certifi @ file:///home/conda/feedstock_root/build_artifacts/certifi_1754231422783/work/certifi
+charset-normalizer==3.4.9
+click==8.1.8
+colorama @ file:///home/conda/feedstock_root/build_artifacts/colorama_1733218098505/work
+contourpy @ file:///Users/runner/miniforge3/conda-bld/contourpy_1729602393386/work
+cycler @ file:///home/conda/feedstock_root/build_artifacts/cycler_1733332471406/work
+defusedxml==0.7.1
+distro==1.9.0
+exceptiongroup==1.3.1
+filelock==3.19.1
+fonttools @ file:///Users/runner/miniforge3/conda-bld/fonttools_1755223963593/work
+fsspec==2025.10.0
+ftfy==6.3.1
+gitdb @ file:///home/conda/feedstock_root/build_artifacts/gitdb_1735887193964/work
+GitPython @ file:///home/conda/feedstock_root/build_artifacts/gitpython_1753444155689/work
+h11==0.16.0
+habitat-sim==0.2.5
+hf-xet==1.5.2
+httpcore==1.0.9
+httpx==0.28.1
+huggingface_hub==1.8.0
+idna==3.18
+imageio @ file:///home/conda/feedstock_root/build_artifacts/imageio_1738273805233/work
+imageio-ffmpeg @ file:///home/conda/feedstock_root/build_artifacts/imageio-ffmpeg_1737102630951/work
+importlib_resources @ file:///home/conda/feedstock_root/build_artifacts/importlib_resources_1736252299705/work
+Jinja2==3.1.6
+jiter==0.16.0
+joblib==1.5.3
+kiwisolver @ file:///Users/runner/miniforge3/conda-bld/kiwisolver_1725459195356/work
+llvmlite==0.43.0
+magnum @ file:///Users/distiller/miniconda/conda-bld/habitat-sim_1690615554306/work/build/deps/magnum-bindings/src/python
+markdown-it-py==3.0.0
+MarkupSafe==3.0.3
+matplotlib==3.9.4
+mdurl==0.1.2
+mpmath==1.3.0
+munkres==1.1.4
+networkx @ file:///home/conda/feedstock_root/build_artifacts/networkx_1698504735452/work
+numba @ file:///Users/runner/miniforge3/conda-bld/numba_1718888150305/work
+numpy==1.23.5
+numpy-quaternion @ file:///Users/runner/miniforge3/conda-bld/quaternion_1719301685215/work
+open_clip_torch==2.26.1
+openai==2.48.0
+opencv-python==4.10.0.84
+opencv-python-headless==4.10.0.84
+packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1777103621/work
+pandas==2.3.3
+pillow @ file:///Users/runner/miniforge3/conda-bld/pillow_1751482054094/work
+psutil==7.2.2
+py-cpuinfo==9.0.0
+pydantic==2.13.4
+pydantic_core==2.46.4
+Pygments==2.20.0
+pyparsing @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pyparsing_1753873557/work
+python-dateutil @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_python-dateutil_1751104122/work
+pytz==2026.3.post1
+PyYAML==6.0.3
+regex==2026.1.15
+requests==2.32.5
+rich==15.0.0
+safetensors==0.7.0
+scikit-learn==1.4.2
+scipy @ file:///Users/runner/miniforge3/conda-bld/scipy-split_1716470285601/work/dist/scipy-1.13.1-cp39-cp39-macosx_10_13_x86_64.whl#sha256=c9dd6de2b24ca5604e6e5444642497657db2f4e882c088c0d710addb7781a300
+seaborn==0.13.2
+shellingham==1.5.4
+six @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_six_1753199211/work
+smmap @ file:///home/conda/feedstock_root/build_artifacts/smmap_1611376390914/work
+sniffio==1.3.1
+supervision==0.21.0
+sympy==1.14.0
+threadpoolctl==3.6.0
+timm==1.0.28
+torch==2.2.2
+torchvision==0.17.2
+tornado @ file:///Users/runner/miniforge3/conda-bld/tornado_1754732088976/work
+tqdm @ file:///home/conda/feedstock_root/build_artifacts/tqdm_1735661334605/work
+trimesh==4.12.2
+typer==0.23.2
+typing-inspection==0.4.2
+typing_extensions @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_typing_extensions_1751643513/work
+tzdata==2026.3
+ultralytics==8.2.31
+ultralytics-thop==2.1.1
+unicodedata2 @ file:///Users/runner/miniforge3/conda-bld/unicodedata2_1736692542187/work
+urllib3==2.6.3
+wcwidth==0.8.2
+zipp @ file:///home/conda/feedstock_root/build_artifacts/zipp_1749421620841/work
