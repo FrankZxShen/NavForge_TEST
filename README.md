@@ -15,7 +15,8 @@
 | **`GOALS.md`** | **最终目标、要拿出的四个数、三机分工、红线** | **所有人，先读这个** |
 | `logs/idea.md` | 研究构想 v7（349 行，含 C1–C5、两次转向、D1–D9 决策记录） | 想理解「为什么这么做」 |
 | `WORKFLOW_MAC.md` | mac 上的可执行流程：离线采数 / 导航验证 / 旋钮自扩展 | mac 上干活的 Agent |
-| **`UBUNTU_START_HERE_2026-08-13.md`** | **★ Ubuntu 从这里开始** —— 11 步自包含执行指令：拉分支 → 渲 CG-DATA → 训 π → 训后诊断 → 回传 recipe | **Ubuntu 上干活的 Agent，第一份** |
+| **`WORKFLOW_A100_2026-08-13.md`** | **★ A100 从这里开始** —— SAGE 评测（GOAT/A-EQA on HM3D）+ 结构化失败采集 → 失败包送 mac | **A100 上干活的 Agent** |
+| **`UBUNTU_START_HERE_2026-08-13.md`** | **★ 渲染/训练机从这里开始** —— 11 步自包含：拉分支 → 渲 CG-DATA → 训 π → 训后诊断 → 回传 recipe | **H100 上干活的 Agent** |
 | **`HANDOFF_UBUNTU_2026-08-12.md`** | **上传包怎么用 + 8 张卡踩过的坑**（与下面那份冲突时**以本份为准**） | **Ubuntu 上干活的 Agent** |
 | **`SETUP_EXTERNAL.md`** | **仓库外部依赖的全部版本与装法**：Holodeck / objathor 23 GB / CLIP+SBERT / THOR commit / API key | **换任何一台新机器，先读这个** |
 | `WORKFLOW_UBUNTU.md` | Ubuntu 工作流 + B0 从零 bootstrap（⚠ 卷首有 2026-08-13 补注：三条已被卡 41/43 推翻） | Ubuntu 上干活的 Agent |

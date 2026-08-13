@@ -8,6 +8,43 @@
 | 补丁 | 状态 | 批准 |
 |---|---|---|
 | `0001-sage-navdataset-global-choice-index.patch` | **已应用** | **PI 2026-08-11 批准** |
+| `0002-sage-decision-recorder.patch` | 待应用（A100） | **PI 2026-08-13 批准** |
+
+---
+
+## 0002 · 决策记录器（GOAT-Bench 失败采集）
+
+**为什么要**：SAGE 原生只把 VLM 响应写进**文本日志**，且完全没有记
+①当时有哪些候选 ②哪个候选才是对的（无 oracle）③决策↔帧文件的对应
+④解析失败被 `break` 掉的 subtask。**事后刨不出来 —— 不打这个 patch，跑一轮等于白跑。**
+
+④ 尤其要命：裸 Qwen3-VL-2B 大概率答不出 `Frontier Image i\nReason:` 的格式，
+解析失败直接 `return None` → 主循环 `break`，**subtask 既不算成功也不算失败，凭空消失**。
+
+**改了什么**（纯附加，不动任何原有逻辑分支）：
+
+```
+run_goatbench_evaluation.py   一段防御式 import + 5 个钩子
+                              （start_subtask / abort×2 / decision / end_subtask）
+src/query_vlm_goatbench.py    _nf_stash()，在 VLM 原始响应被丢弃前存一份
+```
+
+**安全性**：
+
+- 环境变量开关 `NAVFORGE_RECORD_DIR`，**不设就完全不启用**（零侵入）
+- import 失败自动降级成空对象；记录器每个方法整体 try/except —— **不会让评测崩**
+- 实测 `git apply` 与 `git apply -R` 双向干净，反向后 `git status` 无残留
+
+**逻辑本体不在 patch 里**，在 `code/tools/stage_a/sage_recorder.py`（15/15 自测），
+patch 只有钩子，共 126 行。读记录用 `code/tools/stage_a/sage_decisions.py`（21/21 自测）。
+
+> `regret_m` 由记录器调 **habitat pathfinder** 算出，用的是 SAGE 判成败的同一个
+> `calc_agent_subtask_distance` —— **不是从答对答错反推**（红线 2，卡 37 犯过）。
+
+**另需手填三处占位符**（不属于本 patch，但同样要在回执里留 diff）：
+`src/const.py` 的 `MODEL_NAME`、两个 yaml 的 `scene_data_path`。
+
+用法见 `WORKFLOW_A100_2026-08-13.md`。
 
 ---
 
