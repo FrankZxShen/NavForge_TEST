@@ -18,6 +18,7 @@
 4   两个 conda 环境
 5   ★ 打 SAGE 补丁          ← 不做后面全白干
 6   房子入库
+7.0 ★★ 先让 Vulkan 起来      ← A100 机器必读；两小时修不好走 mac 兜底
 7   渲 CG-DATA               ← 主要工作量 3–5 h
 8   ★ 闸门                   ← 不过不许开训
 9   训练
@@ -127,6 +128,13 @@ pip install -r $NAVFORGE/SAGE/Evolution/requirements.txt      # ★ 是 Evolutio
 **`ai2thor 5.0.0` 加载不了这 77 栋**，必须是上面那个 commit build。
 两者装同一个 env 会互相覆盖。完整版本表见 `SETUP_EXTERNAL.md`。
 
+```bash
+apt install -y libvulkan1 vulkan-tools        # CloudRendering 要 Vulkan
+```
+
+**`8524eadd` 在 Linux 上只有 CloudRendering（Vulkan）构建，没有 GL 构建** ——
+所以 Vulkan 不是可选项。**接着做 §7.0，不要等到开渲才发现起不来。**
+
 ---
 
 ## 5 · ★ 打 SAGE 补丁（不做后面全白干）
@@ -166,6 +174,138 @@ python -m tools.stage_a.corpus --root $CORPUS list --tag hd77 | wc -l    # 期�
 ---
 
 ## 7 · 渲 CG-DATA（主要工作量，估 3–5 h）
+
+### 7.0 · ★★ 先让 Vulkan 起来（A100 机器必读，**别跳**）
+
+> **背景**：有人报"A100（GA100）是纯计算卡，硬件层面不支持 Vulkan/OpenGL 图形，
+> 所以渲不了"。**这个判断是错的，而且被本项目自己的回执直接否掉。**
+> 下面按顺序做，**最多花两小时**，超时走 §7.0.5 的 mac 兜底。
+
+#### ① 事实一：`8524eadd` 只有 CloudRendering 构建，没有 GL 构建
+
+2026-08-13 实测 S3（S3 对未发布的 key 返 403 而非 404，所以 **403 = 没发布过**）：
+
+```
+                          CloudRendering        Linux64
+8524eadd  (有导航网格)      HTTP 200  0.80 GB     HTTP 403   ← 不存在
+3213d486  (★ 已证无导航网格)  HTTP 200  0.80 GB     HTTP 200  0.78 GB
+```
+
+⇒ **"把渲染后端改成 EGL offscreen OpenGL / xvfb+GL"这条路不存在** ——
+`8524eadd` 压根没有走 OpenGL/X 的构建可换。**CloudRendering 是它唯一的 Linux 后端。**
+
+⇒ 而 `3213d486` 虽然两种都有，但**已证无导航网格**，出局。**所以没有选择题。**
+
+自查 URL（10 秒）：
+
+```bash
+C=8524eadda94df0ab2dbb2ef5a577e4d37c712897
+for p in CloudRendering Linux64; do
+  printf "%-16s " $p
+  curl -sI "http://s3-us-west-2.amazonaws.com/ai2-thor-public/builds/thor-$p-$C.zip" | head -1
+done
+```
+
+#### ② 事实二：这个后端在这台机器上出过 156 ms/帧
+
+卡 24 记的账（用 `3213d486` 的 CloudRendering 构建，**同一个 Vulkan 后端、同一台 4×A100**）：
+
+```
+cloudrendering  156   ms/帧
+xvfb            767.5 ms/帧        → 5×
+cloud 下开 seg 只贵 1.3×（xvfb 是 5×）⇒ seg 白拿
+```
+
+卡 24 / 26 / 29 / 31 / 33 一路在用，状态行写着 `THOR 渲染器 ✅ cloudrendering 156 ms/帧`。
+
+**所以现在起不来是环境退化，不是硬件不支持。**
+
+#### ③ A100 到底缺什么（别再把这两件事混为一谈）
+
+| 缺 | 属实 |
+|---|---|
+| 显示引擎 / 视频输出 | ✅ 真的没有 |
+| RT core | ✅ 没有 |
+| NVENC 编码器 | ✅ 没有（只有 NVDEC） |
+| **Vulkan 离屏渲染** | ❌ **支持** —— 驱动正常暴露 |
+
+**"没有显示输出" ≠ "不能渲染"。**
+
+另外两条，省得再绕：
+
+- **"CUDA 软渲染"不存在** —— NVIDIA 没有 CUDA 后端的 OpenGL/Vulkan 实现。
+  软渲染只有 Mesa `llvmpipe`，就是 xvfb 那条路，本项目实测 **767.5 ms/帧**。
+- **VirtualGL / EGL offscreen** 对 `8524eadd` 无意义，见事实一，没有 GL 构建可挂。
+
+#### ④ 四步排查
+
+```bash
+# ① ICD 在不在（compute-only 驱动会没有这个文件）
+ls -l /usr/share/vulkan/icd.d/nvidia_icd.json
+
+# ② 图形库在不在（用 --no-opengl-files 装的驱动会缺）
+ls /usr/lib/x86_64-linux-gnu/libnvidia-gl* /usr/lib/x86_64-linux-gnu/libGLX_nvidia*
+
+# ③ loader 能不能枚举到 A100
+vulkaninfo --summary 2>&1 | head -30          # 需要 apt install vulkan-tools libvulkan1
+
+# ④ 直接问 THOR
+python - <<'PY'
+import ai2thor.controller, ai2thor.platform
+c = ai2thor.controller.Controller(
+    platform=ai2thor.platform.CloudRendering, gpu_device=0,
+    commit_id="8524eadda94df0ab2dbb2ef5a577e4d37c712897",
+    width=512, height=512, scene="FloorPlan1")
+print("frame:", c.last_event.frame.shape); c.stop()
+PY
+```
+
+**对症：**
+
+| 症状 | 修法 |
+|---|---|
+| ① 缺 `nvidia_icd.json` | 重装**完整**驱动（**不要**加 `--no-opengl-files`），或补 `libnvidia-gl-<驱动大版本>` |
+| ② 缺 `libnvidia-gl*` | `apt install --reinstall libnvidia-gl-<驱动大版本>` |
+| ③ `vulkaninfo` 枚举不到设备 | `apt install libvulkan1 vulkan-tools`；**容器里见下** |
+| ④ 起来了但报找不到 device | 换 `--gpu-device 0/1/2/3`（卡 33 当初就是这么试出来的） |
+
+> ### ★ 容器场景是头号嫌疑
+>
+> `nvidia-container-toolkit` 默认 `NVIDIA_DRIVER_CAPABILITIES=compute,utility`，
+> **不含 `graphics`**。宿主机驱动再完整，容器里也没有 Vulkan ——
+> **症状和"硬件不支持"一模一样。**
+>
+> ```bash
+> echo $NVIDIA_DRIVER_CAPABILITIES        # 要含 graphics
+> # docker run 时加：
+> #   -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+> # 或 docker run --gpus 'all,"capabilities=compute,utility,graphics"'
+> ```
+
+#### ⑤ 预热构建（避免渲染循环里第一栋卡在下载 0.80 GB）
+
+```bash
+python -c "
+import ai2thor.controller, ai2thor.platform
+c=ai2thor.controller.Controller(platform=ai2thor.platform.CloudRendering,
+  commit_id='8524eadda94df0ab2dbb2ef5a577e4d37c712897', scene='FloorPlan1'); c.stop()"
+ls -d ~/.ai2thor/releases/thor-CloudRendering-8524eadd*
+```
+
+#### 7.0.5 · 两小时修不好就走 mac 兜底，别再耗
+
+回执写清 ①②③④ 各自的输出原文，**然后停手**，通知 mac 侧接管渲染：
+
+```
+mac 实测       9450 张 512×512 / 8 分钟（卡 44）
+预计产出       约 1.0–1.3 GB CG-DATA，渲 1.5–3 h
+你这边要做的   收 tar → 自己重算一遍 derive_facts → 直接跳到 §9 训练，§7 整节跳过
+```
+
+**两条路的产物格式完全一致，切换零成本。** 分工回到 `WORKFLOW_UBUNTU.md` 卷首
+原本的设定 —— 「Ubuntu 只做一件事：GRPO 训 π」。
+
+---
 
 ### 7.1 五条约定，一条都不能改
 
@@ -226,16 +366,19 @@ python -m tools.stage_a.thor_render_poses \
   --corpus "$CORPUS" --house <house_id> \
   --commit-id 8524eadda94df0ab2dbb2ef5a577e4d37c712897 \
   --objaverse-dir "$WORK/navforge_upload/assets" \
-  --fov 120 --width 512 --height 512 \
+  --platform cloudrendering --gpu-device 0 \
+  --fov 120 --width 512 --height 512 --label-mode seg \
   --out-root "$WORK/CG-DATA-HD-train" --render --seed <seed>
 ```
 
+- **★ `--platform cloudrendering` 是必需的，不是可选**（见 §7.0：`8524eadd` 没有别的
+  Linux 构建）。**用了它就不要再套 `xvfb-run`** —— 那正是要绕开的东西
 - **★ 一栋房子一个进程，跑完 `controller.stop()` 就退出**，外面 shell 循环调度、失败重试。
   **别用长驻 Controller 反复 `reset`** —— 有已知内存泄漏，卡 36/37 实测每 1–2 栋就挂
-- 无头机器加 `--platform CloudRendering`，比 xvfb 稳
+- `--label-mode seg`：cloud 下开 seg 只贵 1.3×（xvfb 是 5×）⇒ **seg 白拿**（卡 24 实测）
 - **渲染时别同时训练**（vLLM 默认预占 0.6 显存，很可能是崩的主因）
 - 崩了看 **stderr + 退出码 + `dmesg | tail`**（OOM killer 有痕迹），
-  顺手查 `/dev/shm` 大小和残留的 `thor-Linux64-*` 僵尸进程
+  顺手查 `/dev/shm` 大小和残留的 `thor-CloudRendering-*` 僵尸进程
 
 **产量预期 1000–1500 条**（卡 37 是 60 栋 910 条）。
 **不足 800 条停下来报告**，别硬凑。

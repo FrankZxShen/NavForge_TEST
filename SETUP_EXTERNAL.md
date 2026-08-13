@@ -135,7 +135,34 @@ pip install --extra-index-url https://ai2thor-pypi.allenai.org \
 装完 `ai2thor.__version__` 应当是 `0+8524eadda94df0ab2dbb2ef5a577e4d37c712897`。
 
 **两者装在同一个 env 里会互相覆盖 —— 要同时用就建两个 env。**
-每个 commit 首次 `Controller()` 会各下一份 3–5 GB Unity 构建。
+每个 commit 首次 `Controller()` 会各下一份 Unity 构建。
+
+### ★ Linux 上 `8524eadd` 只有 CloudRendering 构建
+
+2026-08-13 实测 S3（对未发布的 key 返 403 而非 404，所以 **403 = 没发布过**）：
+
+```
+                          CloudRendering        Linux64
+8524eadd  (有导航网格)      HTTP 200  0.80 GB     HTTP 403   ← 不存在
+3213d486  (★ 已证无导航网格)  HTTP 200  0.80 GB     HTTP 200  0.78 GB
+```
+
+⇒ **Linux 上必须走 `--platform cloudrendering`（Vulkan headless），没有 GL/X 替代品。**
+「改成 EGL offscreen OpenGL / VirtualGL / xvfb+GL」这类方案对 `8524eadd` 无从谈起 ——
+没有 GL 构建可挂。`3213d486` 虽两种都有，但**已证无导航网格**，出局。
+
+自查：
+
+```bash
+C=8524eadda94df0ab2dbb2ef5a577e4d37c712897
+for p in CloudRendering Linux64; do printf "%-16s " $p
+  curl -sI "http://s3-us-west-2.amazonaws.com/ai2-thor-public/builds/thor-$p-$C.zip" | head -1
+done
+```
+
+Vulkan 起不来的排查见 `UBUNTU_START_HERE_2026-08-13.md` §7.0
+（**容器的 `NVIDIA_DRIVER_CAPABILITIES` 缺 `graphics` 是头号嫌疑**）。
+macOS 不受影响 —— 走 OSXIntel64 + Metal，不需要 CloudRendering。
 
 ### 2.2 ⚠ Holodeck 的 `constants.py` 会算出【另一个】commit —— 别信它
 
