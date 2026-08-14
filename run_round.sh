@@ -31,6 +31,9 @@ PER_RECIPE="${PER_RECIPE:-10}"            # 每条 recipe 造几栋
 MIN_HOUSES="${MIN_HOUSES:-20}"            # 每臂最少成功栋数（判据）
 MAX_ARM_SKEW="${MAX_ARM_SKEW:-20}"        # 两臂栋数差上限 %（判据）
 CONDA_ENV="${CONDA_ENV:-holodeck-mac}"
+# 跑到哪一段就停（空 = 一路跑完）。例：STOP_AFTER=attribute ./run_round.sh bg
+#   可选：frames attribute cluster random check generate package
+STOP_AFTER="${STOP_AFTER:-}"
 # ==============================================================================
 
 NAVFORGE="${NAVFORGE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
@@ -289,14 +292,26 @@ status() {
     && echo "  后台任务在跑 PID $(cat "$PIDFILE")"
 }
 
+# 到达 STOP_AFTER 指定的段就收工
+halt_here() {
+  [ -n "$STOP_AFTER" ] && [ "$1" = "$STOP_AFTER" ] || return 1
+  rm -f "$PIDFILE"
+  say "已跑到 [$1]，按 STOP_AFTER 停在这里"
+  status
+  echo
+  echo "  继续跑： ./run_round.sh bg          （不设 STOP_AFTER 就一路到底）"
+  echo "  或分段： ./run_round.sh cluster / random / check / generate / package"
+  exit 0
+}
+
 run_all() {
   preflight || die "自检没过，先修好再跑" 10
-  stage_frames
-  stage_attribute
-  stage_cluster
-  stage_random
-  stage_check
-  stage_generate
+  stage_frames    ; halt_here frames
+  stage_attribute ; halt_here attribute
+  stage_cluster   ; halt_here cluster
+  stage_random    ; halt_here random
+  stage_check     ; halt_here check
+  stage_generate  ; halt_here generate
   stage_package
   rm -f "$PIDFILE"        # 后台跑完就摘掉，免得 status 一直显示"在跑"
   say "第 $ROUND 轮完成"
@@ -336,7 +351,7 @@ case "$CMD" in
       die "已经有一个在跑（PID $(cat "$PIDFILE")）。先 ./run_round.sh stop"
     fi
     echo "== 后台启动 第 $ROUND 轮 =="
-    ROUND="$ROUND" PACK="$PACK" FRAMES_TAR="$FRAMES_TAR" \
+    ROUND="$ROUND" PACK="$PACK" FRAMES_TAR="$FRAMES_TAR" STOP_AFTER="$STOP_AFTER" \
       nohup "$SELF" all > "$OUT" 2>&1 &     # ★ 必须绝对路径：activate 会 cd 走
     echo $! > "$PIDFILE"
     echo "  PID  $(cat "$PIDFILE")"
