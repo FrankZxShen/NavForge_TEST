@@ -143,8 +143,15 @@ class DecisionRecorder:
     def _frontier_world_pos(tsdf_planner, frontier, agent_pts):
         """Frontier.position 是**体素坐标**，要转 habitat 世界坐标。
 
-        转法照抄 `tsdf_planner.py:495-499`（SAGE 自己就是这么转的）：
+        转法照抄 `tsdf_planner.py:495-499`：
             normal = pos * voxel_size + vol_origin[:2] ; 补上当前楼层高度 ; → habitat
+
+        ★ 高度取 `agent_pts[1]` 不是 `agent_pts[-1]`（A100 卡 47 实测修正）。
+          `tsdf_planner` 那里写的是 `pts[-1]`，但它在 `:448` **先做过
+          `pos_habitat_to_normal(pts)`** —— normal 帧 z 朝上，所以 [-1] 才是高度。
+          这里拿到的 `agent_pts` 是**未转换的 habitat 帧**（y 朝上），
+          主循环 `run_goatbench_evaluation.py:149` 的 `floor_height = pts[1]` 就是证据。
+          取错会把 frontier 抬到离地 ~8 m ⇒ pathfinder 找不到路 ⇒ **regret_m 恒 None**。
         """
         try:
             import numpy as np
@@ -154,7 +161,7 @@ class DecisionRecorder:
                 * tsdf_planner._voxel_size
                 + tsdf_planner._vol_origin[:2]
             )
-            normal = np.append(normal, float(agent_pts[-1]))
+            normal = np.append(normal, float(agent_pts[1]))   # ★ [1] 不是 [-1]
             try:
                 from src.habitat import pos_normal_to_habitat
             except Exception:

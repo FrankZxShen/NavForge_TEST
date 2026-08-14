@@ -166,7 +166,8 @@ def compute_stats(decisions, episodes):
     return stats
 
 
-def build_attrib_pack(decisions, episodes, frames_root="", top=200):
+def build_attrib_pack(decisions, episodes, frames_root="", top=200,
+                      per_subtask_cap=5):
     """导出给 mac 归因的包。
 
     **只吃 fail_\\* 的 episode，且只取其中 regret_m > 0 的决策点。**
@@ -186,11 +187,36 @@ def build_attrib_pack(decisions, episodes, frames_root="", top=200):
         cands.append(d)
 
     cands.sort(key=lambda d: d["regret_m"], reverse=True)
-    picked = cands[:top]
+
+    # ★ 每个 subtask 限额（卡 47 实测修正）。
+    #   纯按 regret 降序取 top-N 会被少数长 episode 垄断 —— 撞满 num_step 的
+    #   subtask 有几十个决策，若目标又远，它的每一个决策 regret 都高。
+    #   卡 47 实测：200 条里 Top5 subtask 占 49%，且 92 条来自仅 5 个 timeout
+    #   episode，goal_type 从 99/91/88 歪成 141/36/23。
+    #   那样聚出来的是**那几个 episode 的特异性**，不是普遍机制 ——
+    #   照它造场景治不了病。加限额后 Top5 占比降到 15%，goal_type 也回平。
+    if per_subtask_cap and per_subtask_cap > 0:
+        seen = collections.Counter()
+        capped = []
+        for d in cands:                       # 已按 regret 降序 ⇒ 每个 subtask 留最严重的几个
+            sid = d.get("subtask_id")
+            if seen[sid] >= per_subtask_cap:
+                continue
+            seen[sid] += 1
+            capped.append(d)
+        cands_sel = capped
+    else:
+        cands_sel = cands
+    picked = cands_sel[:top]
 
     items = []
     for d in picked:
         ep = ep_by_id.get(d["subtask_id"], {})
+        # 帧落在 <frames_root>/<scene>_ep_<episode>/frontier/<文件名>；
+        # 单纯的文件名（0_1.png）**跨 episode 重名**，只拼 frames_root 会全部落空
+        # （卡 47 实测：第一次打包 0 帧）。subtask_id = "<scene>_<episode>_<idx>"。
+        _parts = str(d.get("subtask_id", "")).rsplit("_", 2)
+        _epdir = f"{_parts[0]}_ep_{_parts[1]}" if len(_parts) == 3 else ""
         imgs = []
         for c in d.get("candidates", []):
             name = c.get("image")
@@ -198,7 +224,8 @@ def build_attrib_pack(decisions, episodes, frames_root="", top=200):
                 "idx": c.get("idx"),
                 "kind": c.get("kind"),
                 "image": name,
-                "path": os.path.join(frames_root, name) if (frames_root and name) else name,
+                "path": os.path.join(frames_root, _epdir, "frontier", name)
+                        if (frames_root and name and _epdir) else name,
                 "geodesic_to_goal": c.get("geodesic_to_goal"),
                 "is_chosen": c.get("idx") == (d.get("chosen") or {}).get("idx")
                              and (d.get("chosen") or {}).get("kind") == c.get("kind"),
@@ -228,7 +255,10 @@ def build_attrib_pack(decisions, episodes, frames_root="", top=200):
         "n_failed_episodes": len(fail_ids),
         "n_candidate_decisions": len(cands),
         "n_exported": len(items),
+        "n_subtasks_exported": len({i["subtask_id"] for i in items}),
+        "n_scenes_exported": len({i["scene_id"] for i in items}),
         "top": top,
+        "per_subtask_cap": per_subtask_cap,
         "note": "只含 fail_* episode 中 regret_m>0 且候选≥2 的决策点；"
                 "regret_m 由模拟器 pathfinder 算出，非从答对答错反推",
         "items": items,
@@ -270,16 +300,18 @@ def _selftest():
             fail += 1
             print("  [FAIL] %s" % name)
 
+    SC = "00821-eF36g7L6Z9M"          # 真实格式：<scene>_<episode>_<idx>
+
     def dec(sid, step, regret, ncand=2, parse_ok=True, aborted=False, snap=False):
-        row = {"subtask_id": sid, "scene_id": "sc", "step": step,
+        row = {"subtask_id": f"{SC}_0_{sid}", "scene_id": SC, "step": step,
                "n_candidates": ncand, "parse_ok": parse_ok, "regret_m": regret,
                "chose_snapshot": snap, "question": "find toilet",
                "chosen": {"kind": "frontier", "idx": 0},
                "oracle_best": {"kind": "frontier", "idx": 1},
                "candidates": [
-                   {"kind": "frontier", "idx": 0, "image": f"{sid}_s{step}_f0.png",
+                   {"kind": "frontier", "idx": 0, "image": f"{step}_0.png",
                     "geodesic_to_goal": 9.0},
-                   {"kind": "frontier", "idx": 1, "image": f"{sid}_s{step}_f1.png",
+                   {"kind": "frontier", "idx": 1, "image": f"{step}_1.png",
                     "geodesic_to_goal": 3.0}]}
         if aborted:
             row["aborted"] = True
@@ -287,8 +319,8 @@ def _selftest():
         return row
 
     def ep(sid, outcome):
-        return {"subtask_id": sid, "outcome": outcome, "goal_type": "object",
-                "final_distance": 4.2}
+        return {"subtask_id": f"{SC}_0_{sid}", "outcome": outcome,
+                "goal_type": "object", "final_distance": 4.2}
 
     # 1) 健康数据 → GO
     ds = [dec("a", i, 6.0) for i in range(60)] + [dec("b", i, 6.0) for i in range(60)]
@@ -332,12 +364,29 @@ def _selftest():
     pack = build_attrib_pack(ds6, [ep("a", "fail_wrong_place"), ep("s", "success")],
                              frames_root="/frames", top=200)
     check("只导出失败 episode 的高 regret 决策", pack["n_exported"] == 3)
-    check("不含成功 episode", all(i["subtask_id"] == "a" for i in pack["items"]))
+    check("不含成功 episode", all(i["subtask_id"].endswith("_a") for i in pack["items"]))
     check("按 regret 降序", pack["items"][0]["regret_m"] >= pack["items"][-1]["regret_m"])
     check("标出 oracle 最优", any(im["is_oracle_best"] for im in pack["items"][0]["candidate_images"]))
     check("标出实际选择", any(im["is_chosen"] for im in pack["items"][0]["candidate_images"]))
-    check("拼出帧路径", pack["items"][0]["candidate_images"][0]["path"].startswith("/frames/"))
+    check("帧路径含 episode 目录 + frontier/",
+          pack["items"][0]["candidate_images"][0]["path"]
+          == f"/frames/{SC}_ep_0/frontier/" + pack["items"][0]["candidate_images"][0]["image"])
     check("top 截断生效", build_attrib_pack(ds6, [ep("a", "fail_wrong_place")], top=2)["n_exported"] == 2)
+
+    # 6b) ★ 每 subtask 限额：防少数长 episode 垄断（卡 47 实测 Top5 占 49%）
+    hog = [dec("hog", i, 100.0 - i) for i in range(40)]      # 一个 subtask 40 条高 regret
+    others = [dec(f"o{k}", 0, 5.0) for k in range(10)]       # 10 个 subtask 各 1 条
+    es6b = [ep("hog", "fail_timeout")] + [ep(f"o{k}", "fail_wrong_place") for k in range(10)]
+    nocap = build_attrib_pack(hog + others, es6b, top=200, per_subtask_cap=0)
+    capped = build_attrib_pack(hog + others, es6b, top=200, per_subtask_cap=5)
+    hog_id = f"{SC}_0_hog"
+    check("不限额时被单个 subtask 垄断",
+          sum(1 for i in nocap["items"] if i["subtask_id"] == hog_id) == 40)
+    check("限额后该 subtask 只留 5 条",
+          sum(1 for i in capped["items"] if i["subtask_id"] == hog_id) == 5)
+    check("限额后覆盖全部 11 个 subtask", capped["n_subtasks_exported"] == 11)
+    check("限额留的是 regret 最高的几条",
+          max(i["regret_m"] for i in capped["items"]) == 100.0)
 
     # 7) 读盘：坏行跳过、多切片合并
     with tempfile.TemporaryDirectory() as d:
@@ -374,6 +423,8 @@ def main():
     p2.add_argument("--frames-root", default="")
     p2.add_argument("--out", required=True)
     p2.add_argument("--top", type=int, default=200)
+    p2.add_argument("--per-subtask-cap", type=int, default=5,
+                    help="每个 subtask 最多取几条（默认 5；0=不限，不建议）")
 
     a = ap.parse_args()
     if a.selftest:
@@ -392,11 +443,13 @@ def main():
             print(f"  → {a.out}")
         return 0 if s["gate_pass"] else 2      # 退出码 2 = 闸门没过
 
-    pack = build_attrib_pack(dec, eps, a.frames_root, a.top)
+    pack = build_attrib_pack(dec, eps, a.frames_root, a.top, a.per_subtask_cap)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(pack, fh, ensure_ascii=False, indent=2)
     print(f"失败 episode {pack['n_failed_episodes']} ｜ 可归因决策 "
-          f"{pack['n_candidate_decisions']} ｜ 导出 {pack['n_exported']}")
+          f"{pack['n_candidate_decisions']} ｜ 导出 {pack['n_exported']} "
+          f"（{pack['n_subtasks_exported']} subtask / {pack['n_scenes_exported']} scene，"
+          f"每 subtask 上限 {pack['per_subtask_cap']}）")
     print(f"  → {a.out}")
     return 0
 
