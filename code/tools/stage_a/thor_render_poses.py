@@ -585,9 +585,12 @@ def goal_visible_at(c, point, goal, house_index=None):
     优先用 seg 标签 —— 那正是我们落盘进 `all_2d_labels` 的东西，
     **判据必须和产物是同一个量**（卡 15 的老教训）。
     """
+    # ★ Ubuntu 2026-08-13 实测：GetReachablePositions 回填的坐标带浮点噪声
+    # （如 3.4998257... 而非 3.5），严格网格校验下 Teleport 100% lastActionSuccess=False，
+    # 帧停在上一个位姿——不加 forceAction 整个 scan/render 都在读同一张错的帧。
     yaw = yaw_towards(point, {"x": goal["position"]["x"], "z": goal["position"]["z"]})
     e = c.step(action="Teleport", position=point,
-               rotation=dict(x=0, y=yaw % 360.0, z=0), horizon=0)
+               rotation=dict(x=0, y=yaw % 360.0, z=0), horizon=0, forceAction=True)
     # ★ BUG（卡 27 自查）：Teleport 失败时 metadata/帧还停在**上一个位姿**，
     #   直接读就会把别处看到的东西算到这个点头上 ⇒ 必须先确认动作成功。
     if not (e.metadata or {}).get("lastActionSuccess", True):
@@ -657,7 +660,7 @@ def scan_visible_objects(c, reachable, house_index=None, n_scan=40,
     for p in pts:
         for y in yaws:
             e = c.step(action="Teleport", position=p,
-                       rotation=dict(x=0, y=y % 360.0, z=0), horizon=0)
+                       rotation=dict(x=0, y=y % 360.0, z=0), horizon=0, forceAction=True)
             if not (e.metadata or {}).get("lastActionSuccess", True):
                 continue
             dets = getattr(e, "instance_detections2D", None)
@@ -934,7 +937,10 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
         for deg, suffix in ROTATIONS:
             yaw = (base_yaw + deg) % 360.0
             e = c.step(action="Teleport", position=p,
-                       rotation=dict(x=0, y=yaw, z=0), horizon=0)
+                       rotation=dict(x=0, y=yaw, z=0), horizon=0, forceAction=True)
+            if not (e.metadata or {}).get("lastActionSuccess", True):
+                raise RuntimeError("Teleport 失败 (point %d, deg %d)：%s"
+                                   % (ix, deg, (e.metadata or {}).get("errorMessage")))
             if e.frame is None:
                 raise RuntimeError("Teleport 后没有 frame（point %d, deg %d）" % (ix, deg))
             fname = "point_%d%s.png" % (ix, suffix)
