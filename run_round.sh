@@ -22,8 +22,8 @@ set -uo pipefail          # 故意不加 -e：单步失败要能落到日志并�
 
 # ============================ 配置区（每轮只改这里）============================
 ROUND="${ROUND:-1}"                       # 轮次
-PACK="${PACK:-$HOME/Downloads/c47_attrib_pack_v2.json}"          # A100 来的失败包
-FRAMES_TAR="${FRAMES_TAR:-$HOME/Downloads/c47_attrib_frames_v2.tar.gz}"
+PACK="${PACK:-$HOME/Documents/Unreal_controller/A100-Train_DATA/A100_RUN_CARD_47_artifacts/c47_attrib_pack_v2.json}"          # A100 来的失败包
+FRAMES_TAR="${FRAMES_TAR:-$HOME/Documents/Unreal_controller/A100-Train_DATA/A100_RUN_CARD_47_artifacts/c47_attrib_frames_v2.tar.gz}"
 
 # 下面这些一般不用动
 K_CLUSTERS="${K_CLUSTERS:-5}"             # D 臂聚几类
