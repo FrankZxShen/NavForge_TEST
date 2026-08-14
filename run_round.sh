@@ -22,8 +22,8 @@ set -uo pipefail          # 故意不加 -e：单步失败要能落到日志并�
 
 # ============================ 配置区（每轮只改这里）============================
 ROUND="${ROUND:-1}"                       # 轮次
-PACK="${PACK:-$HOME/Documents/Unreal_controller/A100-Train_DATA/A100_RUN_CARD_47_artifacts/c47_attrib_pack_v2.json}"          # A100 来的失败包
-FRAMES_TAR="${FRAMES_TAR:-$HOME/Documents/Unreal_controller/A100-Train_DATA/A100_RUN_CARD_47_artifacts/c47_attrib_frames_v2.tar.gz}"
+PACK="${PACK:-$HOME/Documents/Unreal_controller/A100_data+code/A100_RUN_CARD_47_artifacts/c47_attrib_pack_v2.json}"          # A100 来的失败包
+FRAMES_TAR="${FRAMES_TAR:-$HOME/Documents/Unreal_controller/A100_data+code/A100_RUN_CARD_47_artifacts/c47_attrib_frames_v2.tar.gz}"
 
 # 下面这些一般不用动
 K_CLUSTERS="${K_CLUSTERS:-5}"             # D 臂聚几类
@@ -237,6 +237,15 @@ stage_generate() {
     echo "---- $arm 臂 ----"
     py recipe_farm run --config "$R/farm_$arm.json"
   done
+  # ★ 健康筛 + 精确裁齐（卡 48 第 1 轮补：顺序必须是【先筛健康，再裁齐】）
+  #   退化场景（GetReachablePositions 只有个位数）会占掉 matched budget 的名额
+  #   却不贡献任何可导航区域。第 1 轮实测 D 3/45、R 5/49 退化；
+  #   若先裁后筛，会随机裁掉好房子却把退化的留在包里 —— 我们就这么错过一次。
+  #   论文要 exactly matched，闸门的 ≤20% 不够，这里裁到相等。
+  say "健康筛 + 精确裁齐"
+  python -m tools.stage_a.arm_filter --work "$R" --seed "${FILTER_SEED:-47}" \
+      --commit-id "$THOR_COMMIT" --asset-root "$ASSETS" || exit 25
+
   # 判据：各臂 ≥ MIN_HOUSES，且两臂栋数差 ≤ MAX_ARM_SKEW%
   python - "$R" "$MIN_HOUSES" "$MAX_ARM_SKEW" <<'PY' || exit 24
 import glob, os, sys
