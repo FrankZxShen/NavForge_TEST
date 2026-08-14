@@ -34,6 +34,7 @@ CONDA_ENV="${CONDA_ENV:-holodeck-mac}"
 # ==============================================================================
 
 NAVFORGE="${NAVFORGE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 WORK="${WORK:-$HOME/navforge_work}"
 THOR_COMMIT=8524eadda94df0ab2dbb2ef5a577e4d37c712897
 
@@ -297,6 +298,7 @@ run_all() {
   stage_check
   stage_generate
   stage_package
+  rm -f "$PIDFILE"        # 后台跑完就摘掉，免得 status 一直显示"在跑"
   say "第 $ROUND 轮完成"
   status
 }
@@ -314,7 +316,9 @@ case "$CMD" in
   package)   activate; stage_package ;;
   all)       activate; run_all ;;
   status)    status ;;
-  tail)      tail -f "$OUT" ;;
+  tail)
+    [ -f "$OUT" ] || { echo "还没有日志 $OUT —— 先 ./run_round.sh bg"; exit 1; }
+    tail -f "$OUT" ;;
   redo)
     [ -n "${2:-}" ] || die "用法: ./run_round.sh redo <frames|attribute|cluster|random|check|generate|package>"
     rm -f "$STAMPS/$2"; echo "已清除 $2 的完成标记，下次会重做"
@@ -333,7 +337,7 @@ case "$CMD" in
     fi
     echo "== 后台启动 第 $ROUND 轮 =="
     ROUND="$ROUND" PACK="$PACK" FRAMES_TAR="$FRAMES_TAR" \
-      nohup "$0" all > "$OUT" 2>&1 &
+      nohup "$SELF" all > "$OUT" 2>&1 &     # ★ 必须绝对路径：activate 会 cd 走
     echo $! > "$PIDFILE"
     echo "  PID  $(cat "$PIDFILE")"
     echo "  日志 $OUT"
