@@ -1,0 +1,13 @@
+--- trainer/config.py
++++ trainer/config.py
+@@ -131,8 +131,10 @@
+     """number of generations to log for validation"""
+     save_freq: int = -1
+     """save frequency, -1 means no saving"""
++    save_step_freq: int = -1
+     save_limit: int = -1
+     """max number of checkpoints to save, -1 means no limit"""
++    disable_save_limit: bool = False
+     save_model_only: bool = False
+     """save model only, no optimizer state dict"""
+     save_checkpoint_path: Optional[str] = None

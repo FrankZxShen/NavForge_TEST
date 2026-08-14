@@ -1,0 +1,80 @@
+# conda env: holodeck-mac  (Python 3.10) — 用 Holodeck 生成场景
+#
+#   conda create -n holodeck-mac python=3.10 -y && conda activate holodeck-mac
+#   git clone https://github.com/allenai/Holodeck.git && cd Holodeck
+#   git checkout 362b8ed948b867b69a72f1f9491f4caa88419bfc      # ★ 我们验证过的 commit
+#   pip install -r <本文件>
+#   pip install -e .
+#
+# 完整流程（资产下载、LLM 换成 Qwen、加载约定）见 SETUP_EXTERNAL.md。
+# 实测跑通的完整快照见 envs/holodeck-mac.freeze.txt（139 个包）。
+#
+# ⚠ 只有【要再生成新场景】才需要这个 env。
+#   只想加载已有的 77 栋 → 用 requirements-thor-env.txt + commit build 即可，
+#   不必碰下面这套 2023 年的老栈。
+
+# ---- ai2thor：必须是 commit build，不是 release --------------------------
+# pip 装不了带 local version 的 URL，单独敲这一行：
+#   pip install --extra-index-url https://ai2thor-pypi.allenai.org \
+#       ai2thor==0+8524eadda94df0ab2dbb2ef5a577e4d37c712897
+prior==1.0.3
+procthor==0.0.1.dev2
+objathor==0.0.8         # ★ 资产下载器；资产版本目录固定 2023_09_23
+objaverse==0.1.7
+
+# ---- Holodeck 的老 LLM 栈：这三个是硬 pin，升了就崩 -----------------------
+openai==0.27.6          # 0.x 的老接口；我们不走它，用 monkeypatch（见下）
+langchain==0.0.171
+Flask==2.0.1
+Werkzeug==2.0.1
+
+# ---- 检索 / 打分：CLIP + SBERT ---------------------------------------------
+torch==1.13.1           # ⚠ Ubuntu + 新 CUDA 上可能装不上，见文末
+torchvision==0.14.1
+open_clip_torch==2.32.0
+sentence-transformers==2.2.2
+transformers==4.35.2
+
+# ---- 几何 / 布局求解 --------------------------------------------------------
+numpy==1.26.4           # ★ 必须 <2；trimesh 5.0.0 和 2.x 不兼容
+scipy==1.15.3
+shapely==2.1.2
+trimesh==5.0.0
+rtree==1.4.1
+networkx==3.4.2
+cvxpy==1.7.5
+scikit-image==0.25.2
+scikit-learn==1.7.2
+
+# ---- 杂项 -------------------------------------------------------------------
+compress-pickle==2.1.0
+compress_json==1.1.1
+editdistance==0.8.1
+colorama==0.4.6
+pillow==11.3.0
+moviepy==1.0.3
+cchardet==2.1.7
+tqdm==4.70.0
+
+# ---- gurobipy：Holodeck requirements 里有，但【用不到】----------------------
+# 我们这台上的 gurobi license 已于 2024-10-28 过期，77 栋照样全部生成成功。
+# `grep -rn gurobi ai2holodeck/` 在 commit 362b8ed 上零命中 —— 是残留依赖。
+# 不用装，装了也别去弄 license。
+# gurobipy==10.0.3
+
+# ---- ★ 我们没有用 Holodeck 自带的 GPT，也没有改它的源码 --------------------
+# c43_pipeline.py:149-154 在 import 之后 monkeypatch：
+#     constants.LLM_MODEL_NAME = cfg["model"]
+#     hd_module.LLM_MODEL_NAME = cfg["model"]
+#     hd_module.OpenAI = lambda **_: _PickleableQwenAdapter()
+# 所以 Holodeck 的工作树【保持原版未改】，不需要打任何 patch。
+# 注：code/tools/stage_a/holodeck_deepseek.patch 是更早的方案，现已不用，
+#     留着只作历史记录 —— 别去 apply 它。
+
+# ---- Ubuntu 移植风险（诚实说明）--------------------------------------------
+# 上面这套只在 macOS arm64 / CPU 上验证过。torch==1.13.1 在新 CUDA 上大概率装不上。
+# 若要在 Ubuntu 生成，两条路，都没验证过：
+#   a) CPU 生成（不需要 GPU；mac 上单栋 3–8 min，Ubuntu CPU 应当同量级）
+#   b) 升 torch/sentence-transformers，然后【重跑一遍 c43_pipeline 的生成】
+#      对比产出的 scene JSON 房型分布 —— 升级可能悄悄改变 CLIP 检索结果。
+# 生成留在 mac、Ubuntu 只消费上传包，是当前分工，也是省事的路。

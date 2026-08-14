@@ -1,0 +1,14 @@
+# NavForge 降本配置 · Tier 2（激进档，**必须单独实测**）
+#
+# 叠在 Tier 1 之后：
+#   -g fast_solve.gin overhead.gin navforge_cheap.gin navforge_cheap_aggressive.gin
+#
+# 赌的是：Infinigen 的资产是**程序化生成**的（每张椅子现算网格），这通常是室内管线
+# 最贵的一段；而我们只吃**包围盒**——占位符（bounding proxy）给的正好是这个。
+# 墙来自 BlueprintSolidifier，不走这两个阶段，所以 extract_walls 不受影响。
+#
+# ⚠ 这是**推理，不是实测**。风险：USD 导出里占位符可能没有可用名字、甚至根本不导出。
+#    ⇒ 关掉后必须重跑卡 17 的三条验收（主块占比 / 地标密度 / IoU_outside=1.000000）。
+#      任一条掉下来就退回 Tier 1。
+compose_indoors.populate_assets_enabled = False
+compose_indoors.populate_intermediate_pholders_enabled = False

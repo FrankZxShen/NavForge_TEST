@@ -1,0 +1,7 @@
+# 卡 37 续办⑤ · 合并声明（`文件 :: 行片段 :: 理由`）
+# 只报一处，且是我自己改出来的假阳性 —— 他们那份 derive_facts.py 与我上一版逐字相同，未做任何修改。
+derive_facts.py :: def split_facts(index): :: 签名改为 split_facts(index, max_goal_share=0.35)，新增目标分布/占比
+derive_facts.py :: 算房子级切分，不看命名约定 :: docstring 改写，补上"presence 挡不住不平衡"的教训
+derive_facts.py :: ok_split = split_facts( :: 自测 fixture 重写成带 objectgoal / n_samples 的版本
+derive_facts.py :: "house_id": "h%d" % i} for i in (9, 8)] :: 同上，fixture 换成 sp() 生成
+# 其余 75 个文件：会回退 0。本轮我这边只改了 derive_facts.py，14/14 自测。

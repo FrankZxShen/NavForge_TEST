@@ -1,0 +1,25 @@
+# 卡 37 续办⑦ · 必交产物
+# ★★ 新增三条，全是这一轮暴露的：答案恒在第0位 / 组打错 / 类别内零判别力
+训练 :: $WORK/c37_probe_after.json :: 500
+# GT 不能只有一两种取值（本轮只有 F0 / M0 两种，答案恒 Image 0）
+训练 :: metric :: $WORK/c37_probe_after.json :: n_distinct_gt :: 4
+# 组必须按 prompt 分（本轮 27 组全是 mixed GT，组统计整体作废）
+训练 :: metric :: $WORK/c37_probe_after.json :: group_sanity.ok :: 1
+# ★★★ 类别选对之后，索引选择必须有正 lift —— 这才是"选哪个 frontier"学到没有
+训练 :: metric :: $WORK/c37_probe_after.json :: category_breakdown.Memory.lift_given_category :: 0.02
+训练 :: metric :: $WORK/c37_probe_after.json :: category_breakdown.Frontier.lift_given_category :: 0.02
+训练 :: $WORK/c37_train_log.json :: 300
+训练 :: metric :: $WORK/c37_train_log.json :: steps_completed :: 20
+甲臂 :: $WORK/c37_evidence_thor.jsonl :: 5000
+甲臂 :: $WORK/c37_mechanisms_thor.json :: 200
+甲臂 :: $WORK/c37_specs_thor.json :: 150
+渲染 :: $WORK/c37_split_facts.json :: 150
+渲染 :: metric :: $WORK/c37_audit.json :: n_train :: 500
+渲染 :: metric :: $WORK/c37_split_facts.json :: n_val_houses :: 10
+渲染 :: metric :: $WORK/c37_split_facts.json :: disjoint :: 1
+渲染 :: metric :: $WORK/c37_split_facts.json :: goal_balance_ok :: 1
+乙臂 :: $WORK/c37_grid_facts.json :: 150
+乙臂 :: metric :: $WORK/c37_grid_facts.json :: regret_positive :: 20
+# 下面两条下限故意写 0：**要真数，不是过闸**。不许调闸门参数去凑。
+甲臂 :: metric :: $WORK/c37_gate_thor.json :: n_pass :: 0
+乙臂 :: metric :: $WORK/c37_gate_grid.json :: n_pass :: 0

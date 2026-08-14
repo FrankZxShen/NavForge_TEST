@@ -1,0 +1,18 @@
+# mac 卡 42 · 必交产物
+# --- 指标修正 ---
+指标 :: $WORK/c42_metric_fix.json :: 200
+指标 :: metric :: $WORK/c42_metric_fix.json :: regression_early_failure_not_rewarded :: 1
+指标 :: metric :: $WORK/c42_metric_fix.json :: c41_reanalyzed :: 1
+# --- 放量后的 bake-off ---
+bakeoff :: $WORK/c42_bakeoff.json :: 2000
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: n_arms :: 4
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: n_holdout_houses :: 80
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: n_active_train_houses_per_arm :: 30
+# ★ sanity 三条：不过就不许解读主结果（卡 40 的教训）
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: sanity.arms_all_distinct :: 1
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: sanity.random_arm_sr_below_095 :: 1
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: sanity.holdout_house_disjoint :: 1
+# ★ 并发正确性：同 seed 串行 vs 并发必须一致
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: sanity.serial_parallel_identical :: 1
+# 下面这条下限故意写 0：**要真数，不是要赢**。输了照发，不许调参凑。
+bakeoff :: metric :: $WORK/c42_bakeoff.json :: diagnosed_beats_random :: 0

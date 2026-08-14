@@ -1,0 +1,9 @@
+# conda env: infinigen  (Python 3.11) — runs the offline geometry / A* / visualization scripts
+# create:  conda create -n infinigen python=3.11 -y && conda activate infinigen
+numpy==1.26.4
+scipy==1.17.1
+matplotlib==3.11.0
+usd-core==26.5      # pxr / USD reader for extract_scene_geometry.py
+trimesh==3.22.5
+plotly==6.8.0
+# bpy==4.2.0        # only needed if you (re)generate Infinigen scenes; installed with Infinigen

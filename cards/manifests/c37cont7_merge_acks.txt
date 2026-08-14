@@ -1,0 +1,3 @@
+# 卡 37 续办⑦ · 合并声明
+# 已原样采纳你们的 thor_render_poses.py 修改（house 是场景名字符串时不调 build_house_index）。
+# merge_guard --mine code/tools/stage_a --theirs <c37c5回执>/code/tools/stage_a ⇒ 会回退 0

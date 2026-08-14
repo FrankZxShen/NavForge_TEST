@@ -1,0 +1,3 @@
+# 卡 37 合并声明（`文件 :: 片段 :: 原因`）
+# 本轮无回退：你们卡 36 的 `_ensure_thor_compat` 已原样并入 thor_render_poses.py。
+# merge_guard --mine code/tools/stage_a --theirs <c36回执>/code/tools/stage_a  ⇒ 会回退 0

@@ -1,0 +1,2 @@
+# 卡 37 续办④ · 合并声明
+# merge_guard --mine code/tools/stage_a --theirs <c37最新回执>/code/tools/stage_a ⇒ 会回退 0

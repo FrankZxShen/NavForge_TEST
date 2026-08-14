@@ -1,0 +1,6 @@
+# 卡 38B · Infinigen 底座生成 必交产物
+生成 :: $WORK/c38b_health.json :: 300
+生成 :: metric :: $WORK/c38b_health.json :: summary.n_usable :: 30
+生成 :: metric :: $WORK/c38b_health.json :: summary.n :: 40
+生成 :: $WORK/c38b_scenes.json :: 200
+语料 :: $CORPUS/manifest.jsonl :: 1000

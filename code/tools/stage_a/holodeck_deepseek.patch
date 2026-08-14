@@ -1,0 +1,136 @@
+diff --git a/ai2holodeck/constants.py b/ai2holodeck/constants.py
+--- a/ai2holodeck/constants.py
++++ b/ai2holodeck/constants.py
+@@ -30,5 +30,5 @@ else:
+     THOR_COMMIT_ID = "3213d486cd09bcbafce33561997355983bdf8d1a"
+ 
+ # LLM_MODEL_NAME = "gpt-4-1106-preview"
+-LLM_MODEL_NAME = "gpt-4o-2024-05-13"
++LLM_MODEL_NAME = os.environ.get("HOLODECK_LLM_MODEL", "gpt-4o-2024-05-13")
+ DEBUGGING = os.environ.get("DEBUGGING", "0").lower() in ["1", "true", "True", "t", "T"]
+diff --git a/ai2holodeck/deepseek_llm.py b/ai2holodeck/deepseek_llm.py
+new file mode 100644
+--- /dev/null
++++ b/ai2holodeck/deepseek_llm.py
+@@ -0,0 +1,84 @@
++"""Small callable DeepSeek adapter for Holodeck's legacy LLM interface.
++
++Holodeck expects one operation: ``text = llm(prompt)``.  Keeping that tiny
++contract avoids upgrading its pinned OpenAI/LangChain dependency stack.
++"""
++
++import json
++import os
++import time
++from urllib.error import HTTPError, URLError
++from urllib.request import Request, urlopen
++
++
++class DeepSeekLLM:
++    def __init__(
++        self,
++        model_name,
++        max_tokens=2048,
++        api_key=None,
++        base_url=None,
++        timeout=180,
++        retries=3,
++    ):
++        self.model_name = model_name
++        self.max_tokens = int(max_tokens)
++        self.api_key = api_key or os.environ.get("DEEPSEEK_API_KEY")
++        self.base_url = (
++            base_url
++            or os.environ.get("DEEPSEEK_BASE_URL")
++            or "https://api.deepseek.com"
++        ).rstrip("/")
++        self.timeout = int(timeout)
++        self.retries = int(retries)
++        if not self.api_key:
++            raise ValueError(
++                "DEEPSEEK_API_KEY is missing. Enter it in the shell; "
++                "do not put it in source code."
++            )
++
++    def __call__(self, prompt, stop=None, **kwargs):
++        payload = {
++            "model": self.model_name,
++            "messages": [{"role": "user", "content": str(prompt)}],
++            "max_tokens": self.max_tokens,
++            "temperature": float(os.environ.get("HOLODECK_LLM_TEMPERATURE", "0")),
++            "stream": False,
++        }
++        if stop:
++            payload["stop"] = stop
++
++        request = Request(
++            self.base_url + "/chat/completions",
++            data=json.dumps(payload).encode("utf-8"),
++            headers={
++                "Authorization": "Bearer " + self.api_key,
++                "Content-Type": "application/json",
++            },
++            method="POST",
++        )
++
++        last_error = None
++        for attempt in range(self.retries):
++            try:
++                with urlopen(request, timeout=self.timeout) as response:
++                    body = json.loads(response.read().decode("utf-8"))
++                content = body["choices"][0]["message"]["content"]
++                if not isinstance(content, str) or not content.strip():
++                    raise RuntimeError("DeepSeek returned an empty completion")
++                return content
++            except HTTPError as exc:
++                detail = exc.read().decode("utf-8", errors="replace")[:500]
++                last_error = RuntimeError(
++                    "DeepSeek HTTP {}: {}".format(exc.code, detail)
++                )
++                if exc.code not in (408, 429, 500, 502, 503, 504):
++                    break
++            except (URLError, TimeoutError, KeyError, ValueError) as exc:
++                last_error = RuntimeError(
++                    "DeepSeek request/response error: {}".format(exc)
++                )
++            if attempt + 1 < self.retries:
++                time.sleep(2 ** attempt)
++
++        raise last_error or RuntimeError("DeepSeek request failed")
+diff --git a/ai2holodeck/generation/holodeck.py b/ai2holodeck/generation/holodeck.py
+--- a/ai2holodeck/generation/holodeck.py
++++ b/ai2holodeck/generation/holodeck.py
+@@ -21,6 +21,7 @@ from ai2holodeck.constants import (
+     LLM_MODEL_NAME,
+     ABS_PATH_OF_HOLODECK,
+ )
++from ai2holodeck.deepseek_llm import DeepSeekLLM
+ from ai2holodeck.generation.ceiling_objects import CeilingObjectGenerator
+ from ai2holodeck.generation.doors import DoorGenerator
+ from ai2holodeck.generation.floor_objects import FloorObjectGenerator
+@@ -57,12 +58,19 @@ class Holodeck:
+         if openai_org is not None:
+             os.environ["OPENAI_ORG"] = openai_org
+ 
+-        # initialize llm
+-        self.llm = OpenAI(
+-            model_name=LLM_MODEL_NAME,
+-            max_tokens=2048,
+-            openai_api_key=openai_api_key,
+-        )
++        # initialize llm; keep the upstream OpenAI path as the default
++        if os.environ.get("HOLODECK_LLM_BACKEND", "openai").lower() == "deepseek":
++            self.llm = DeepSeekLLM(
++                model_name=LLM_MODEL_NAME,
++                max_tokens=2048,
++                api_key=openai_api_key,
++            )
++        else:
++            self.llm = OpenAI(
++                model_name=LLM_MODEL_NAME,
++                max_tokens=2048,
++                openai_api_key=openai_api_key,
++            )
+ 
+         # initialize CLIP
+         (

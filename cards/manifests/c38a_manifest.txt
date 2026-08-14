@@ -1,0 +1,7 @@
+# 卡 38A · 冒烟必交产物（只八个答案，不要别的）
+冒烟 :: $WORK/c38a_smoke.json :: 300
+冒烟 :: metric :: $WORK/c38a_smoke.json :: S2_contract.passed :: 8
+# ★★★ 三条决定性的：FOV=120 / 能改物体 / 干预后 navmesh 认账
+冒烟 :: metric :: $WORK/c38a_smoke.json :: S3_fov.readback :: 120
+冒烟 :: metric :: $WORK/c38a_smoke.json :: S8_cost.s_per_frame :: 0
+冒烟 :: $WORK/c38a_s1.log :: 200
