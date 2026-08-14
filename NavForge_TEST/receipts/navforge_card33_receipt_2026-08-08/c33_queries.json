@@ -1,0 +1,15 @@
+[
+  {"query": "a studio apartment with a bathroom and kitchen", "rooms": ["bathroom", "kitchen", "living room"], "n_bedrooms": 0, "has_hallway": false, "has_dining": false},
+  {"query": "a one-bedroom apartment with a bathroom and kitchen", "rooms": ["bathroom", "kitchen", "living room", "bedroom"], "n_bedrooms": 1, "has_hallway": false, "has_dining": false},
+  {"query": "a two-bedroom apartment with a bathroom and kitchen", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "bedroom"], "n_bedrooms": 2, "has_hallway": false, "has_dining": false},
+  {"query": "a three-bedroom house with two bathrooms and kitchen", "rooms": ["bathroom", "bathroom", "kitchen", "living room", "bedroom", "bedroom", "bedroom"], "n_bedrooms": 3, "has_hallway": false, "has_dining": false},
+  {"query": "a one-bedroom apartment with a bathroom, kitchen, and hallway", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "hallway"], "n_bedrooms": 1, "has_hallway": true, "has_dining": false},
+  {"query": "a two-bedroom apartment with a bathroom, kitchen, dining room", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "bedroom", "dining room"], "n_bedrooms": 2, "has_hallway": false, "has_dining": true},
+  {"query": "a three-bedroom house with two bathrooms, kitchen, dining room, and office", "rooms": ["bathroom", "bathroom", "kitchen", "living room", "bedroom", "bedroom", "bedroom", "dining room", "office"], "n_bedrooms": 3, "has_hallway": false, "has_dining": true},
+  {"query": "a one-bedroom apartment with a bathroom, open kitchen, and hallway", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "hallway"], "n_bedrooms": 1, "has_hallway": true, "has_dining": false},
+  {"query": "a two-bedroom apartment with a bathroom, kitchen, and office", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "bedroom", "office"], "n_bedrooms": 2, "has_hallway": false, "has_dining": false},
+  {"query": "a two-bedroom apartment with a bathroom, kitchen, and walk-in closet", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "bedroom", "closet"], "n_bedrooms": 2, "has_hallway": false, "has_dining": false},
+  {"query": "a three-bedroom house with two bathrooms, kitchen, and laundry room", "rooms": ["bathroom", "bathroom", "kitchen", "living room", "bedroom", "bedroom", "bedroom", "laundry room"], "n_bedrooms": 3, "has_hallway": false, "has_dining": false},
+  {"query": "a studio apartment with a bathroom, open kitchen, and hallway", "rooms": ["bathroom", "kitchen", "living room", "hallway"], "n_bedrooms": 0, "has_hallway": true, "has_dining": false},
+  {"query": "a one-bedroom apartment with a bathroom, kitchen, and walk-in closet", "rooms": ["bathroom", "kitchen", "living room", "bedroom", "closet"], "n_bedrooms": 1, "has_hallway": false, "has_dining": false}
+]

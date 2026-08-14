@@ -1,0 +1,74 @@
+# Exp-A Configuration — Sanity Check: does PE carry info beyond VC?
+# All paths are relative to the project root (where SAGE/ and exp_a/ live).
+
+seed: 42
+
+# ── SAGE / HM3D paths ──────────────────────────────────────────────────────
+sage_root: "SAGE"
+scene_data_path: "YOUR_HM3D_PATH"           # e.g. /data/hm3d  (must contain train/ and val/)
+# NOTE: scene_dataset_config_path is intentionally NOT used.
+# HM3D-Semantics-v0.2 public distributions usually do not ship the
+# *.basis.scene_instance.json files that the dataset config globs for.
+# Exp-A loads the .basis.glb directly and builds its own semantic-object
+# registry from .semantic.txt + a quick observation scan (see sage_bridge.py).
+scene_split: "val"                           # "train" or "val"; use "val" for held-out
+
+# ── Experiment scale ───────────────────────────────────────────────────────
+n_scenes: 30                                 # number of HM3D scenes to sample
+decision_points_per_scene: 50               # decision points per scene
+K: 4                                         # branches per decision point
+k: 3                                         # probe steps per branch
+step_len: 1.0                                # metres per step
+
+# ── Camera / simulator ────────────────────────────────────────────────────
+camera_height: 1.5                           # sensor height (metres)
+hfov: 120                                    # horizontal field of view (degrees)
+img_width: 640
+img_height: 640
+camera_tilt_deg: -30                         # downward tilt (degrees)
+store_rgb_size: 128                          # resolution for stored RGB (optical flow)
+n_views: 3                                   # multi-view: forward + ±view_angle_deg
+view_angle_deg: 60                           # side-view angle offset
+
+# ── Semantic-object registry scan (replaces sim.semantic_scene.objects) ──
+semantic_scan_samples: 40                    # random views per scene for registry build
+semantic_min_pts: 200                        # min back-projected points to keep an object
+# Cached at data/expA/semantic_cache/<scene_id>.json (one-off per scene)
+
+# ── Waypoint / frontier sampling ──────────────────────────────────────────
+waypoint_min_dist: 1.0                       # min geodesic for candidate waypoint (m)
+waypoint_max_dist: 4.0                       # max geodesic for candidate waypoint (m)
+waypoint_max_tries: 300                      # max pathfinder tries per waypoint
+target_min_dist: 3.0                         # min geodesic dist to target object
+target_max_dist: 12.0                        # max geodesic dist to target object
+target_max_tries: 500
+
+# ── World model M (DINOv2 encoder + MLP head) ────────────────────────────
+encoder: "facebook/dinov2-base"              # HuggingFace model ID
+encoder_dim: 768                             # CLS token dimension
+head_hidden: 512
+head_layers: 2
+train_split: 0.70                            # fraction of branches for head training
+train_epochs: 15
+train_batch_size: 64
+train_lr: 1.0e-4
+train_weight_decay: 1.0e-4
+loss_cosine_weight: 0.5
+loss_mse_weight: 0.5
+
+# ── U computation ─────────────────────────────────────────────────────────
+alpha: 0.3                                   # weight for U_cov component
+alpha_sweep: [0.1, 0.3, 0.5]               # swept later; default is alpha above
+dead_end_threshold: 0.15                     # min geodesic progress fraction per step
+dead_end_consecutive: 2                      # steps below threshold → declare dead-end
+dead_end_penalty: -1.0                       # additive penalty to U
+
+# ── Analysis thresholds (§B.4 verdict) ────────────────────────────────────
+partial_corr_min_r: 0.15
+partial_corr_max_p: 0.01
+quadrant_max_frac: 0.30                      # max fraction in "bad" quadrants
+u_variance_min: 0.01                         # if std(U_geo) < this → PAUSE
+
+# ── Output paths (relative to project root) ───────────────────────────────
+data_dir: "data/expA"
+results_dir: "results/expA"

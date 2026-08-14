@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+# 产物目录不进 git（$WORK），但清单/回执必须进
+navforge_work/
+*.egg-info/
+
+# ★ 凭据：绝不进 git（2026-08-11）
+API_KEY.txt
+*api_key*
+*API_KEY*
+!API_KEY.txt.example
+.env
+*.key
+secrets/

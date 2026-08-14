@@ -1,0 +1,97 @@
+{
+ "summary": {
+  "n_sticky_writes": 9,
+  "n_distinct_sticky_cells": 5,
+  "n_df_fail": 0,
+  "n_df_fail_own_sticky": 0,
+  "sticky_hit_rate": null
+ },
+ "verdict": "无 stuck",
+ "why": "这批 episode 没触发 planner_no_source —— 换难一点的房子再测",
+ "episodes": [
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 2
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 2
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": true,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": false,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": true,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": false,
+   "n_stuck_events": 0
+  },
+  {
+   "reached": false,
+   "stuck": false,
+   "budget_exhausted": false,
+   "exhausted_frontiers": true,
+   "n_stuck_events": 1
+  }
+ ]
+}

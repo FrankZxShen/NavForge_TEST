@@ -8,11 +8,18 @@
 #   1) 改下面 "0. 配置" 一节的路径（或用同名环境变量覆盖）
 #   2) bash navforge_pipeline.sh all          # 整条流水线跑到底
 #   3) bash navforge_pipeline.sh <stage>      # 只跑一个阶段，可断点续做
-#      stage ∈ {envs, unpack, patch, corpus, render, postprocess, gate, train, train_watchdog}
+#      stage ∈ {envs, unpack, patch, corpus, render, postprocess, gate, train, train_watchdog, merge}
 #
 #   train        跑固定 $TRAIN_MAX_STEPS 步就结束，前台阻塞，适合冒烟/复现验证
 #   train_watchdog  本机正式规模训练实际用的方式：生成 watchdog 脚本并后台启动（nohup+setsid），
 #                   立刻返回；watchdog 自己管 wall-clock 上限/崩溃自动重启/进度快照，见 §6
+#   merge        把多轮渲染产物用符号链接合并成一个"累计场景"目录，配合 TRAIN_DATA_DIR/
+#                VAL_DATA_DIR 实现"π_N = 裸模型在累计到第N轮的全部场景上训"，见下方§多轮实验说明
+#
+# 多轮/多臂实验（π_D/π_R/π_1..π_N，每轮都从裸 $MODEL_PATH 重头训，绝不接上一轮 checkpoint）：
+#   每轮换一个新 EXPERIMENT_NAME（决定 checkpoint 目录，同名会被 _assert_fresh_round 拦下）；
+#   render 前设 CORPUS_TAG=本轮标签；训练前用 TRAIN_DATA_DIR/VAL_DATA_DIR 指到本轮或 merge
+#   出来的累计目录——不改代码，纯靠改这几个环境变量指路径。
 #
 # 输入：  $PACK_TAR（77栋Holodeck场景+资产，tar.gz）+ $MODEL_PATH（Qwen3-VL-2B-Instruct）
 # 输出：  $WORK/checkpoints/$EXPERIMENT_NAME/global_step_<N>/actor  ← 这就是训出来的模型
@@ -26,13 +33,18 @@ export SAGE_ROOT="$SAGE_ROOT_PARENT/SAGE"
 export WORK="${WORK:-$HOME/navforge_work}"                              # 所有中间产物+输出都在这
 export CORPUS="$WORK/corpus"
 export PACK_TAR="${PACK_TAR:-$HOME/navforge_upload_2026-08-13.tar.gz}"  # 输入①：场景+资产包
-export PACK_SHA256="271cafb9cd8a7784924daeb73c807a4d6235578ffe37773c1a5f3c606fd17555"
-export MODEL_PATH="${MODEL_PATH:-$HOME/models/Qwen3-VL-2B-Instruct}"    # 输入②：底模本地目录
+export PACK_SHA256="${PACK_SHA256:-271cafb9cd8a7784924daeb73c807a4d6235578ffe37773c1a5f3c606fd17555}"  # 换新数据包要覆盖这个变量，不然 unpack 会因为校验和对不上而拒绝
+export SKIP_PACK_SHA_CHECK="${SKIP_PACK_SHA_CHECK:-0}"                 # 1=跳过 sha256 校验（新包不知道校验和时应急用，正常别开）
+export MODEL_PATH="${MODEL_PATH:-$HOME/models/Qwen3-VL-2B-Instruct}"    # 输入②：底模本地目录 —— 每一轮训练永远从这里起，脚本不会自动指向任何 checkpoint
 export THOR_COMMIT="8524eadda94df0ab2dbb2ef5a577e4d37c712897"          # 加载这批 Holodeck 房子必须是这个 commit build，release 5.0.0 不行
 export N_SEEDS_PER_HOUSE="${N_SEEDS_PER_HOUSE:-4}"                     # 每栋房子渲几条 episode
 export RENDER_PARALLEL="${RENDER_PARALLEL:-4}"                         # 渲染并发进程数(每栋一个进程,渲完即退)
 export VAL_HOUSE_FRAC="${VAL_HOUSE_FRAC:-0.2}"                          # 房子级 train/val 切分比例(按场景族分层)
-export EXPERIMENT_NAME="${EXPERIMENT_NAME:-navforge_repro_$(date +%Y-%m-%d)}"
+export CORPUS_TAG="${CORPUS_TAG:-hd77}"                                # 本轮入库房子打什么标签（多轮/多臂实验建议每轮换一个，如 D_round1/D_round2/R_round1）
+export CORPUS_TAGS_INCLUDE="${CORPUS_TAGS_INCLUDE:-$CORPUS_TAG}"       # 本轮训练用哪些标签的房子（冒号分隔，累计轮次就把历史标签都列上，如 D_round1:D_round2）
+export EXPERIMENT_NAME="${EXPERIMENT_NAME:-navforge_repro_$(date +%Y-%m-%d)}"  # 每轮训练必须换一个新名字——它同时决定 checkpoint 目录，重名=可能被当成续训
+export TRAIN_DATA_DIR="${TRAIN_DATA_DIR:-$WORK/CG-DATA-HD-train}"      # 训练读这里——想用"简单指定路径"喂新数据，改这个（和下面 VAL_DATA_DIR）就够
+export VAL_DATA_DIR="${VAL_DATA_DIR:-$WORK/CG-DATA-HD-val}"
 export TRAIN_MAX_STEPS="${TRAIN_MAX_STEPS:-20}"                        # 复现/冒烟先给小值；正式放量按 §6 说明改大+套 wall-clock 看门狗
 export ROLLOUT_N="${ROLLOUT_N:-5}"                                     # GRPO 组内轨迹数，红线：别为省显存降
 export N_GPUS="${N_GPUS:-2}"
@@ -74,11 +86,16 @@ stage_envs() {
 # ---------------------------- unpack：解包+校验数据包 ----------------------------
 stage_unpack() {
   log "unpack · 校验场景包"
-  local got
-  got="$(sha256sum "$PACK_TAR" | awk '{print $1}')"
-  if [ "$got" != "$PACK_SHA256" ]; then
-    echo "!! sha256 不匹配：期望 $PACK_SHA256，实际 $got —— 停下，别继续" >&2
-    exit 1
+  if [ "$SKIP_PACK_SHA_CHECK" = "1" ]; then
+    echo "  SKIP_PACK_SHA_CHECK=1，跳过校验和核对（换新数据包且还不知道 sha256 时用）"
+  else
+    local got
+    got="$(sha256sum "$PACK_TAR" | awk '{print $1}')"
+    if [ "$got" != "$PACK_SHA256" ]; then
+      echo "!! sha256 不匹配：期望 $PACK_SHA256，实际 $got —— 停下，别继续" >&2
+      echo "   换了新数据包？用 export PACK_SHA256=\$got 或 export SKIP_PACK_SHA_CHECK=1" >&2
+      exit 1
+    fi
   fi
   tar xzf "$PACK_TAR" -C "$WORK"
   conda activate thor-render
@@ -107,15 +124,15 @@ stage_patch() {
 
 # ---------------------------- corpus：房子入库 ----------------------------
 stage_corpus() {
-  log "corpus · 房子入库（内容寻址，只从 corpus list 取，不许直接 glob 目录）"
+  log "corpus · 房子入库（内容寻址，只从 corpus list 取，不许直接 glob 目录），本轮标签=$CORPUS_TAG"
   conda activate thor-render
   cd "$NAVFORGE/code"
   python -m tools.stage_a.corpus --root "$CORPUS" add \
-      "$WORK"/navforge_upload/scenes/*.json --tag hd77
+      "$WORK"/navforge_upload/scenes/*.json --tag "$CORPUS_TAG"
   python -m tools.stage_a.corpus --root "$CORPUS" verify
   local n
-  n=$(python -m tools.stage_a.corpus --root "$CORPUS" list --tag hd77 | wc -l)
-  echo "corpus houses: $n (期望 77)"
+  n=$(python -m tools.stage_a.corpus --root "$CORPUS" list --tag "$CORPUS_TAG" | wc -l)
+  echo "corpus houses tagged $CORPUS_TAG: $n"
   conda deactivate
 }
 
@@ -127,8 +144,12 @@ import json, os, random, hashlib
 work = os.environ["WORK"]
 corpus = os.environ["CORPUS"]
 val_frac = float(os.environ["VAL_HOUSE_FRAC"])
+tags_include = set(t for t in os.environ.get("CORPUS_TAGS_INCLUDE", "").split(":") if t)
 
 man = [json.loads(l) for l in open(os.path.join(corpus, "manifest.jsonl"), encoding="utf-8")]
+if tags_include:
+    man = [r for r in man if r.get("tag") in tags_include]
+print(f"corpus 里符合 CORPUS_TAGS_INCLUDE={sorted(tags_include)} 的房子: {len(man)} 条")
 # src 文件名前缀(farm_/initial_/...)当场景族；同一 hash 只留一条
 by_hash = {}
 for r in man:
@@ -180,14 +201,21 @@ stage_render() {
   log "render · 生成 train/val 房子切分"
   _gen_house_split
 
-  log "render · 生成渲染任务列表（目录名必须含 CG-DATA，见 §4 硬约定）"
+  log "render · 生成渲染任务列表（输出目录名必须含 CG-DATA，见 §4 硬约定）"
+  for d in "$TRAIN_DATA_DIR" "$VAL_DATA_DIR"; do
+    case "$(basename "$d")" in *CG-DATA*) ;; *)
+      echo "!! $d 的目录名不含 'CG-DATA'，SAGE 的读取器会静默走错分流（不报错、全部读错）——改名再跑" >&2
+      exit 1 ;;
+    esac
+  done
   python3 - <<'PY' > "$WORK/render_tasks.txt"
 import json, os
 work = os.environ["WORK"]; corpus = os.environ["CORPUS"]
 n_seeds = int(os.environ["N_SEEDS_PER_HOUSE"])
+out_roots = {"train": os.environ["TRAIN_DATA_DIR"], "val": os.environ["VAL_DATA_DIR"]}
 split = json.load(open(os.path.join(work, "house_split.json")))
 for tag, houses in (("train", split["train"]), ("val", split["val"])):
-    out_root = os.path.join(work, f"CG-DATA-HD-{tag}")
+    out_root = out_roots[tag]
     for h in houses:
         hp = os.path.join(corpus, "houses", h + ".json")
         for s in range(n_seeds):
@@ -216,7 +244,7 @@ stage_postprocess() {
 import json, os, shutil
 work = os.environ["WORK"]
 hold = os.path.join(work, "trimmed_visible_at_start")
-roots = [os.path.join(work, "CG-DATA-HD-train"), os.path.join(work, "CG-DATA-HD-val")]
+roots = [os.environ["TRAIN_DATA_DIR"], os.environ["VAL_DATA_DIR"]]
 n_moved = n_kept = 0
 for root in roots:
     if not os.path.isdir(root):
@@ -247,7 +275,7 @@ PY
   python3 - "$WORK/split_index.jsonl" <<'PY'
 import json, os, sys
 work = os.environ["WORK"]
-roots = [("train", os.path.join(work, "CG-DATA-HD-train")), ("val", os.path.join(work, "CG-DATA-HD-val"))]
+roots = [("train", os.environ["TRAIN_DATA_DIR"]), ("val", os.environ["VAL_DATA_DIR"])]
 rows = []
 for split, root in roots:
     if not os.path.isdir(root):
@@ -302,9 +330,9 @@ def force(root, want_is_val):
         n_ok += 1
     return n_ok, n_renamed
 
-n_ok, n_ren = force(os.path.join(work, "CG-DATA-HD-train"), want_is_val=False)
+n_ok, n_ren = force(os.environ["TRAIN_DATA_DIR"], want_is_val=False)
 print(f"train: {n_ok} eps, renamed {n_ren}")
-n_ok, n_ren = force(os.path.join(work, "CG-DATA-HD-val"), want_is_val=True)
+n_ok, n_ren = force(os.environ["VAL_DATA_DIR"], want_is_val=True)
 print(f"val: {n_ok} eps, renamed {n_ren}")
 PY
 }
@@ -338,17 +366,47 @@ print("\n闸门全过，可以训练。")
 PY
 }
 
+# ---------------------------- 每轮训练前的保险丝：从裸模型起、不误接旧 checkpoint ----------------------------
+# 设计要求（用户 2026-08-14 明确的实验协议）：π_N 必须是"场景集合"的纯函数——每一轮永远从
+# 裸 $MODEL_PATH 重头训，绝不接着上一轮/上一次任何 checkpoint。这里只做结构性保证：
+#   ① $MODEL_PATH 必须是个真的 HF 模型目录（有 config.json），不能手滑指向了某个 checkpoint
+#   ② 本轮 checkpoint 目录（$WORK/checkpoints/$EXPERIMENT_NAME）必须是全新的、目前是空的——
+#      同一个 EXPERIMENT_NAME 只能用一次；已经非空说明要么重名撞了要么就是想续跑同一轮
+#      （续跑同一轮用 train_watchdog 自己的崩溃重启，不要重新调这个阶段）
+_assert_fresh_round() {
+  [ -f "$MODEL_PATH/config.json" ] || {
+    echo "!! \$MODEL_PATH 不像一个 HF 模型目录（缺 config.json）: $MODEL_PATH" >&2
+    echo "   每一轮必须从裸底模起，不能指向某个 checkpoint 目录。" >&2
+    exit 1
+  }
+  local ckpt_dir="$WORK/checkpoints/$EXPERIMENT_NAME"
+  if [ -d "$ckpt_dir" ] && [ -n "$(ls -A "$ckpt_dir" 2>/dev/null)" ]; then
+    echo "!! checkpoint 目录已存在且非空: $ckpt_dir" >&2
+    echo "   本流程要求『每轮从裸模型重头训，不接着任何 checkpoint』——同一个" >&2
+    echo "   EXPERIMENT_NAME 只能用一次。换一个新的 EXPERIMENT_NAME 再跑这一轮；" >&2
+    echo "   如果你是想续跑*同一轮*被打断的训练，那不是这个阶段的用途，去看" >&2
+    echo "   train_watchdog 自己的崩溃自动重启（同一个 EXPERIMENT_NAME 内合法）。" >&2
+    exit 1
+  fi
+  for d in "$TRAIN_DATA_DIR" "$VAL_DATA_DIR"; do
+    [ -d "$d" ] || { echo "!! 训练数据目录不存在: $d（先 render/postprocess，或 merge 出这一轮的累计场景）" >&2; exit 1; }
+  done
+  echo "  保险丝检查通过：底模=$MODEL_PATH（有 config.json）｜ checkpoint 目录全新=$ckpt_dir"
+  echo "  本轮训练数据：train=$TRAIN_DATA_DIR  val=$VAL_DATA_DIR"
+}
+
 # ---------------------------- train：GRPO 训练 ----------------------------
 stage_train() {
-  log "train · 启动 GRPO 训练（模型=Qwen3-VL-2B-Instruct, reward=nav_v1.py）"
+  log "train · 启动 GRPO 训练（模型=$MODEL_PATH, reward=nav_v1.py, 实验名=$EXPERIMENT_NAME）"
+  _assert_fresh_round
   conda activate szxnzero
   # ★ cwd 不能是 SAGE_ROOT/Evolution：`python -m` 会把 cwd 塞进 sys.path[0]，
   # SAGE_ROOT/Evolution/verl(没有 models/) 会抢在 pip 装的完整合并包前面被解析到。
   cd "$WORK"
   CUDA_VISIBLE_DEVICES="$CUDA_DEVICES" python3 -m verl.trainer.main \
     config="$SAGE_ROOT/Evolution/examples/config_low_mem.yaml" \
-    data.train_files="$WORK/CG-DATA-HD-train" \
-    data.val_files="$WORK/CG-DATA-HD-val" \
+    data.train_files="$TRAIN_DATA_DIR" \
+    data.val_files="$VAL_DATA_DIR" \
     data.val_ratio=0.5 \
     data.usage_ratio=1 \
     worker.actor.model.model_path="$MODEL_PATH" \
@@ -375,7 +433,8 @@ stage_train() {
 # 全程往 $WORK/watchdog_status.txt（覆盖式快照）+ $WORK/watchdog_report.log（追加式时间线）写人话。
 # ★ 本阶段后台启动 watchdog 后立刻返回，不阻塞、不等训练结束——不要把它接进 `all` 顺序执行链。
 stage_train_watchdog() {
-  log "train_watchdog · 生成看门狗脚本 -> $WORK/train_watchdog.sh"
+  log "train_watchdog · 生成看门狗脚本 -> $WORK/train_watchdog.sh（实验名=$EXPERIMENT_NAME）"
+  _assert_fresh_round
   cat > "$WORK/train_watchdog.sh" <<EOF
 #!/usr/bin/env bash
 set -u
@@ -459,8 +518,8 @@ launch_training() {
     cd "\$WORK"
     setsid env CUDA_VISIBLE_DEVICES=$CUDA_DEVICES python3 -m verl.trainer.main \\
         config="\$SAGE_ROOT/Evolution/examples/config_low_mem.yaml" \\
-        data.train_files="\$WORK/CG-DATA-HD-train" \\
-        data.val_files="\$WORK/CG-DATA-HD-val" \\
+        data.train_files="$TRAIN_DATA_DIR" \\
+        data.val_files="$VAL_DATA_DIR" \\
         data.val_ratio=0.5 \\
         data.usage_ratio=1 \\
         worker.actor.model.model_path=$MODEL_PATH \\
@@ -588,6 +647,38 @@ EOF
   echo "叫停:  touch $WORK/STOP_TRAINING"
 }
 
+# ---------------------------- merge：累计多轮场景到一个训练目录（符号链接，不重渲不复制） ----------------------------
+# 用于"π_N = 裸模型在【累计到第N轮的全部场景】上训"这种设计：每轮只渲新增的场景，
+# 用这个阶段把之前所有轮次 + 本轮的 CG-DATA 目录合并成一个目录，再指给 stage_train 的
+# TRAIN_DATA_DIR/VAL_DATA_DIR。用符号链接，原始渲染产物不挪不copy，省磁盘。
+# 用法：
+#   MERGE_SRC="轮1的train目录:轮2的train目录" MERGE_OUT="$WORK/rounds/D/r2/CG-DATA-train" \
+#     bash navforge_pipeline.sh merge
+stage_merge() {
+  : "${MERGE_SRC:?必须设置 MERGE_SRC（冒号分隔的源目录列表，按轮次顺序列出要累计的所有来源）}"
+  : "${MERGE_OUT:?必须设置 MERGE_OUT（合并后的输出目录，目录名必须含 CG-DATA）}"
+  case "$(basename "$MERGE_OUT")" in *CG-DATA*) ;; *)
+    echo "!! MERGE_OUT 目录名不含 'CG-DATA'：$MERGE_OUT —— SAGE 读取器会静默走错分流" >&2
+    exit 1 ;;
+  esac
+  log "merge · 把 MERGE_SRC 里的来源目录用符号链接合并进 $MERGE_OUT"
+  mkdir -p "$MERGE_OUT"
+  local idx=0 src tag eps name n=0
+  local IFS=':'
+  for src in $MERGE_SRC; do
+    idx=$((idx + 1))
+    [ -d "$src" ] || { echo "!! 源目录不存在: $src" >&2; exit 1; }
+    tag="src$(printf '%02d' "$idx")_$(basename "$(dirname "$src")")_$(basename "$src")"
+    for eps in "$src"/*/; do
+      [ -d "$eps" ] || continue
+      name="${tag}__$(basename "$eps")"
+      ln -s "$(realpath "$eps")" "$MERGE_OUT/$name" 2>/dev/null && n=$((n + 1))
+    done
+  done
+  echo "merged $n episode dirs -> $MERGE_OUT"
+  echo "接下来对 $MERGE_OUT 跑一遍 postprocess 的『改名绕开 SAGE 自切分』那步（把 TRAIN_DATA_DIR/VAL_DATA_DIR 指到这里再跑 postprocess/gate），再进 train。"
+}
+
 # ---------------------------- 入口 ----------------------------
 case "${1:-all}" in
   envs)         stage_envs ;;
@@ -599,6 +690,7 @@ case "${1:-all}" in
   gate)         stage_gate ;;
   train)        stage_train ;;
   train_watchdog) stage_train_watchdog ;;
+  merge)        stage_merge ;;
   all)
     stage_envs
     stage_unpack
@@ -610,7 +702,7 @@ case "${1:-all}" in
     stage_train
     ;;
   *)
-    echo "用法: $0 {envs|unpack|patch|corpus|render|postprocess|gate|train|train_watchdog|all}" >&2
+    echo "用法: $0 {envs|unpack|patch|corpus|render|postprocess|gate|train|train_watchdog|merge|all}" >&2
     exit 1
     ;;
 esac

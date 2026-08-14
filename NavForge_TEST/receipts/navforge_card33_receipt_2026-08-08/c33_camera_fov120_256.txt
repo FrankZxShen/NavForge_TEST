@@ -1,0 +1,111 @@
+------------------------------------------------------------------------
+尝试起法：Holodeck-native (scene dict + ProceduralAssetHookRunner + commit_id)
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+  ✅ 成功 ｜ 可达点 1004 个 ｜ 起动耗时 88.2 s
+  ⇒ **把这一行记进回执**：起法 = Holodeck-native (scene dict + ProceduralAssetHookRunner + commit_id)
+====================================================================================
+可达点 1004 ｜ 扫了 40 个点 × 3 朝向 = 120 帧
+metadata 里的候选物体 198 ｜ **seg 扫到的名字 18 ｜ 两者交集 148（74.7%）**
+------------------------------------------------------------------------------------
+seg 扫到的名字（按被看见的位姿数排序，前 25）：
+   decorative cushion                         从 38 个位姿看得见 ★候选
+   pillow                                     从 36 个位姿看得见 ★候选
+   throw blanket                              从 33 个位姿看得见 ★候选
+   decorative tray                            从 23 个位姿看得见 ★候选
+   miniature sculpture                        从 18 个位姿看得见 ★候选
+   75 inch flat screen tv                     从 16 个位姿看得见 ★候选
+   book                                       从 16 个位姿看得见 ★候选
+   small framed art print                     从 15 个位姿看得见 ★候选
+   remote control                             从 13 个位姿看得见 ★候选
+   small clock                                从 10 个位姿看得见 ★候选
+   soft throw blanket                         从 9 个位姿看得见 ★候选
+   wooden cutting board                       从 8 个位姿看得见 ★候选
+   ceramic serving tray                       从 7 个位姿看得见 ★候选
+   decorative pillow                          从 6 个位姿看得见 ★候选
+   ceramic coffee mug set                     从 4 个位姿看得见 ★候选
+   small ceramic vase                         从 3 个位姿看得见 ★候选
+   small potted plant                         从 3 个位姿看得见 ★候选
+   stack of dinner plates                     从 1 个位姿看得见 ★候选
+------------------------------------------------------------------------------------
+候选物体里**扫不到**的前 15 个：
+   armchair
+   armchair
+   armchair
+   armchair
+   art_frame
+   art_frame
+   bar_stool_set
+   bar_stool_set
+   bed
+   bed
+   bench
+   bookshelf
+   bookshelf
+   ceramic canister set
+   coffee_table
+====================================================================================
+

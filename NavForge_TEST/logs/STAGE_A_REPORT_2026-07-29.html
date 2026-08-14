@@ -1,0 +1,334 @@
+<title>NavForge Stage A · 阶段报告</title>
+<style>
+  :root{
+    --ink:#182220; --ink2:#40514C; --muted:#6E7C77;
+    --paper:#F3F2ED; --surface:#FBFAF6; --rule:#D9D6CB; --rule-soft:#E7E4DA;
+    --accent:#0F5C63; --accent-soft:#0F5C6318;
+    --bad:#9E3B24; --good:#3F6B4A;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --measure:67ch;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#E9EAE5; --ink2:#AEB9B4; --muted:#7E8C87;
+      --paper:#0F1312; --surface:#171C1A; --rule:#2B3330; --rule-soft:#222927;
+      --accent:#57ABB2; --accent-soft:#57ABB21F;
+      --bad:#CC6B4F; --good:#71A47B;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#E9EAE5; --ink2:#AEB9B4; --muted:#7E8C87;
+    --paper:#0F1312; --surface:#171C1A; --rule:#2B3330; --rule-soft:#222927;
+    --accent:#57ABB2; --accent-soft:#57ABB21F;
+    --bad:#CC6B4F; --good:#71A47B;
+  }
+  :root[data-theme="light"]{
+    --ink:#182220; --ink2:#40514C; --muted:#6E7C77;
+    --paper:#F3F2ED; --surface:#FBFAF6; --rule:#D9D6CB; --rule-soft:#E7E4DA;
+    --accent:#0F5C63; --accent-soft:#0F5C6318;
+    --bad:#9E3B24; --good:#3F6B4A;
+  }
+
+  body{background:var(--paper); color:var(--ink); font-family:var(--sans);
+       font-size:16.5px; line-height:1.72; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:var(--measure); margin:0 auto; padding:72px 24px 120px;}
+  .wide{max-width:960px; margin-left:auto; margin-right:auto;}
+
+  h1,h2,h3{font-family:var(--serif); font-weight:600; text-wrap:balance; line-height:1.24;}
+  h1{font-size:2.55rem; letter-spacing:-.015em; margin:0 0 6px;}
+  h2{font-size:1.55rem; margin:0 0 14px;}
+  h3{font-size:1.1rem; margin:0 0 8px;}
+  p{margin:0 0 1.05em;}
+  strong{font-weight:650;}
+  a{color:var(--accent);}
+
+  .eyebrow{font-family:var(--mono); font-size:.72rem; letter-spacing:.14em;
+           text-transform:uppercase; color:var(--muted); margin:0 0 10px;}
+  .lede{font-size:1.16rem; color:var(--ink2); margin-bottom:2.4em;}
+  .deck{border-left:2px solid var(--accent); padding:2px 0 2px 18px; margin:0 0 2.6em;
+        font-size:1.06rem;}
+
+  section{margin:0 0 62px;}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin:0 0 18px;
+            padding-bottom:10px; border-bottom:1px solid var(--rule);}
+  .sec-head .n{font-family:var(--mono); font-size:.75rem; color:var(--accent);
+               letter-spacing:.08em; flex:none;}
+  .sec-head h2{margin:0;}
+
+  /* stat tiles */
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)); gap:2px;
+         background:var(--rule-soft); border:1px solid var(--rule-soft); margin:0 0 30px;}
+  .tile{background:var(--surface); padding:18px 18px 16px;}
+  .tile .k{font-family:var(--mono); font-size:.68rem; letter-spacing:.1em;
+           text-transform:uppercase; color:var(--muted); margin:0 0 8px;}
+  .tile .v{font-family:var(--serif); font-size:2rem; line-height:1;
+           font-variant-numeric:tabular-nums; margin:0 0 5px;}
+  .tile .s{font-size:.82rem; color:var(--ink2); margin:0; line-height:1.45;}
+  .tile .v.hi{color:var(--accent);}
+
+  /* charts */
+  figure{margin:0 0 26px; background:var(--surface); border:1px solid var(--rule-soft);
+         padding:22px 22px 18px;}
+  figcaption{font-size:.86rem; color:var(--ink2); margin-top:14px; padding-top:12px;
+             border-top:1px solid var(--rule-soft);}
+  .ch{display:grid; gap:7px;}
+  .row{display:grid; grid-template-columns:104px 1fr 62px; align-items:center; gap:12px;}
+  .row .lab{font-size:.86rem; text-align:right; color:var(--ink2);}
+  .row .lab em{font-style:normal; color:var(--muted); font-size:.76rem;}
+  .track{background:var(--rule-soft); height:19px; position:relative; border-radius:2px;}
+  .bar{height:19px; background:var(--accent); border-radius:0 3px 3px 0;
+       transition:filter .15s;}
+  .bar.warn{background:var(--bad);}
+  .row:hover .bar{filter:brightness(1.14);}
+  .row .val{font-family:var(--mono); font-size:.84rem; font-variant-numeric:tabular-nums;
+            color:var(--ink);}
+  .ch-title{font-family:var(--serif); font-size:1.02rem; margin:0 0 4px;}
+  .ch-sub{font-size:.85rem; color:var(--muted); margin:0 0 18px;}
+  .axis{display:grid; grid-template-columns:104px 1fr 62px; gap:12px; margin-top:8px;}
+  .axis .t{grid-column:2; display:flex; justify-content:space-between;
+           font-family:var(--mono); font-size:.7rem; color:var(--muted);}
+
+  table{border-collapse:collapse; width:100%; font-size:.9rem; margin:0 0 1.4em;}
+  th,td{text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid var(--rule-soft);
+        vertical-align:top;}
+  th{font-family:var(--mono); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase;
+     color:var(--muted); font-weight:400;}
+  td.num{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .scroll{overflow-x:auto;}
+
+  .verdict{display:grid; grid-template-columns:auto 1fr; gap:0 16px; margin:0 0 22px;
+           padding:0 0 18px; border-bottom:1px solid var(--rule-soft);}
+  .verdict:last-child{border-bottom:none;}
+  .mark{font-family:var(--mono); font-size:.72rem; letter-spacing:.06em; padding:3px 8px;
+        border:1px solid currentColor; color:var(--bad); height:fit-content;
+        white-space:nowrap; border-radius:2px;}
+  .verdict h3{margin:2px 0 6px;}
+  .verdict p{margin:0 0 .5em; font-size:.95rem; color:var(--ink2);}
+  .verdict p:last-child{margin-bottom:0;}
+
+  .callout{background:var(--accent-soft); border-left:2px solid var(--accent);
+           padding:16px 20px; margin:0 0 1.4em;}
+  .callout p:last-child{margin-bottom:0;}
+  .caveat{border:1px solid var(--rule); padding:16px 20px; margin:0 0 1.4em;}
+  .caveat .k{font-family:var(--mono); font-size:.7rem; letter-spacing:.1em;
+             text-transform:uppercase; color:var(--muted); margin:0 0 8px;}
+  ul{margin:0 0 1.05em; padding-left:1.15em;}
+  li{margin-bottom:.42em;}
+  code{font-family:var(--mono); font-size:.87em; background:var(--rule-soft);
+       padding:1px 5px; border-radius:2px;}
+  hr{border:none; border-top:1px solid var(--rule); margin:54px 0;}
+  .foot{font-size:.84rem; color:var(--muted);}
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">NavForge · Stage A · 2026-07-29</p>
+  <h1>该造什么世界：原料到齐了</h1>
+  <p class="lede">从「机器人会不会撞墙」到「机器人该先去哪找」——一份关于三次转向、四个被推翻的假设，和 20 栋真实房子里 33,224 次导航决策的报告。</p>
+
+  <div class="deck">
+    <p><strong>一句话结论：</strong>导航失败的难度不由任何单一几何结构决定，而由<strong>「你在找什么」×「房子长什么样」</strong>的交互决定。找一张床有 92% 能找到，找卫浴只有 46%——同样的机器人、同样的算法。这个交互矩阵里的困难格子，就是课程该造的世界。</p>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><p class="k">普查规模</p><p class="v">709</p><p class="s">条搜索 episode，跨 20 栋建筑 36 个楼层</p></div>
+    <div class="tile"><p class="k">决策样本</p><p class="v">33,224</p><p class="s">次「有分量」的 frontier 选择</p></div>
+    <div class="tile"><p class="k">头部空间</p><p class="v hi">3.15×</p><p class="s">实走路径 ÷ 最短路。转向前只有 1.05–1.17×</p></div>
+  </div>
+
+  <hr>
+
+  <section>
+    <div class="sec-head"><span class="n">01</span><h2>这半程发生了什么</h2></div>
+    <p>研究对象连续下沉了三次，每一次都是被自己的实验数据逼的。</p>
+
+    <div class="scroll">
+      <table>
+        <tr><th>转向</th><th>原来在测什么</th><th>为什么不成立</th></tr>
+        <tr>
+          <td><strong>低层避障<br>→ frontier 选择</strong></td>
+          <td>机器人朝目标直走、撞墙就蹭，量它卡不卡住</td>
+          <td>同样 570 对起止点，只换成会规划的执行体，<strong>卡停率从 69% 掉到 0%</strong>（8/8 场景）。卡停 100% 是稻草人执行体的产物，不是世界的性质。</td>
+        </tr>
+        <tr>
+          <td><strong>已知坐标<br>→ 语义搜索</strong></td>
+          <td>告诉机器人目标坐标，看它选哪个 frontier</td>
+          <td>坐标已知时"选哪个"退化成几何题，贪心已近最优（<strong>路径比只有 1.05–1.17</strong>）。<strong>没有头部空间，就没有失败可测。</strong></td>
+        </tr>
+        <tr>
+          <td><strong>世界结构<br>→ 决策点</strong></td>
+          <td>先猜一个坑人的结构（decoy），再去验它导致失败</td>
+          <td>一条 episode 里有几十次选择，按整条平均会把信号冲掉。改为逐次决策算 <em>oracle regret</em>——同一决策点内部比较，天然约掉"房子多大"。</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p><strong>为什么第三次转向尤其重要：</strong>此前是"人钦定一个结构再去验证"，而项目的核心主张恰恰是<strong>旋钮词汇表要由诊断生长出来</strong>。改成决策级度量后，这条主张才第一次真正可执行。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">02</span><h2>怎么测的</h2></div>
+    <p>机器人从房子里的<strong>随机位置</strong>出发，去找<strong>某一类家具</strong>——目标位置它不知道，只能靠探索时看见。参考策略是最经典的<strong>最近 frontier（FBE）</strong>：没有任何语义知识，纯几何。</p>
+    <p>每次它面对若干个候选 frontier 时，我们用全局最短路算出每个候选的<strong>真实代价</strong>，选中的减去最优的，就是这次决策<strong>亏掉的米数</strong>。</p>
+
+    <div class="caveat">
+      <p class="k">语义从哪来</p>
+      <p style="margin:0 0 .6em">20 栋里只有 6 栋带人工标注。所以语义走的是<strong>渲染 + 检测</strong>：在每层扫视点、转 6 个朝向渲染 RGB+深度，用 YOLO 检测家具，再用深度把检测框反投影成 3D 位置，跨视角聚类成实例。</p>
+      <p style="margin:0">先在 6 栋<strong>有标注的建筑上验证</strong>（准确率 69–78%、功能组覆盖 5/5），再用到 14 栋无标注的——方向单向不可逆。</p>
+    </div>
+  </section>
+
+  <section class="wide">
+    <div class="sec-head"><span class="n">03</span><h2>关键发现：难度由「你在找什么」决定</h2></div>
+    <p style="max-width:var(--measure)">这是整份报告最重要的一张图。同一个机器人、同一套算法、同一批房子——<strong>只是换了要找的东西，成功率就差了一倍。</strong></p>
+
+    <figure>
+      <p class="ch-title">按目标类别的找到率</p>
+      <p class="ch-sub">709 条 episode。括号内为该类别的样本数。</p>
+      <div class="ch">
+        <div class="row"><span class="lab">sleeping<em> (107)</em></span><span class="track"><span class="bar" style="width:92%"></span></span><span class="val">92%</span></div>
+        <div class="row"><span class="lab">kitchen<em> (123)</em></span><span class="track"><span class="bar" style="width:77%"></span></span><span class="val">77%</span></div>
+        <div class="row"><span class="lab">worksurface<em> (41)</em></span><span class="track"><span class="bar" style="width:76%"></span></span><span class="val">76%</span></div>
+        <div class="row"><span class="lab">seating<em> (285)</em></span><span class="track"><span class="bar" style="width:75%"></span></span><span class="val">75%</span></div>
+        <div class="row"><span class="lab">appliance<em> (48)</em></span><span class="track"><span class="bar" style="width:65%"></span></span><span class="val">65%</span></div>
+        <div class="row"><span class="lab">decor<em> (59)</em></span><span class="track"><span class="bar warn" style="width:56%"></span></span><span class="val">56%</span></div>
+        <div class="row"><span class="lab">bathroom<em> (46)</em></span><span class="track"><span class="bar warn" style="width:46%"></span></span><span class="val">46%</span></div>
+      </div>
+      <div class="axis"><div class="t"><span>0%</span><span>50%</span><span>100%</span></div></div>
+      <figcaption>床大、在开阔卧室，一眼就见（92%）。卫浴间小、常在走廊尽头、门还经常关着（46%），而且找不到时平均要多走 <strong>42.6 米</strong>——是最省事那类的四倍。</figcaption>
+    </figure>
+
+    <p style="max-width:var(--measure)">这正是<strong>语义信号出现的地方</strong>。值得强调的是：它<em>不在</em> frontier 本身的几何特征里——那条路我们试过，是空的（见第 05 节）。它在「目标类别 × 空间结构」的交互里。</p>
+  </section>
+
+  <section class="wide">
+    <div class="sec-head"><span class="n">04</span><h2>房子之间的差距同样悬殊</h2></div>
+
+    <figure>
+      <p class="ch-title">按建筑的找到率</p>
+      <p class="ch-sub">20 栋 HM3D 真实扫描住宅，按难度排序。</p>
+      <div class="ch">
+        <div class="row"><span class="lab">00879</span><span class="track"><span class="bar warn" style="width:30%"></span></span><span class="val">30%</span></div>
+        <div class="row"><span class="lab">00882</span><span class="track"><span class="bar warn" style="width:55%"></span></span><span class="val">55%</span></div>
+        <div class="row"><span class="lab">00869</span><span class="track"><span class="bar" style="width:65%"></span></span><span class="val">65%</span></div>
+        <div class="row"><span class="lab">00881</span><span class="track"><span class="bar" style="width:68%"></span></span><span class="val">68%</span></div>
+        <div class="row"><span class="lab">00862</span><span class="track"><span class="bar" style="width:68%"></span></span><span class="val">68%</span></div>
+        <div class="row"><span class="lab">00868</span><span class="track"><span class="bar" style="width:70%"></span></span><span class="val">70%</span></div>
+        <div class="row"><span class="lab">00872</span><span class="track"><span class="bar" style="width:70%"></span></span><span class="val">70%</span></div>
+        <div class="row"><span class="lab">00883</span><span class="track"><span class="bar" style="width:70%"></span></span><span class="val">70%</span></div>
+        <div class="row"><span class="lab">00803</span><span class="track"><span class="bar" style="width:72%"></span></span><span class="val">72%</span></div>
+        <div class="row"><span class="lab">00863</span><span class="track"><span class="bar" style="width:75%"></span></span><span class="val">75%</span></div>
+        <div class="row"><span class="lab">00865</span><span class="track"><span class="bar" style="width:75%"></span></span><span class="val">75%</span></div>
+        <div class="row"><span class="lab">00861</span><span class="track"><span class="bar" style="width:78%"></span></span><span class="val">78%</span></div>
+        <div class="row"><span class="lab">00867</span><span class="track"><span class="bar" style="width:78%"></span></span><span class="val">78%</span></div>
+        <div class="row"><span class="lab">00864</span><span class="track"><span class="bar" style="width:80%"></span></span><span class="val">80%</span></div>
+        <div class="row"><span class="lab">00866</span><span class="track"><span class="bar" style="width:82%"></span></span><span class="val">82%</span></div>
+        <div class="row"><span class="lab">00875</span><span class="track"><span class="bar" style="width:90%"></span></span><span class="val">90%</span></div>
+        <div class="row"><span class="lab">00880</span><span class="track"><span class="bar" style="width:90%"></span></span><span class="val">90%</span></div>
+        <div class="row"><span class="lab">00844</span><span class="track"><span class="bar" style="width:92%"></span></span><span class="val">92%</span></div>
+        <div class="row"><span class="lab">00870</span><span class="track"><span class="bar" style="width:100%"></span></span><span class="val">100%</span></div>
+        <div class="row"><span class="lab">00874</span><span class="track"><span class="bar" style="width:100%"></span></span><span class="val">100%</span></div>
+      </div>
+      <div class="axis"><div class="t"><span>0%</span><span>50%</span><span>100%</span></div></div>
+      <figcaption>跨建筑标准差 15%。最难的 00879 只有 30%，两栋房子 100%。<strong>「难」不是房子的固有属性，也不是任务的固有属性——是两者搭配出来的。</strong></figcaption>
+    </figure>
+  </section>
+
+  <section class="wide">
+    <div class="sec-head"><span class="n">05</span><h2>失败长什么样：不是一次致命转弯</h2></div>
+
+    <figure>
+      <p class="ch-title">单次决策亏掉的米数</p>
+      <p class="ch-sub">33,224 次候选间确有差别的决策。</p>
+      <div class="ch">
+        <div class="row"><span class="lab">选对了<em> 0 m</em></span><span class="track"><span class="bar" style="width:25.7%"></span></span><span class="val">8538</span></div>
+        <div class="row"><span class="lab">0 – 0.5 m</span><span class="track"><span class="bar" style="width:14.3%"></span></span><span class="val">4758</span></div>
+        <div class="row"><span class="lab">0.5 – 1 m</span><span class="track"><span class="bar" style="width:15.9%"></span></span><span class="val">5286</span></div>
+        <div class="row"><span class="lab">1 – 2 m</span><span class="track"><span class="bar" style="width:24.7%"></span></span><span class="val">8207</span></div>
+        <div class="row"><span class="lab">2 – 3 m</span><span class="track"><span class="bar" style="width:12.3%"></span></span><span class="val">4071</span></div>
+        <div class="row"><span class="lab">3 – 5 m</span><span class="track"><span class="bar" style="width:5.8%"></span></span><span class="val">1935</span></div>
+        <div class="row"><span class="lab">5 – 8 m</span><span class="track"><span class="bar" style="width:0.8%"></span></span><span class="val">263</span></div>
+        <div class="row"><span class="lab">&gt; 8 m</span><span class="track"><span class="bar" style="width:0.5%"></span></span><span class="val">166</span></div>
+      </div>
+      <figcaption>只有 26% 的决策选到了最优，但单次亏损中位数仅 0.85 m、90 分位 2.62 m。<strong>损害是几十次小的次优选择累积出来的</strong>，不是某一次灾难性错误。这直接影响该造什么世界：围绕单个决定性陷阱设计的关卡，可能不是对的靶子。</figcaption>
+    </figure>
+
+    <div class="caveat">
+      <p class="k">保留</p>
+      <p style="margin:0">相邻决策每 12 步做一次，彼此高度相关，<strong>不是独立样本</strong>。单次亏损小有一部分是决策频次高造成的；可解释的是聚合量（每条 episode 中位 26.8 m）。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">06</span><h2>四个被推翻的假设</h2></div>
+    <p>负结果同样是结论。这四条都曾被写进方案，都被自家数据打掉了——记在这里是为了不再犯。</p>
+
+    <div class="verdict">
+      <span class="mark">撤回</span>
+      <div>
+        <h3>「口袋房会困住机器人」</h3>
+        <p>Phase 1 用盲目直线探针测出"口袋房让 dead-end 从 0 涨到 4"。但会规划的机器人进了口袋房会<strong>直接走出来</strong>——代价只是往返几步。结构确实造出来了，但"它导致失败"这个论断不成立。deadend 旋钮已舍弃。</p>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <span class="mark">未通过</span>
+      <div>
+        <h3>「欧氏近但测地远的诱饵结构是主要机制」</h3>
+        <p>在 4 栋房子上走完整套标定：A 段过了，<strong>B 段没过</strong>（AUC 0.555，p=0.22），不冻结。后来才明白根因不是样本量——是当时的任务（目标坐标已知）本身就没给智能留下余地。</p>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <span class="mark">推断错误</span>
+      <div>
+        <h3>「FBE 的缺陷是只看距离、不看信息增益」</h3>
+        <p>这条来自一个看似有力的统计：选错时，最优的 frontier 通常更远 4 米、大 167%。<strong>但那是条件在"FBE 选错了"之上算的</strong>——最近的那个错了，对的当然更远，近乎同义反复。</p>
+        <p>一步反事实（33k 决策点上重算各规则）判决：FBE 平均亏 <strong>1.19 m</strong>，而最大 frontier 亏 3.04 m、各种信息增益变体 2.79–3.01 m、随机 3.39 m。<strong>所有信息增益变体都更差，只比随机略好。</strong></p>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <span class="mark">不成立</span>
+      <div>
+        <h3>「房间几何能推断房间功能」</h3>
+        <p>用 15 维零标注特征（面积、细长度、门数、净空、家具占面…）预测某功能组在不在该区域，留一栋建筑交叉验证：7 个组 AUC 0.49–0.69，而<strong>打乱标签的阴性对照散布在 0.35–0.67</strong>——噪声带 ±0.15，没有一组明确超出。</p>
+        <p><strong>区分房间功能的是外观，不是形状。</strong>这也是后来必须上渲染+检测的原因。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">07</span><h2>那么，几何这条路还剩多少</h2></div>
+    <p>不剩了。regret 天然可以拆成两截：</p>
+    <div class="callout">
+      <p style="font-family:var(--mono); font-size:.88rem; margin:0 0 .8em">cost(f) = geo(agent → f) &nbsp;+&nbsp; geo(f → goal)</p>
+      <p style="margin:0">左边这项，<strong>最近 frontier 规则把它压到了最优</strong>——所以它在几何规则里近乎不可超越。右边那项需要知道<strong>目标在哪个方向</strong>，那是纯语义问题。</p>
+    </div>
+    <p>剩下的 1.19 m/决策、26.8 m/episode，<strong>整个都是右边那一项</strong>。所以不必再去找更好的几何参考策略了——最近 frontier 就是那把冻结的尺子。</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">08</span><h2>现在的判断，和下一步</h2></div>
+    <p>"该造什么世界"的答案，应该是<strong>「目标类别 × 空间结构」交互矩阵里的困难格子</strong>——比如"卫浴类目标 + 某种平面布局"——而不是任何单一几何结构。decoy / hub / shortcut 那一族假设，都该按这个方向重新表述。</p>
+    <p>诊断所需的原料已经齐了：33,224 次决策，每一次都记录了完整候选集、选中项、理由、以及事后算出的真实代价。下一步是让 Agent 读这份证据包，把高 regret 的决策簇聚类成机制，编译成生成规格。</p>
+
+    <div class="caveat">
+      <p class="k">仍然要诚实说明的边界</p>
+      <ul style="margin:0">
+        <li><strong>目标词表被检测器限制</strong>。COCO 没有 cabinet / shelf / wardrobe，storage 类目标现在做不了；要扩得上真正的开放词表检测器。</li>
+        <li><strong>检测有 20–30% 误报</strong>。多视角确认已经过滤了一轮，但仍会有"目标其实不在那儿"的 episode。</li>
+        <li><strong>可见性是理想化的</strong>。用的是几何视线代理，不会因为外观而漏检——所以量到的难度是<strong>真实难度的下界</strong>。</li>
+        <li><strong>只在单层内搜索</strong>。跨楼层会被楼梯主导，首轮先排除。</li>
+      </ul>
+    </div>
+  </section>
+
+  <hr>
+  <p class="foot">全部实验记录见 <code>logs/research_log_2026-W31.md</code>（EXP-023 ~ EXP-032）。方法与治理约定见 <code>logs/idea.md</code>。本报告的每个数字都可由 <code>out_stage_a/stage_a/census_semantic_regret_20b_l2.json</code> 复算。</p>
+
+</div>

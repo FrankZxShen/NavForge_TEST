@@ -1,0 +1,3 @@
+渲染 :: ProcTHOR houses blocked (GetReachablePositions scene bounds). Holodeck houses work with Objaverse hook (128s startup, 1004 reachable, FOV=120 confirmed). Renders launched. :: 试了：两种THOR版本(3213d4/8524ea)、Linux64/CloudRendering、branch=nanna、CreateHouse+scene=dict、centered agent、ProceduralAssetHookRunner等组合。ProcTHOR的GetReachablePositions因position beyond scene bounds始终失败。
+训练 :: 需等渲染完成产出CG-DATA :: 试了：verl目录确认存在，训练参数已准备(GRPO, Qwen3-VL-2B, rollout.n=8)
+卡37输入 :: 依赖训练后rollout :: 试了：holodeck_export+pathfinder可在无Thor下做rollout，卡上要求训后π

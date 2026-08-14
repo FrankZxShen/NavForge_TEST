@@ -1,0 +1,50 @@
+==================================================================================
+机制 8 条，过闸 **0** 条 ｜ 规格 8 条，过闸 **0** 条 ｜ 可引用决策 40 个
+----------------------------------------------------------------------------------
+[FAIL] M1_semantic_lift_amplifies_distance_error
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+[FAIL] M2_semantic_multiplier_penalizes_true_best
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+[FAIL] M3_semantic_cluster_is_stale
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+[FAIL] M4_lift_saturation_hides_cost_differences
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+[FAIL] M5_early_decision_with_sparse_semantics
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+[FAIL] M6_semantic_multiplier_floor_creates_false_equality
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+[FAIL] M7_semantic_lift_ignores_wall_detours
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+        - observable_signature 用了事后 oracle 量 true_cost_to_goal_m（拿答案定义问题）
+[FAIL] M8_semantic_prior_conflicts_with_distance_signal
+        - 缺 evidence_decisions（或为空）
+        - evidence_decisions 为空 —— 机制没有锚定到任何证据（a3_protocol §3.1）
+----------------------------------------------------------------------------------
+[FAIL] G1_structural_wall_between_semantic_cluster_and_goal type=structural
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G2_structural_decoy_room_with_many_target_objects type=structural
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G3_semantic_prior_high_lift_in_dead_end        type=structural
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G4_semantic_prior_objects_moved_away_from_goal type=semantic_prior
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G5_semantic_prior_sparse_objects_ambiguous_lift type=semantic_prior
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G6_structural_wall_blocks_semantic_shortcut    type=structural
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G7_semantic_prior_target_in_unusual_room       type=semantic_prior
+        - 缺 derived_from_mechanism（或为空）
+[FAIL] G8_semantic_prior_high_object_density_in_wrong_area type=semantic_prior
+        - 缺 derived_from_mechanism（或为空）
+==================================================================================
+[FAIL] 全军覆没 —— 按卡 19 T2 走**一轮**修复（只回传问题清单，不给建议）。
+saved: /workdir/szx/navforge_work/a3_pack/agent_checked_v2.json
+saved: /workdir/szx/navforge_work/a3_pack/agent_problems.json  ← 修复轮只许把这份原样发回去，**不许附加任何建议**
+ERROR conda.cli.main_run:execute(127): `conda run python -m tools.stage_a.agent_gate_stale --raw /workdir/szx/navforge_work/a3_pack/agent_raw.json --pack /workdir/szx/navforge_work/a3_pack/a3_stale_pack.json --out /workdir/szx/navforge_work/a3_pack/agent_checked_v2.json` failed. (See above for error)

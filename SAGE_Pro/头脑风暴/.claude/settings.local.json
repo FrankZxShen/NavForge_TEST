@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(DIR=\"/Users/angusdu/Documents/每日灵感/Agent与生物演化/相关工作\")",
+      "Bash(curl -L -o \"$DIR/Prompt_Infection_LLM_to_LLM.pdf\" \"https://openreview.net/pdf?id=NAbqM2cMjD\" --silent --show-error)",
+      "Bash(curl -L -o \"$DIR/RedTeaming_MAS_Communication_Attacks.pdf\" \"https://aclanthology.org/2025.findings-acl.349.pdf\" --silent --show-error)",
+      "Bash(curl -L -o \"$DIR/BiLevel_Graph_Anomaly_Detection_MAS.pdf\" \"https://arxiv.org/pdf/2512.18733\" --silent --show-error)",
+      "Bash(curl -L -o \"$DIR/MultiAgent_Defense_Pipeline_PromptInjection.pdf\" \"https://arxiv.org/pdf/2509.14285\" --silent --show-error)",
+      "Read(//Users/angusdu/Documents/每日灵感/Agent与生物演化/**)",
+      "Bash(curl:*)",
+      "WebFetch(domain:arxiv.org)"
+    ]
+  }
+}

@@ -1,0 +1,1045 @@
+Generating from an empty scene.
+User: You are an experienced room designer. Please assist me in crafting a floor plan. Each room is a rectangle. You need to define the four coordinates and specify an appropriate design scheme, including each room's color, material, and texture.
+Assume the wall thickness is zero. Please ensure that all rooms are connected, not overlapped, and do not contain each other.
+Note: the units for the coordinates are meters.
+For example:
+living room | maple hardwood, matte | light grey drywall, smooth | [(0, 0), (0, 8), (5, 8), (5, 0)]
+kitchen | white hex tile, glossy | light grey drywall, smooth | [(5, 0), (5, 5), (8, 5), (8, 0)]
+
+Here are some guidelines for you:
+1. A room's size range (length or width) is 3m to 8m. The maximum area of a room is 48 m$^2$. Please provide a floor plan within this range and ensure the room is not too small or too large.
+2. It is okay to have one room in the floor plan if you think it is reasonable.
+3. The room name should be unique.
+
+Now, I need a design for a two-bedroom apartment with a kitchen, a bathroom and a connecting hallway.
+Additional requirements: N/A.
+Your response should be direct and without additional text at the beginning or end.
+
+[32mAI: Here is the floor plan:
+living room | maple hardwood, matte | light grey drywall, smooth | [(0, 0), (0, 6), (6, 6), (6, 0)]
+kitchen | white hex tile, glossy | light grey drywall, smooth | [(6, 0), (6, 4), (10, 4), (10, 0)]
+hallway | porcelain tile, matte | warm white drywall, smooth | [(6, 4), (6, 6), (10, 6), (10, 4)]
+bathroom | ceramic tile, matte | pale blue drywall, smooth | [(10, 0), (10, 4), (13, 4), (13, 0)]
+bedroom 1 | oak hardwood, matte | soft beige drywall, smooth | [(0, 6), (0, 12), (5, 12), (5, 6)]
+bedroom 2 | oak hardwood, matte | soft beige drywall, smooth | [(5, 6), (5, 12), (10, 12), (10, 6)][39m
+[32mAI: The floor plan is valid.[39m
+
+User: I am now designing a two-bedroom apartment with a kitchen, a bathroom and a connecting hallway. Please help me decide the wall height in meters.
+Answer with a number, for example, 3.0. Do not add additional text at the beginning or in the end.
+
+[32mAI: The wall height is 2.7[39m
+
+User: I need assistance in designing the connections between rooms. The connections could be of three types: doorframe (no door installed), doorway (with a door), or open (no wall separating rooms). The sizes available for doorframes and doorways are single (1m wide) and double (2m wide).
+
+Ensure that the door style complements the design of the room. The output format should be: room 1 | room 2 | connection type | size | door style. For example:
+exterior | living room | doorway | double | dark brown metal door
+living room | kitchen | open | N/A | N/A
+living room | bedroom | doorway | single | wooden door with white frames
+
+The design under consideration is a two-bedroom apartment with a kitchen, a bathroom and a connecting hallway, which includes these rooms: living room, kitchen, hallway, bathroom, bedroom 1, bedroom 2. The length, width and height of each room in meters are:
+living room: 6.0 m x 6.0 m x 2.7 m
+kitchen: 4.0 m x 4.0 m x 2.7 m
+hallway: 4.0 m x 2.0 m x 2.7 m
+bathroom: 3.0 m x 4.0 m x 2.7 m
+bedroom 1: 5.0 m x 6.0 m x 2.7 m
+bedroom 2: 5.0 m x 6.0 m x 2.7 m
+
+Certain pairs of rooms share a wall: (living room, bedroom 1), (living room, hallway), (living room, kitchen), (kitchen, bathroom), (hallway, bedroom 2), (exterior, living room). There must be a door to the exterior.
+Adhere to these additional requirements: N/A.
+Provide your response succinctly, without additional text at the beginning or end.
+
+[32mAI: Here is the doorway plan:
+living room | bedroom 1 | doorway | single | wooden door with white frames  
+living room | hallway | open | N/A | N/A  
+living room | kitchen | doorway | double | dark brown metal door  
+kitchen | bathroom | doorway | single | white PVC door with frosted glass  
+hallway | bedroom 2 | doorway | single | wooden door with white frames  
+exterior | living room | doorway | double | dark brown metal door[39m
+[31mThere are multiple ways between exterior and living room[39m
+
+User: Guide me in designing the windows for each room. The window types are: fixed, hung, and slider.
+The available sizes (width x height in cm) are:
+fixed: (92, 120), (150, 92), (150, 120), (150, 180), (240, 120), (240, 180)
+hung: (87, 160), (96, 91), (120, 160), (130, 67), (130, 87), (130, 130)
+slider: (91, 92), (120, 61), (120, 91), (120, 120), (150, 92), (150, 120)
+
+Your task is to determine the appropriate type, size, and quantity of windows for each room, bearing in mind the room's design, dimensions, and function.
+
+Please format your suggestions as follows: room | wall direction | window type | size | quantity | window base height (cm from floor). For example:
+living room | west | fixed | (130, 130) | 1 | 50
+
+I am now designing a two-bedroom apartment with a kitchen, a bathroom and a connecting hallway. The wall height is 270 cm. The walls available for window installation (direction, width in cm) in each room are:
+living room: south, 600 cm; 
+kitchen: south, 400 cm; 
+hallway: east, 200 cm; 
+bathroom: north, 300 cm; east, 400 cm; south, 300 cm; 
+bedroom 1: west, 600 cm; north, 500 cm; 
+bedroom 2: north, 500 cm; east, 600 cm; 
+
+Please note: It is not mandatory to install windows on every available wall. Within the same room, all windows must be the same type and size.
+Also, adhere to these additional requirements: Only one wall of each room should have windows.
+
+Provide a concise response, omitting any additional text at the beginning or end. 
+
+[32mAI: Here is the window plan:
+living room | south | fixed | (240, 180) | 2 | 50  
+kitchen | south | slider | (150, 120) | 2 | 90  
+hallway | east | fixed | (150, 120) | 1 | 90  
+bathroom | north | hung | (87, 160) | 1 | 60  
+bedroom 1 | west | hung | (130, 130) | 3 | 90  
+bedroom 2 | east | slider | (150, 120) | 3 | 90[39m
+
+[32mAI: Selecting objects for living room...[39m
+
+[31mAI: The used floor capacity of living room is 10m^2, which is less than 80% of the total floor capacity 14m^2.[39m
+No candidates found for floor_lamp tall arc floor lamp with brushed brass stem, white fabric shade, and dimmable led bulb
+
+[32mAI: Selecting objects for bathroom...[39m
+
+[31mAI: The used floor capacity of bathroom is 3.2m^2, which is less than 80% of the total floor capacity 4.8m^2.[39m
+
+[32mAI: Selecting objects for bedroom 2...[39m
+
+No candidates found for wardrobe tall sliding-door wardrobe in matte white with vertical wooden handles
+No candidates found for wall_art large abstract canvas painting with soft blue and beige tones
+[31mAI: The used floor capacity of bedroom 2 is 6.3m^2, which is less than 80% of the total floor capacity 12m^2.[39m
+No candidates found for wardrobe extra-wide sliding-door wardrobe in matte white with full-length mirrors and brushed steel handles
+
+[32mAI: Selecting objects for kitchen...[39m
+
+[31mAI: The used floor capacity of kitchen is 3.6m^2, which is less than 80% of the total floor capacity 6.4m^2.[39m
+
+[32mAI: Selecting objects for hallway...[39m
+
+Floor Object 1ee15b80638a43d4bd70def1098bba7d (size: (203.4461474654482, 84.00285686834084)) cannot be placed in room
+Floor Object 706fe87e98c341c79c6978b2cdc5d10d (size: (86.69811021320858, 200.2666840809315)) cannot be placed in room
+Floor Object 732ca3c6f50c4352a4bf0d54c26a5daf (size: (220.02507209777832, 131.42133712768555)) cannot be placed in room
+Floor Object d0081bf34b4b4438a0b79b7dde79720b (size: (222.4406545797588, 91.57726428280141)) cannot be placed in room
+Floor Object 21934bc49573405a983eeb90e915eaeb (size: (218.81183229335738, 94.19574769930884)) cannot be placed in room
+Floor Object 2935c91e63854281acf9faf5ae65f206 (size: (103.62864333318366, 204.0059905831125)) cannot be placed in room
+Floor Object 59d37a85c4274f5cb4fc449265b8a5cd (size: (239.1449317192222, 94.92697881951325)) cannot be placed in room
+Floor Object 6ff2bc8b29c24aaf9e8c348644e36c33 (size: (204.24077565721632, 100.9218816760647)) cannot be placed in room
+[31mAI: The used floor capacity of hallway is 2.4m^2, which is less than 80% of the total floor capacity 3.2m^2.[39m
+Floor Object 1ee15b80638a43d4bd70def1098bba7d (size: (203.4461474654482, 84.00285686834084)) cannot be placed in room
+Floor Object 732ca3c6f50c4352a4bf0d54c26a5daf (size: (220.02507209777832, 131.42133712768555)) cannot be placed in room
+Floor Object 706fe87e98c341c79c6978b2cdc5d10d (size: (86.69811021320858, 200.2666840809315)) cannot be placed in room
+Floor Object 59d37a85c4274f5cb4fc449265b8a5cd (size: (239.1449317192222, 94.92697881951325)) cannot be placed in room
+Floor Object d0081bf34b4b4438a0b79b7dde79720b (size: (222.4406545797588, 91.57726428280141)) cannot be placed in room
+Floor Object 6ff2bc8b29c24aaf9e8c348644e36c33 (size: (204.24077565721632, 100.9218816760647)) cannot be placed in room
+Floor Object f137a3eafd714ceab14024483ba32619 (size: (155.669422852962, 221.31071877801827)) cannot be placed in room
+Floor Object 129f0859aba0425b826972c1fb9b9e7b (size: (246.12496361688332, 115.66418096423153)) cannot be placed in room
+decorative_ladder leaning wooden ladder with woven baskets on rungs exceeds floor capacity
+decorative_ladder leaning wooden ladder with woven baskets on rungs exceeds floor capacity
+decorative_ladder leaning wooden ladder with woven baskets on rungs exceeds floor capacity
+No more objects can be added
+round_wall_mirror round mirror with thin brass frame exceeds wall capacity
+No more objects can be added
+
+[32mAI: Selecting objects for bedroom 1...[39m
+
+No candidates found for wardrobe sliding-door wardrobe in white with full-height mirrors
+[31mAI: The used floor capacity of bedroom 1 is 5.2m^2, which is less than 80% of the total floor capacity 12m^2.[39m
+No candidates found for wardrobe large sliding-door wardrobe in matte white with full-length mirrors and internal lighting
+
+[32mAI: Here is the object selection plan:
+{'living room': {'sectional_sofa': {'description': 'extra-large l-shaped sectional sofa in warm beige fabric with chaise lounge on both ends and deep seating cushions', 'location': 'floor', 'size': [320, 200, 90], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative throw pillow', 'quantity': 6, 'variance_type': 'varied'}, {'object_name': 'soft knit blanket', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small plush cushion', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'sectional_sofa'}, 'coffee_table': {'description': 'large rectangular wooden coffee table with two lower shelves and storage drawers, natural oak finish', 'location': 'floor', 'size': [150, 70, 50], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'large coffee table book', 'quantity': 5, 'variance_type': 'varied'}, {'object_name': 'ceramic vase with dried flowers', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'decorative tray', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small scented candle', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'glass bowl with fruit', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'coffee_table'}, 'media_console': {'description': 'extra-wide modern media console in dark walnut with open shelves, closed cabinets, and integrated cable management', 'location': 'floor', 'size': [240, 50, 60], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': '75 inch flat screen tv', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'soundbar with subwoofer', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small potted succulent', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'media remote control', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'decorative clock', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'media_console'}, 'floor_lamp': {'description': 'tall arc floor lamp with brushed brass stem, white fabric shade, and dimmable led bulb', 'location': 'floor', 'size': [50, 50, 200], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'floor_lamp'}, 'tall_floor_plant': {'description': 'large fiddle leaf fig tree in a woven basket planter with extra height', 'location': 'floor', 'size': [70, 70, 190], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'tall_floor_plant'}, 'abstract_painting': {'description': 'large abstract canvas painting with earthy tones and gold accents, framed', 'location': 'wall', 'size': [200, 140, 5], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'abstract_painting'}, 'wall_shelf': {'description': 'floating wooden wall shelf with hidden brackets, light oak finish, extra length', 'location': 'wall', 'size': [180, 30, 25], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'small framed photo', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'miniature sculpture', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small trailing plant', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'decorative bowl', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'candle holder', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'wall_shelf'}, 'armchair': {'description': 'plush accent armchair with wooden legs, upholstered in mustard yellow fabric', 'location': 'floor', 'size': [90, 85, 80], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'decorative throw pillow', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'armchair'}, 'side_table': {'description': 'round wooden side table with a lower shelf, dark walnut finish', 'location': 'floor', 'size': [45, 45, 55], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'small table lamp', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'coffee mug', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small book', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'side_table'}, 'bookcase': {'description': 'tall open bookcase with five shelves, light oak finish, against the wall', 'location': 'floor', 'size': [80, 35, 180], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'book', 'quantity': 15, 'variance_type': 'varied'}, {'object_name': 'small plant', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'photo frame', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'decorative box', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'bookcase'}, 'wall_mirror': {'description': 'large round wall mirror with a thin brass frame, decorative', 'location': 'wall', 'size': [100, 100, 5], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'wall_mirror'}}, 'kitchen': {'kitchen_island': {'description': 'sturdy wooden kitchen island with a butcher block top and two open shelves below', 'location': 'floor', 'size': [200, 100, 100], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'fruit bowl', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'wooden cutting board', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small potted herb', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'salt and pepper shakers', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'ceramic spoon rest', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'kitchen_island'}, 'pantry_cabinet': {'description': 'tall white shaker-style pantry cabinet with adjustable shelves and soft-close doors', 'location': 'floor', 'size': [90, 65, 230], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'coffee maker', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'ceramic canister set', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'cookbook stand', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small digital scale', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'pantry_cabinet'}, 'wall_shelf': {'description': 'floating wooden wall shelf with a natural finish, mounted at eye level', 'location': 'wall', 'size': [150, 30, 5], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'ceramic jar', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'small succulent plant', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'glass spice jar', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'decorative plate', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'wall_shelf'}, 'kitchen_cart': {'description': 'portable stainless steel kitchen cart with a butcher block top and towel rack', 'location': 'floor', 'size': [100, 50, 90], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'microwave oven', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'tea kettle', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small bowl of lemons', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'kitchen_cart'}, 'bar_stool': {'description': 'modern wooden bar stool with a cushioned seat and metal legs', 'location': 'floor', 'size': [45, 45, 75], 'quantity': 2, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'bar_stool'}, 'hanging_pot_rack': {'description': 'circular wrought iron hanging pot rack with hooks', 'location': 'wall', 'size': [60, 60, 10], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'copper saucepan', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'cast iron skillet', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'hanging_pot_rack'}}, 'hallway': {'console_table': {'description': 'slim modern walnut console table with tapered legs and lower shelf', 'location': 'floor', 'size': [140, 40, 85], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'ceramic vase with dried pampas grass', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'stack of hardcover books', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'small scented candle', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'decorative brass bowl', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small framed art print', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'console_table'}, 'tall_bookshelf': {'description': 'narrow open-shelf bookcase in white oak with 5 shelves', 'location': 'floor', 'size': [70, 35, 190], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'small potted snake plant', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'decorative storage box', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'framed family photo', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'folded throw blanket', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small sculpture', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'stack of magazines', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'tall_bookshelf'}, 'entryway_bench': {'description': 'upholstered bench with wooden frame and grey linen cushion, with storage underneath', 'location': 'floor', 'size': [120, 45, 50], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative tray with keys and small dish', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'soft lumbar pillow', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'folded wool scarf', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'entryway_bench'}, 'wall-mounted_coat_rack': {'description': 'modern black metal coat rack with 6 hooks and a small shelf', 'location': 'wall', 'size': [90, 25, 130], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'woven basket for mail', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small umbrella stand', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'wall-mounted_coat_rack'}, 'large_framed_art': {'description': 'abstract geometric art in black and gold frame', 'location': 'wall', 'size': [100, 100, 5], 'quantity': 3, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'large_framed_art'}, 'floating_wall_shelf': {'description': 'floating oak shelf with hidden bracket', 'location': 'wall', 'size': [110, 30, 5], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'small framed botanical print', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'mini succulent in ceramic pot', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'decorative hourglass', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small ceramic dish', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'floating_wall_shelf'}, 'round_wall_mirror': {'description': 'round mirror with thin brass frame', 'location': 'wall', 'size': [70, 70, 3], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'round_wall_mirror'}, 'floor_lamp': {'description': 'tall arc floor lamp with marble base and linen shade', 'location': 'floor', 'size': [50, 50, 180], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'floor_lamp'}, 'plant_stand': {'description': 'tiered wooden plant stand with three levels', 'location': 'floor', 'size': [60, 40, 120], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'large potted fiddle leaf fig', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small potted fern', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'trailing ivy in hanging pot', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'plant_stand'}, 'decorative_ladder': {'description': 'leaning wooden ladder with woven baskets on rungs', 'location': 'floor', 'size': [50, 10, 170], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'woven basket with rolled towels', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small potted artificial eucalyptus', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'decorative_ladder'}}, 'bathroom': {'freestanding_bathtub': {'description': 'modern white acrylic freestanding bathtub with a sleek oval shape and chrome feet', 'location': 'floor', 'size': [180, 80, 65], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'bath tray', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'scented candle', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'rolled towel', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'sponge', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'bath salts jar', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'freestanding_bathtub'}, 'double_vanity': {'description': 'contemporary double sink vanity with white quartz countertop, oak wood cabinets, and brushed brass fixtures', 'location': 'floor', 'size': [180, 60, 90], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'liquid soap dispenser', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'toothbrush holder', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small potted plant', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'hand towel', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'perfume bottle', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'ceramic tray', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'double_vanity'}, 'toilet': {'description': 'compact white ceramic toilet with a soft-close seat and built-in bidet', 'location': 'floor', 'size': [50, 40, 80], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'toilet brush set', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'air freshener', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'toilet'}, 'wall_mirror': {'description': 'large rectangular led backlit mirror with anti-fog feature and touch sensor', 'location': 'wall', 'size': [140, 90, 5], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'wall_mirror'}, 'towel_rack': {'description': 'stainless steel heated towel rack with multiple bars and a modern design', 'location': 'wall', 'size': [100, 12, 70], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'bath towel', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'washcloth', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'hand towel', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'towel_rack'}, 'floor_cabinet': {'description': 'tall slim white lacquered storage cabinet with open shelves and a bamboo top', 'location': 'floor', 'size': [60, 40, 180], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'wicker basket', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small orchid plant', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'decorative bowl', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'floor_cabinet'}, 'floor_scale': {'description': 'modern digital body scale with a glass surface and led display', 'location': 'floor', 'size': [35, 35, 5], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'floor_scale'}, 'laundry_hamper': {'description': 'round woven seagrass laundry hamper with a lid', 'location': 'floor', 'size': [45, 45, 70], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'laundry_hamper'}, 'wall_shelf': {'description': 'floating oak wood wall shelf with a minimalist design', 'location': 'wall', 'size': [90, 25, 15], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'small plant', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'aromatherapy diffuser', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'decorative jar', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'book', 'quantity': 3, 'variance_type': 'varied'}], 'object_name': 'wall_shelf'}}, 'bedroom 1': {'bed': {'description': 'upholstered king-size bed with a tall padded headboard in soft grey fabric', 'location': 'floor', 'size': [220, 180, 140], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative throw pillow', 'quantity': 5, 'variance_type': 'varied'}, {'object_name': 'folded knit blanket', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'bedside tray', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'scented candle', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'bed'}, 'nightstand_left': {'description': 'solid oak nightstand with two drawers and brass handles', 'location': 'floor', 'size': [60, 45, 65], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'table lamp with linen shade', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'alarm clock', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'hardcover book', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'small ceramic dish', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'nightstand_left'}, 'nightstand_right': {'description': 'solid oak nightstand with two drawers and brass handles', 'location': 'floor', 'size': [60, 45, 65], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'table lamp with linen shade', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'glass carafe with water', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'wireless charging pad', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small potted succulent', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'nightstand_right'}, 'wardrobe': {'description': 'large sliding-door wardrobe in matte white with full-length mirrors and internal lighting', 'location': 'floor', 'size': [250, 70, 220], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative storage box', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'small potted plant', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'folded throw blanket', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'wardrobe'}, 'desk': {'description': 'spacious walnut desk with a hutch and cable management', 'location': 'floor', 'size': [160, 70, 80], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'desk lamp with adjustable arm', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'laptop', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'notebook', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'pen holder', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small desk organizer', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'framed family photo', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'desk'}, 'desk_chair': {'description': 'ergonomic swivel chair in dark grey mesh with lumbar support', 'location': 'floor', 'size': [65, 65, 110], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'desk_chair'}, 'wall_shelf': {'description': 'floating wooden wall shelf with a natural oak finish', 'location': 'wall', 'size': [150, 30, 5], 'quantity': 3, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'small framed photo', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'small succulent', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'decorative candle', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'small sculpture', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'stack of books', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'wall_shelf'}, 'floor_mirror': {'description': 'full-length leaning mirror with a wide black metal frame', 'location': 'floor', 'size': [70, 5, 180], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'floor_mirror'}, 'wall_art': {'description': 'abstract geometric wall art in muted earth tones with gold accents', 'location': 'wall', 'size': [100, 100, 3], 'quantity': 3, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'wall_art'}, 'armchair': {'description': 'comfortable accent armchair in mustard yellow velvet with wooden legs', 'location': 'floor', 'size': [80, 85, 90], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative pillow', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small throw blanket', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'armchair'}, 'floor_lamp': {'description': 'tall arc floor lamp with a marble base and fabric shade', 'location': 'floor', 'size': [40, 40, 180], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [], 'object_name': 'floor_lamp'}, 'bookcase': {'description': 'tall open bookcase in light oak with five shelves', 'location': 'floor', 'size': [80, 35, 200], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'book', 'quantity': 15, 'variance_type': 'varied'}, {'object_name': 'small plant', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'decorative vase', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'photo frame', 'quantity': 3, 'variance_type': 'varied'}], 'object_name': 'bookcase'}, 'ottoman': {'description': 'round upholstered ottoman in soft beige fabric with a wooden base', 'location': 'floor', 'size': [50, 50, 40], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative tray', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'coffee table book', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'ottoman'}}, 'bedroom 2': {'bed': {'description': 'upholstered king-size bed with a tall tufted headboard in soft grey fabric and a solid oak frame', 'location': 'floor', 'size': [220, 180, 140], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative throw pillow', 'quantity': 6, 'variance_type': 'varied'}, {'object_name': 'folded knit blanket', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'bedside tray', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'small alarm clock', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'reading glasses', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'bed'}, 'wardrobe': {'description': 'extra-wide sliding-door wardrobe in matte white with full-length mirrors and brushed steel handles', 'location': 'floor', 'size': [240, 70, 240], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative storage box', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'small potted succulent', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'wicker basket', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'wardrobe'}, 'dresser': {'description': 'eight-drawer dresser with a dark walnut finish and a large round mirror attached to the back', 'location': 'floor', 'size': [180, 50, 85], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'jewelry organizer', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'scented candle', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'small framed photo', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'perfume bottle', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'decorative tray', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'dresser'}, 'desk': {'description': 'spacious l-shaped wooden desk with two drawers and black metal legs', 'location': 'floor', 'size': [160, 70, 80], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'desk lamp', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'notebook', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'pen holder', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small desk plant', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'wireless keyboard', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'wireless mouse', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'desk'}, 'armchair': {'description': 'oversized accent armchair in mustard yellow velvet with a swivel base and wooden armrests', 'location': 'floor', 'size': [100, 95, 100], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'reading book', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'small cushion', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'coffee mug', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'armchair'}, 'floor_lamp': {'description': 'tall arc floor lamp with a brushed brass finish and a large linen fabric shade', 'location': 'floor', 'size': [50, 50, 200], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'floor_lamp'}, 'wall_art': {'description': 'large abstract canvas painting with soft blue and beige tones, framed in thin gold', 'location': 'wall', 'size': [150, 100, 5], 'quantity': 2, 'variance_type': 'varied', 'objects_on_top': [], 'object_name': 'wall_art'}, 'wall_shelf': {'description': 'floating wooden shelf with a natural oak finish and hidden brackets', 'location': 'wall', 'size': [120, 30, 5], 'quantity': 3, 'variance_type': 'varied', 'objects_on_top': [{'object_name': 'small framed art print', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'miniature ceramic vase', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'stack of books', 'quantity': 4, 'variance_type': 'varied'}, {'object_name': 'small candle holder', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'decorative clock', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'wall_shelf'}, 'bookcase': {'description': 'tall open bookcase with five shelves in a light oak finish', 'location': 'floor', 'size': [120, 35, 200], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'hardcover book', 'quantity': 15, 'variance_type': 'varied'}, {'object_name': 'small potted plant', 'quantity': 3, 'variance_type': 'varied'}, {'object_name': 'decorative globe', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'photo frame', 'quantity': 2, 'variance_type': 'varied'}, {'object_name': 'ceramic sculpture', 'quantity': 1, 'variance_type': 'same'}], 'object_name': 'bookcase'}, 'ottoman': {'description': 'round upholstered ottoman in navy blue fabric with a wooden base', 'location': 'floor', 'size': [60, 60, 45], 'quantity': 1, 'variance_type': 'same', 'objects_on_top': [{'object_name': 'decorative tray', 'quantity': 1, 'variance_type': 'same'}, {'object_name': 'magazine', 'quantity': 2, 'variance_type': 'varied'}], 'object_name': 'ottoman'}}}[39mWARNING:py.warnings:/workdir/anaconda3/envs/holodeck/lib/python3.10/site-packages/scipy/interpolate/_interpolate.py:479: RuntimeWarning: divide by zero encountered in divide
+  slope = (y_hi - y_lo) / (x_hi - x_lo)[:, None]
+
+WARNING:py.warnings:/workdir/anaconda3/envs/holodeck/lib/python3.10/site-packages/scipy/interpolate/_interpolate.py:482: RuntimeWarning: invalid value encountered in multiply
+  y_new = slope*(x_new - x_lo)[:, None] + y_lo
+
+WARNING:py.warnings:/workdir/anaconda3/envs/holodeck/lib/python3.10/site-packages/scipy/interpolate/_interpolate.py:479: RuntimeWarning: invalid value encountered in divide
+  slope = (y_hi - y_lo) / (x_hi - x_lo)[:, None]
+
+
+plan for living room: High-level design strategy:
+The living room is a 600x600 cm square. I will place the largest anchor object first, the sectional sofa, against one wall (edge) to define the main seating zone. The media console will be placed on the opposite wall (edge), facing the sofa, with the coffee table centered between them. The two armchairs will flank the sofa, angled slightly inward, each near a side table. The tall floor plants will be placed near the media console and the bookcase to balance the room, with the bookcase on an adjacent wall (edge). All seating will face the media console, and the coffee table will be central and accessible. I will prioritize edge placement for large furniture to keep the center open.
+
+object | global constraint | constraint 1 | constraint 2 | constraint 3 | constraint 4
+sectional_sofa-0 | edge
+media_console-0 | edge | far, sectional_sofa-0 | in front of, sectional_sofa-0 | center aligned, sectional_sofa-0 | face to, sectional_sofa-0
+coffee_table-0 | middle | near, sectional_sofa-0 | in front of, sectional_sofa-0 | center aligned, sectional_sofa-0 | face to, sectional_sofa-0
+armchair-0 | edge | near, sectional_sofa-0 | around, coffee_table-0 | face to, media_console-0 | left of, sectional_sofa-0
+armchair-1 | edge | near, sectional_sofa-0 | around, coffee_table-0 | face to, media_console-0 | right of, sectional_sofa-0
+side_table-0 | edge | near, armchair-0 | side of, armchair-0
+side_table-1 | edge | near, armchair-1 | side of, armchair-1
+tall_floor_plant-0 | edge | near, media_console-0 | side of, media_console-0
+tall_floor_plant-1 | edge | near, bookcase-0 | side of, bookcase-0
+bookcase-0 | edge | far, media_console-0 | side of, sectional_sofa-0 | face to, coffee_table-0
+target object bookcase-0 not found in the existing constraint plan
+target object bookcase-0 not found in the existing constraint plan
+Number of solutions found: 11
+plan for kitchen: High-level design strategy:
+I will start by placing the pantry cabinet as the anchor, since it is the largest storage piece and should be against a wall. Then I will place the kitchen island in the middle of the room, as it serves as the main workspace and gathering point. The kitchen cart will be placed near the island but against a wall for extra prep space. Finally, the two bar stools will be placed around the island, facing it, and near each other but not too close, to allow comfortable seating.
+
+pantry_cabinet-0 | edge
+kitchen_island-0 | middle | far, pantry_cabinet-0 | center aligned, pantry_cabinet-0
+kitchen_cart-0 | edge | near, kitchen_island-0 | side of, kitchen_island-0
+bar_stool-0 | middle | around, kitchen_island-0 | near, kitchen_island-0 | face to, kitchen_island-0 | left of, kitchen_island-0
+bar_stool-1 | middle | around, kitchen_island-0 | near, kitchen_island-0 | face to, kitchen_island-0 | right of, kitchen_island-0 | center aligned, bar_stool-0
+Number of solutions found: 30
+plan for hallway: High-level design strategy:  
+The hallway is narrow (400 cm x 200 cm), so I will place all larger items along the edges to keep the center clear for walking. The console table will be the anchor, placed against one long wall. The entryway bench will go opposite the console table for balance, also at the edge. The plant stand and floor lamp will flank the console table, both at the edge, with the plant stand near the bench and the lamp near the console. The decorative ladder will lean against the wall at the far end, at the edge, and will be placed last, referencing the bench for spacing. All chairs (none here) are not applicable, but for benches I will use near and face-to relationships where sensible.
+
+console_table-0 | edge  
+entryway_bench-0 | edge | far, console_table-0 | side of, console_table-0  
+plant_stand-0 | edge | near, console_table-0 | left of, console_table-0  
+floor_lamp-0 | edge | near, console_table-0 | right of, console_table-0  
+decorative_ladder-0 | edge | far, entryway_bench-0 | side of, entryway_bench-0
+Number of solutions found: 16
+plan for bathroom: High-level design strategy:  
+I will start by placing the largest fixture, the double vanity, against one of the longer walls (edge) as the anchor. Then I’ll place the freestanding bathtub along the opposite long wall, centered relative to the vanity for symmetry. The toilet will go near the bathtub but closer to a corner, facing the vanity. The floor cabinet will be placed on the remaining wall space near the toilet, at the edge. The laundry hamper will be tucked near the cabinet, also at the edge. Finally, the floor scale will be placed in the middle of the room, in front of the vanity, with enough distance from other objects to allow easy use.
+
+double_vanity-0 | edge
+freestanding_bathtub-0 | edge | far, double_vanity-0 | center aligned, double_vanity-0 | face to, double_vanity-0
+toilet-0 | edge | near, freestanding_bathtub-0 | side of, freestanding_bathtub-0 | face to, double_vanity-0
+floor_cabinet-0 | edge | near, toilet-0 | side of, toilet-0 | face to, toilet-0
+laundry_hamper-0 | edge | near, floor_cabinet-0 | side of, floor_cabinet-0 | face to, floor_cabinet-0
+floor_scale-0 | middle | in front of, double_vanity-0 | near, double_vanity-0 | center aligned, double_vanity-0 | face to, double_vanity-0
+Number of solutions found: 30
+plan for bedroom 1: Design Strategy:
+The room is 500 cm x 600 cm. I will place the largest anchor object first — the bed — against the long wall (edge) to maximize floor space. Then I will add nightstands on both sides of the bed, aligned with it. The desk will go against the opposite wall (edge) with the desk chair in front of it (middle). The armchair and ottoman will form a cozy corner near the desk, with the floor lamp beside the armchair. The bookcase will be placed on the remaining wall (edge), and the floor mirror will be near the bookcase or beside the bed, but not blocking paths. All chairs face their respective tables/desks, and objects of the same type (nightstands) are aligned.
+
+Now the constraints:
+
+bed-0 | edge
+nightstand_left-0 | edge | side of, bed-0 | left of, bed-0 | center aligned, bed-0 | near, bed-0
+nightstand_right-0 | edge | side of, bed-0 | right of, bed-0 | center aligned, bed-0 | near, bed-0
+desk-0 | edge | far, bed-0 | in front of, bed-0 | face to, bed-0
+desk_chair-0 | middle | in front of, desk-0 | near, desk-0 | around, desk-0 | face to, desk-0 | center aligned, desk-0
+bookcase-0 | edge | far, desk-0 | side of, desk-0 | left of, desk-0
+armchair-0 | middle | near, bookcase-0 | around, bookcase-0 | face to, bookcase-0
+ottoman-0 | middle | in front of, armchair-0 | near, armchair-0 | center aligned, armchair-0 | face to, armchair-0
+floor_lamp-0 | edge | near, armchair-0 | side of, armchair-0 | right of, armchair-0
+floor_mirror-0 | edge | near, bookcase-0 | side of, bookcase-0 | right of, bookcase-0
+Time limit reached.
+Time taken: 30.078043222427368
+Number of solutions found: 16
+plan for bedroom 2: High-level design strategy:
+The room is a bedroom, so the bed is the anchor and largest object, placed against the long wall (edge) to maximize open floor space. The dresser and bookcase are also placed along walls (edge) for storage without blocking circulation. The desk is placed near the window wall (edge) but away from the bed, with the armchair and ottoman forming a small reading nook in the middle-left area. Floor lamps are placed near the bed and the reading nook for lighting, both at edges or near furniture. The armchair is placed around the ottoman (as a footrest) and faces the bookcase for a cozy corner. All objects are arranged to keep the center of the room open.
+
+bed-0 | edge
+dresser-0 | edge | far, bed-0 | side of, bed-0
+bookcase-0 | edge | far, bed-0 | far, dresser-0 | left of, dresser-0
+desk-0 | edge | far, bed-0 | far, dresser-0 | in front of, dresser-0 | center aligned, dresser-0
+floor_lamp-0 | edge | near, bed-0 | side of, bed-0
+armchair-0 | middle | near, ottoman-0 | around, ottoman-0 | face to, bookcase-0
+ottoman-0 | middle | near, armchair-0 | in front of, armchair-0 | center aligned, armchair-0
+floor_lamp-1 | edge | near, armchair-0 | side of, armchair-0
+target object ottoman-0 not found in the existing constraint plan
+target object ottoman-0 not found in the existing constraint plan
+Time limit reached.
+Time taken: 30.037349939346313
+Number of solutions found: 27
+
+wall object constraint plan for living room:
+wall_shelf-1 | above, sectional_sofa-0 | 180
+wall_shelf-0 | above, sectional_sofa-0 | 180
+abstract_painting-0 | above, media_console-0 | 150
+abstract_painting-1 | above, media_console-0 | 150
+wall_mirror-0 | N/A | 120
+
+wall object constraint plan for bathroom:
+wall_shelf-0 | above, double_vanity-0 | 150
+wall_shelf-1 | above, double_vanity-0 | 150
+towel_rack-0 | above, freestanding_bathtub-0 | 120
+wall_mirror-0 | above, double_vanity-0 | 110
+Time limit reached.
+Time taken: 5.014331817626953
+
+wall object constraint plan for kitchen:
+wall_shelf-1 | above, pantry_cabinet-0 | 180
+wall_shelf-0 | above, kitchen_island-0 | 180
+hanging_pot_rack-0 | N/A | 200
+
+wall object constraint plan for bedroom 1:
+wall_shelf-0 | above, bed-0 | 180
+wall_shelf-1 | above, desk-0 | 180
+wall_shelf-2 | above, bookcase-0 | 180
+wall_art-0 | above, bed-0 | 150
+wall_art-1 | above, nightstand_left-0 | 150
+wall_art-2 | above, nightstand_right-0 | 150
+Time limit reached.
+Time taken: 5.006962299346924
+
+wall object constraint plan for hallway:
+floating_wall_shelf-0 | above, console_table-0 | 150
+wall-mounted_coat_rack-0 | N/A | 170
+large_framed_art-1 | N/A | 180
+large_framed_art-0 | N/A | 180
+round_wall_mirror-0 | above, console_table-0 | 160
+floating_wall_shelf-1 | above, entryway_bench-0 | 150
+
+wall object constraint plan for bedroom 2:
+wall_shelf-2 | above, bed-0 | 180
+wall_shelf-1 | above, dresser-0 | 180
+wall_art-0 | above, bookcase-0 | 150
+wall_art-1 | above, desk-0 | 150
+wall_shelf-0 | above, floor_lamp-0 | 180
+Time limit reached.
+Time taken: 5.008154630661011
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ab3f548d0e114285a87fbeca08635711 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ab3f548d0e114285a87fbeca08635711
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/11ef58b1d5b341c5adb841d9af04e00f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/11ef58b1d5b341c5adb841d9af04e00f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/172a011fd80a490c9523fb6e8443a092 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/172a011fd80a490c9523fb6e8443a092
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/a36fbc8486854c02a1b2f975fc4895f7 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/a36fbc8486854c02a1b2f975fc4895f7
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/f1efaff183244a49a66b782e329bd919 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/f1efaff183244a49a66b782e329bd919
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/09b36bf70aef439ea88350be412db5f1 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/09b36bf70aef439ea88350be412db5f1
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/25134a84c07e420b93cae181731fd7a0 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/25134a84c07e420b93cae181731fd7a0
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/60afe0998936456e803f6a469c7f1482 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/60afe0998936456e803f6a469c7f1482
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/2533ef500ece4fcc804872c706df036b to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/2533ef500ece4fcc804872c706df036b
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/1e1b7a30da7c48018b5260c2d4ba0787 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/1e1b7a30da7c48018b5260c2d4ba0787
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/5b43297cc86d4cc5b24c8b293d7928bb to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/5b43297cc86d4cc5b24c8b293d7928bb
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/06a4a6b9008c4f95ae4e89d260a19db4 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/06a4a6b9008c4f95ae4e89d260a19db4
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/eb9692116e7c41c7bfbb3613a922b786 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/eb9692116e7c41c7bfbb3613a922b786
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/64f7dcef6e1a4eb1b0c78b7b565e1e74 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/64f7dcef6e1a4eb1b0c78b7b565e1e74
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/a02c55b1aa1b4a1ba56be20a9f1b6a7e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/a02c55b1aa1b4a1ba56be20a9f1b6a7e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/fdf03fd426624ee48644624420582f5e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/fdf03fd426624ee48644624420582f5e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/65d32f0027314925ac51a209d38be40a to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/65d32f0027314925ac51a209d38be40a
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/b6363e91d16240a08079b5d7fe9d2f29 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/b6363e91d16240a08079b5d7fe9d2f29
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/b47e2c087df24e9896c02b138fba3f4d to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/b47e2c087df24e9896c02b138fba3f4d
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/f4336c9ac9ab412fb64313f5a474092f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/f4336c9ac9ab412fb64313f5a474092f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/961af2daa6344e4fba0c7a4c92ff91f8 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/961af2daa6344e4fba0c7a4c92ff91f8
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/b0c392618fb642d3ade5cb84e73471d2 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/b0c392618fb642d3ade5cb84e73471d2
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/7d8c777573e7447697da14620ca482e5 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/7d8c777573e7447697da14620ca482e5
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/b991cb44603545138f9533bbd81256cd to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/b991cb44603545138f9533bbd81256cd
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/3651c329b15847268e6d155ad4ed9352 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/3651c329b15847268e6d155ad4ed9352
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/b1acb41e9193401f88e09e07e6930f63 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/b1acb41e9193401f88e09e07e6930f63
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/eb7eab6521894efe8552c45aaf99043d to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/eb7eab6521894efe8552c45aaf99043d
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/2049ca95ca424b66a8e1948660c68b7e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/2049ca95ca424b66a8e1948660c68b7e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/86ab9a63464d431f982c0fb503783227 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/86ab9a63464d431f982c0fb503783227
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c468bca3d180475499827f28d7ec2e66 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c468bca3d180475499827f28d7ec2e66
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/0ca5fee159e048a9abdab6d835137ff9 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/0ca5fee159e048a9abdab6d835137ff9
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/60535bda2ed44b1fb2f0f0a600992f35 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/60535bda2ed44b1fb2f0f0a600992f35
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/44905db989ab40aa9c76b74795a30356 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/44905db989ab40aa9c76b74795a30356
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/5b8459af3ef24c28aa8dd0fac4e49fd4 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/5b8459af3ef24c28aa8dd0fac4e49fd4
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/943ae5d90d654498912d0d3d0114ba35 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/943ae5d90d654498912d0d3d0114ba35
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/0481a3432ab147c9aac4d51da4ba05ee to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/0481a3432ab147c9aac4d51da4ba05ee
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/e63efbbfd02b4fc5b7c03553bc2ea551 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/e63efbbfd02b4fc5b7c03553bc2ea551
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/2cc39f39dba146d5b4121f2ac4fb405e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/2cc39f39dba146d5b4121f2ac4fb405e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/4cbe0247a78b4d908c24477a72c8027b to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/4cbe0247a78b4d908c24477a72c8027b
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/8ab5ad93be4942758c4c3ec4c8bb3e5f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/8ab5ad93be4942758c4c3ec4c8bb3e5f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/38a42ecfd473420da7ea0e38f990d652 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/38a42ecfd473420da7ea0e38f990d652
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/991a4c60e7d54d74bfedc2d489bd71f0 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/991a4c60e7d54d74bfedc2d489bd71f0
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ed90cc3d2b5a4d5f826b710127ba0cfd to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ed90cc3d2b5a4d5f826b710127ba0cfd
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/49745be743b64dc9bb09cba0c340cb8e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/49745be743b64dc9bb09cba0c340cb8e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/d5654876bce34840a2f979ee4d72b193 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/d5654876bce34840a2f979ee4d72b193
+Last Action: CreateRuntimeAsset
+Selecting 2 wicker basket for floor_cabinet-0 (bathroom)
+Selecting 1 small orchid plant for floor_cabinet-0 (bathroom)
+Selecting 1 decorative bowl for floor_cabinet-0 (bathroom)
+Selecting 1 toilet brush set for toilet-0 (bathroom)
+Selecting 1 air freshener for toilet-0 (bathroom)
+Selecting 1 bath tray for freestanding_bathtub-0 (bathroom)
+Selecting 3 scented candle for freestanding_bathtub-0 (bathroom)
+Selecting 3 rolled towel for freestanding_bathtub-0 (bathroom)
+Selecting 2 sponge for freestanding_bathtub-0 (bathroom)
+Selecting 1 bath salts jar for freestanding_bathtub-0 (bathroom)
+Selecting 5 decorative throw pillow for bed-0 (bedroom 1)
+Selecting 2 folded knit blanket for bed-0 (bedroom 1)
+Selecting 1 bedside tray for bed-0 (bedroom 1)
+Selecting 2 scented candle for bed-0 (bedroom 1)
+Selecting 2 small plant for wall_shelf-1 (bathroom)
+Selecting 1 aromatherapy diffuser for wall_shelf-1 (bathroom)
+Selecting 2 decorative jar for wall_shelf-1 (bathroom)
+Selecting 3 book for wall_shelf-1 (bathroom)
+Selecting 5 decorative throw pillow for wall_shelf-0 (bedroom 1)
+Selecting 2 folded knit blanket for wall_shelf-0 (bedroom 1)
+Selecting 1 bedside tray for wall_shelf-0 (bedroom 1)
+Selecting 2 scented candle for wall_shelf-0 (bedroom 1)
+Selecting 4 small framed photo for wall_shelf-0 (bedroom 1)
+Warning: wall_shelf-0 (bedroom 1) is overfilled.
+Selecting 3 small succulent for wall_shelf-0 (bedroom 1)
+Warning: wall_shelf-0 (bedroom 1) is overfilled.
+Selecting 3 decorative candle for wall_shelf-0 (bedroom 1)
+Warning: wall_shelf-0 (bedroom 1) is overfilled.
+Selecting 2 small sculpture for wall_shelf-0 (bedroom 1)
+Warning: wall_shelf-0 (bedroom 1) is overfilled.
+Selecting 2 stack of books for wall_shelf-0 (bedroom 1)
+Warning: wall_shelf-0 (bedroom 1) is overfilled.
+Selecting 5 decorative throw pillow for wall_shelf-1 (bedroom 1)
+Selecting 2 folded knit blanket for wall_shelf-1 (bedroom 1)
+Selecting 1 bedside tray for wall_shelf-1 (bedroom 1)
+Selecting 2 scented candle for wall_shelf-1 (bedroom 1)
+Selecting 4 small framed photo for wall_shelf-1 (bedroom 1)
+Warning: wall_shelf-1 (bedroom 1) is overfilled.
+Selecting 3 small succulent for wall_shelf-1 (bedroom 1)
+Warning: wall_shelf-1 (bedroom 1) is overfilled.
+Selecting 3 decorative candle for wall_shelf-1 (bedroom 1)
+Warning: wall_shelf-1 (bedroom 1) is overfilled.
+Selecting 2 small sculpture for wall_shelf-1 (bedroom 1)
+Warning: wall_shelf-1 (bedroom 1) is overfilled.
+Selecting 2 stack of books for wall_shelf-1 (bedroom 1)
+Warning: wall_shelf-1 (bedroom 1) is overfilled.
+Selecting 5 decorative throw pillow for wall_shelf-2 (bedroom 1)
+Selecting 2 folded knit blanket for wall_shelf-2 (bedroom 1)
+Selecting 1 bedside tray for wall_shelf-2 (bedroom 1)
+Selecting 2 scented candle for wall_shelf-2 (bedroom 1)
+Selecting 4 small framed photo for wall_shelf-2 (bedroom 1)
+Warning: wall_shelf-2 (bedroom 1) is overfilled.
+Selecting 3 small succulent for wall_shelf-2 (bedroom 1)
+Warning: wall_shelf-2 (bedroom 1) is overfilled.
+Selecting 3 decorative candle for wall_shelf-2 (bedroom 1)
+Warning: wall_shelf-2 (bedroom 1) is overfilled.
+Selecting 2 small sculpture for wall_shelf-2 (bedroom 1)
+Warning: wall_shelf-2 (bedroom 1) is overfilled.
+Selecting 2 stack of books for wall_shelf-2 (bedroom 1)
+Warning: wall_shelf-2 (bedroom 1) is overfilled.
+Selecting 2 woven basket with rolled towels for decorative_ladder-0 (hallway)
+Selecting 1 small potted artificial eucalyptus for decorative_ladder-0 (hallway)
+Warning: decorative_ladder-0 (hallway) is overfilled.
+Selecting 1 large potted fiddle leaf fig for plant_stand-0 (hallway)
+Selecting 1 small potted fern for plant_stand-0 (hallway)
+Selecting 1 trailing ivy in hanging pot for plant_stand-0 (hallway)
+Selecting 1 small table lamp for side_table-0 (living room)
+Selecting 1 coffee mug for side_table-0 (living room)
+Selecting 2 small book for side_table-0 (living room)
+Warning: side_table-0 (living room) is overfilled.
+Selecting 1 ceramic vase with dried pampas grass for console_table-0 (hallway)
+Selecting 4 stack of hardcover books for console_table-0 (hallway)
+Selecting 3 small scented candle for console_table-0 (hallway)
+Selecting 1 decorative brass bowl for console_table-0 (hallway)
+Selecting 1 small framed art print for console_table-0 (hallway)
+Selecting 5 decorative throw pillow for nightstand_left-0 (bedroom 1)
+Selecting 2 folded knit blanket for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 1 bedside tray for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 2 scented candle for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 1 table lamp with linen shade for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 1 alarm clock for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 3 hardcover book for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 1 small ceramic dish for nightstand_left-0 (bedroom 1)
+Warning: nightstand_left-0 (bedroom 1) is overfilled.
+Selecting 2 decorative throw pillow for armchair-1 (living room)
+Selecting 5 large coffee table book for coffee_table-0 (living room)
+Selecting 2 ceramic vase with dried flowers for coffee_table-0 (living room)
+Selecting 2 decorative tray for coffee_table-0 (living room)
+Selecting 4 small scented candle for coffee_table-0 (living room)
+Selecting 1 glass bowl with fruit for coffee_table-0 (living room)
+Selecting 5 decorative throw pillow for sectional_sofa-0 (living room)
+Selecting 2 soft knit blanket for sectional_sofa-0 (living room)
+Selecting 2 small plush cushion for sectional_sofa-0 (living room)
+Selecting 5 decorative throw pillow for wall_art-1 (bedroom 2)
+No valid candidate for decorative throw pillow.
+Selecting 2 folded knit blanket for wall_art-1 (bedroom 2)
+Selecting 1 bedside tray for wall_art-1 (bedroom 2)
+Selecting 1 small alarm clock for wall_art-1 (bedroom 2)
+Selecting 1 reading glasses for wall_art-1 (bedroom 2)
+Selecting 5 decorative throw pillow for wall_shelf-0 (bedroom 2)
+Selecting 2 folded knit blanket for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 1 bedside tray for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 1 small alarm clock for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 1 reading glasses for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 3 small framed art print for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 3 miniature ceramic vase for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 4 stack of books for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 2 small candle holder for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 1 decorative clock for wall_shelf-0 (bedroom 2)
+Warning: wall_shelf-0 (bedroom 2) is overfilled.
+Selecting 5 decorative throw pillow for desk-0 (bedroom 1)
+Selecting 2 folded knit blanket for desk-0 (bedroom 1)
+Selecting 1 bedside tray for desk-0 (bedroom 1)
+Selecting 2 scented candle for desk-0 (bedroom 1)
+Selecting 1 desk lamp with adjustable arm for desk-0 (bedroom 1)
+Selecting 1 laptop for desk-0 (bedroom 1)
+Selecting 3 notebook for desk-0 (bedroom 1)
+Selecting 1 pen holder for desk-0 (bedroom 1)
+Warning: desk-0 (bedroom 1) has too many objects.
+Selecting 1 small desk organizer for desk-0 (bedroom 1)
+Warning: desk-0 (bedroom 1) has too many objects.
+Selecting 2 framed family photo for desk-0 (bedroom 1)
+Warning: desk-0 (bedroom 1) has too many objects.
+Selecting 5 decorative throw pillow for wall_art-0 (bedroom 1)
+No valid candidate for decorative throw pillow.
+Selecting 2 folded knit blanket for wall_art-0 (bedroom 1)
+Selecting 1 bedside tray for wall_art-0 (bedroom 1)
+Selecting 2 scented candle for wall_art-0 (bedroom 1)
+Selecting 4 small framed photo for wall_shelf-1 (living room)
+Selecting 2 miniature sculpture for wall_shelf-1 (living room)
+Selecting 3 small trailing plant for wall_shelf-1 (living room)
+Selecting 2 decorative bowl for wall_shelf-1 (living room)
+Selecting 2 candle holder for wall_shelf-1 (living room)
+Selecting 4 small framed photo for wall_shelf-0 (living room)
+Selecting 2 miniature sculpture for wall_shelf-0 (living room)
+Selecting 3 small trailing plant for wall_shelf-0 (living room)
+Warning: wall_shelf-0 (living room) is overfilled.
+Selecting 2 decorative bowl for wall_shelf-0 (living room)
+Warning: wall_shelf-0 (living room) is overfilled.
+Selecting 2 candle holder for wall_shelf-0 (living room)
+Warning: wall_shelf-0 (living room) is overfilled.
+Selecting 5 decorative throw pillow for floor_lamp-0 (bedroom 2)
+Warning: floor_lamp-0 (bedroom 2) is overfilled.
+Selecting 2 folded knit blanket for floor_lamp-0 (bedroom 2)
+Warning: floor_lamp-0 (bedroom 2) is overfilled.
+Selecting 1 bedside tray for floor_lamp-0 (bedroom 2)
+Warning: floor_lamp-0 (bedroom 2) is overfilled.
+Selecting 1 small alarm clock for floor_lamp-0 (bedroom 2)
+Warning: floor_lamp-0 (bedroom 2) is overfilled.
+Selecting 1 reading glasses for floor_lamp-0 (bedroom 2)
+Warning: floor_lamp-0 (bedroom 2) is overfilled.
+Selecting 5 decorative throw pillow for desk-0 (bedroom 2)
+Selecting 2 folded knit blanket for desk-0 (bedroom 2)
+Selecting 1 bedside tray for desk-0 (bedroom 2)
+Selecting 1 small alarm clock for desk-0 (bedroom 2)
+Selecting 1 reading glasses for desk-0 (bedroom 2)
+Selecting 2 desk lamp for desk-0 (bedroom 2)
+Selecting 3 notebook for desk-0 (bedroom 2)
+Selecting 2 pen holder for desk-0 (bedroom 2)
+Warning: desk-0 (bedroom 2) has too many objects.
+Selecting 2 small desk plant for desk-0 (bedroom 2)
+Warning: desk-0 (bedroom 2) is overfilled.
+Selecting 1 wireless keyboard for desk-0 (bedroom 2)
+Warning: desk-0 (bedroom 2) is overfilled.
+Selecting 1 wireless mouse for desk-0 (bedroom 2)
+Warning: desk-0 (bedroom 2) is overfilled.
+Selecting 1 75 inch flat screen tv for media_console-0 (living room)
+Selecting 1 soundbar with subwoofer for media_console-0 (living room)
+Selecting 4 small potted succulent for media_console-0 (living room)
+Selecting 3 media remote control for media_console-0 (living room)
+Selecting 1 decorative clock for media_console-0 (living room)
+Selecting 2 liquid soap dispenser for double_vanity-0 (bathroom)
+Selecting 2 toothbrush holder for double_vanity-0 (bathroom)
+Selecting 2 small potted plant for double_vanity-0 (bathroom)
+Warning: double_vanity-0 (bathroom) is overfilled.
+Selecting 3 hand towel for double_vanity-0 (bathroom)
+Warning: double_vanity-0 (bathroom) is overfilled.
+Selecting 2 perfume bottle for double_vanity-0 (bathroom)
+Warning: double_vanity-0 (bathroom) is overfilled.
+Selecting 1 ceramic tray for double_vanity-0 (bathroom)
+Warning: double_vanity-0 (bathroom) is overfilled.
+Selecting 2 small framed botanical print for floating_wall_shelf-1 (hallway)
+No valid candidate for small framed botanical print.
+Selecting 3 mini succulent in ceramic pot for floating_wall_shelf-1 (hallway)
+Warning: floating_wall_shelf-1 (hallway) is overfilled.
+Selecting 1 decorative hourglass for floating_wall_shelf-1 (hallway)
+Warning: floating_wall_shelf-1 (hallway) is overfilled.
+Selecting 2 small ceramic dish for floating_wall_shelf-1 (hallway)
+Warning: floating_wall_shelf-1 (hallway) is overfilled.
+Selecting 5 decorative throw pillow for wall_art-1 (bedroom 1)
+No valid candidate for decorative throw pillow.
+Selecting 2 folded knit blanket for wall_art-1 (bedroom 1)
+Selecting 1 bedside tray for wall_art-1 (bedroom 1)
+Selecting 2 scented candle for wall_art-1 (bedroom 1)
+Selecting 5 decorative throw pillow for wall_shelf-2 (bedroom 2)
+Selecting 2 folded knit blanket for wall_shelf-2 (bedroom 2)
+Selecting 1 bedside tray for wall_shelf-2 (bedroom 2)
+Selecting 1 small alarm clock for wall_shelf-2 (bedroom 2)
+Selecting 1 reading glasses for wall_shelf-2 (bedroom 2)
+Selecting 3 small framed art print for wall_shelf-2 (bedroom 2)
+Selecting 3 miniature ceramic vase for wall_shelf-2 (bedroom 2)
+Warning: wall_shelf-2 (bedroom 2) has too many objects.
+Selecting 4 stack of books for wall_shelf-2 (bedroom 2)
+Warning: wall_shelf-2 (bedroom 2) has too many objects.
+Selecting 2 small candle holder for wall_shelf-2 (bedroom 2)
+Warning: wall_shelf-2 (bedroom 2) has too many objects.
+Selecting 1 decorative clock for wall_shelf-2 (bedroom 2)
+Warning: wall_shelf-2 (bedroom 2) has too many objects.
+Selecting 5 decorative throw pillow for wall_shelf-1 (bedroom 2)
+Selecting 2 folded knit blanket for wall_shelf-1 (bedroom 2)
+Selecting 1 bedside tray for wall_shelf-1 (bedroom 2)
+Selecting 1 small alarm clock for wall_shelf-1 (bedroom 2)
+Selecting 1 reading glasses for wall_shelf-1 (bedroom 2)
+Selecting 3 small framed art print for wall_shelf-1 (bedroom 2)
+Warning: wall_shelf-1 (bedroom 2) is overfilled.
+Selecting 3 miniature ceramic vase for wall_shelf-1 (bedroom 2)
+Warning: wall_shelf-1 (bedroom 2) is overfilled.
+Selecting 4 stack of books for wall_shelf-1 (bedroom 2)
+Warning: wall_shelf-1 (bedroom 2) is overfilled.
+Selecting 2 small candle holder for wall_shelf-1 (bedroom 2)
+Warning: wall_shelf-1 (bedroom 2) is overfilled.
+Selecting 1 decorative clock for wall_shelf-1 (bedroom 2)
+Warning: wall_shelf-1 (bedroom 2) is overfilled.
+Selecting 5 decorative throw pillow for wall_art-0 (bedroom 2)
+No valid candidate for decorative throw pillow.
+Selecting 2 folded knit blanket for wall_art-0 (bedroom 2)
+Selecting 1 bedside tray for wall_art-0 (bedroom 2)
+Selecting 1 small alarm clock for wall_art-0 (bedroom 2)
+Selecting 1 reading glasses for wall_art-0 (bedroom 2)
+Warning: wall_art-0 (bedroom 2) is overfilled.
+Selecting 5 decorative throw pillow for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 2 folded knit blanket for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 1 bedside tray for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 2 scented candle for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 5 book for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 2 small plant for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 2 decorative vase for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 3 photo frame for bookcase-0 (bedroom 1)
+Warning: bookcase-0 (bedroom 1) is overfilled.
+Selecting 5 decorative throw pillow for floor_mirror-0 (bedroom 1)
+No valid candidate for decorative throw pillow.
+Selecting 2 folded knit blanket for floor_mirror-0 (bedroom 1)
+Selecting 1 bedside tray for floor_mirror-0 (bedroom 1)
+Selecting 2 scented candle for floor_mirror-0 (bedroom 1)
+Selecting 5 decorative throw pillow for dresser-0 (bedroom 2)
+Selecting 2 folded knit blanket for dresser-0 (bedroom 2)
+Selecting 1 bedside tray for dresser-0 (bedroom 2)
+Selecting 1 small alarm clock for dresser-0 (bedroom 2)
+Selecting 1 reading glasses for dresser-0 (bedroom 2)
+Selecting 2 jewelry organizer for dresser-0 (bedroom 2)
+Selecting 3 scented candle for dresser-0 (bedroom 2)
+Selecting 3 small framed photo for dresser-0 (bedroom 2)
+Warning: dresser-0 (bedroom 2) has too many objects.
+Selecting 4 perfume bottle for dresser-0 (bedroom 2)
+Warning: dresser-0 (bedroom 2) has too many objects.
+Selecting 1 decorative tray for dresser-0 (bedroom 2)
+Warning: dresser-0 (bedroom 2) is overfilled.
+Selecting 5 decorative throw pillow for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 2 folded knit blanket for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 1 bedside tray for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 1 small alarm clock for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 1 reading glasses for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 5 hardcover book for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 3 small potted plant for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 1 decorative globe for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 2 photo frame for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 1 ceramic sculpture for bookcase-0 (bedroom 2)
+Warning: bookcase-0 (bedroom 2) is overfilled.
+Selecting 1 microwave oven for kitchen_cart-0 (kitchen)
+Selecting 1 tea kettle for kitchen_cart-0 (kitchen)
+Selecting 1 small bowl of lemons for kitchen_cart-0 (kitchen)
+Selecting 1 coffee maker for pantry_cabinet-0 (kitchen)
+Selecting 3 ceramic canister set for pantry_cabinet-0 (kitchen)
+Selecting 1 cookbook stand for pantry_cabinet-0 (kitchen)
+Selecting 1 small digital scale for pantry_cabinet-0 (kitchen)
+Selecting 5 book for bookcase-0 (living room)
+Selecting 3 small plant for bookcase-0 (living room)
+Warning: bookcase-0 (living room) is overfilled.
+Selecting 4 photo frame for bookcase-0 (living room)
+Warning: bookcase-0 (living room) is overfilled.
+Selecting 2 decorative box for bookcase-0 (living room)
+Warning: bookcase-0 (living room) is overfilled.
+Selecting 1 small table lamp for side_table-1 (living room)
+Selecting 1 coffee mug for side_table-1 (living room)
+Warning: side_table-1 (living room) is overfilled.
+Selecting 2 small book for side_table-1 (living room)
+Warning: side_table-1 (living room) is overfilled.
+Selecting 1 decorative tray with keys and small dish for entryway_bench-0 (hallway)
+Selecting 2 soft lumbar pillow for entryway_bench-0 (hallway)
+Selecting 1 folded wool scarf for entryway_bench-0 (hallway)
+Selecting 5 decorative throw pillow for nightstand_right-0 (bedroom 1)
+Selecting 2 folded knit blanket for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 1 bedside tray for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 2 scented candle for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 1 table lamp with linen shade for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 1 glass carafe with water for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 1 wireless charging pad for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 1 small potted succulent for nightstand_right-0 (bedroom 1)
+Warning: nightstand_right-0 (bedroom 1) is overfilled.
+Selecting 1 fruit bowl for kitchen_island-0 (kitchen)
+Selecting 1 wooden cutting board for kitchen_island-0 (kitchen)
+Selecting 2 small potted herb for kitchen_island-0 (kitchen)
+Selecting 1 salt and pepper shakers for kitchen_island-0 (kitchen)
+Selecting 1 ceramic spoon rest for kitchen_island-0 (kitchen)
+Selecting 2 small plant for wall_shelf-0 (bathroom)
+Selecting 1 aromatherapy diffuser for wall_shelf-0 (bathroom)
+Selecting 2 decorative jar for wall_shelf-0 (bathroom)
+Selecting 3 book for wall_shelf-0 (bathroom)
+Selecting 5 decorative throw pillow for wall_art-2 (bedroom 1)
+No valid candidate for decorative throw pillow.
+Selecting 2 folded knit blanket for wall_art-2 (bedroom 1)
+Selecting 1 bedside tray for wall_art-2 (bedroom 1)
+Selecting 2 scented candle for wall_art-2 (bedroom 1)
+Selecting 2 small framed botanical print for floating_wall_shelf-0 (hallway)
+Selecting 3 mini succulent in ceramic pot for floating_wall_shelf-0 (hallway)
+Selecting 1 decorative hourglass for floating_wall_shelf-0 (hallway)
+Selecting 2 small ceramic dish for floating_wall_shelf-0 (hallway)
+Selecting 1 woven basket for mail for wall-mounted_coat_rack-0 (hallway)
+Selecting 1 small umbrella stand for wall-mounted_coat_rack-0 (hallway)
+Selecting 5 decorative throw pillow for ottoman-0 (bedroom 1)
+Warning: ottoman-0 (bedroom 1) is overfilled.
+Selecting 2 folded knit blanket for ottoman-0 (bedroom 1)
+Warning: ottoman-0 (bedroom 1) is overfilled.
+Selecting 1 bedside tray for ottoman-0 (bedroom 1)
+Warning: ottoman-0 (bedroom 1) is overfilled.
+Selecting 2 scented candle for ottoman-0 (bedroom 1)
+Warning: ottoman-0 (bedroom 1) is overfilled.
+Selecting 1 decorative tray for ottoman-0 (bedroom 1)
+Warning: ottoman-0 (bedroom 1) is overfilled.
+Selecting 2 coffee table book for ottoman-0 (bedroom 1)
+Warning: ottoman-0 (bedroom 1) is overfilled.
+Selecting 5 decorative throw pillow for floor_lamp-0 (bedroom 1)
+Warning: floor_lamp-0 (bedroom 1) is overfilled.
+Selecting 2 folded knit blanket for floor_lamp-0 (bedroom 1)
+Warning: floor_lamp-0 (bedroom 1) is overfilled.
+Selecting 1 bedside tray for floor_lamp-0 (bedroom 1)
+Warning: floor_lamp-0 (bedroom 1) is overfilled.
+Selecting 2 scented candle for floor_lamp-0 (bedroom 1)
+Warning: floor_lamp-0 (bedroom 1) is overfilled.
+Selecting 5 decorative throw pillow for armchair-0 (bedroom 2)
+Selecting 2 folded knit blanket for armchair-0 (bedroom 2)
+Selecting 1 bedside tray for armchair-0 (bedroom 2)
+Selecting 1 small alarm clock for armchair-0 (bedroom 2)
+Selecting 1 reading glasses for armchair-0 (bedroom 2)
+Selecting 2 reading book for armchair-0 (bedroom 2)
+Selecting 2 small cushion for armchair-0 (bedroom 2)
+Selecting 1 coffee mug for armchair-0 (bedroom 2)
+Selecting 5 decorative throw pillow for ottoman-0 (bedroom 2)
+Selecting 2 folded knit blanket for ottoman-0 (bedroom 2)
+Selecting 1 bedside tray for ottoman-0 (bedroom 2)
+Selecting 1 small alarm clock for ottoman-0 (bedroom 2)
+Selecting 1 reading glasses for ottoman-0 (bedroom 2)
+Selecting 1 decorative tray for ottoman-0 (bedroom 2)
+Warning: ottoman-0 (bedroom 2) is overfilled.
+Selecting 2 magazine for ottoman-0 (bedroom 2)
+Warning: ottoman-0 (bedroom 2) is overfilled.
+Selecting 5 decorative throw pillow for floor_lamp-1 (bedroom 2)
+Warning: floor_lamp-1 (bedroom 2) is overfilled.
+Selecting 2 folded knit blanket for floor_lamp-1 (bedroom 2)
+Warning: floor_lamp-1 (bedroom 2) is overfilled.
+Selecting 1 bedside tray for floor_lamp-1 (bedroom 2)
+Warning: floor_lamp-1 (bedroom 2) is overfilled.
+Selecting 1 small alarm clock for floor_lamp-1 (bedroom 2)
+Warning: floor_lamp-1 (bedroom 2) is overfilled.
+Selecting 1 reading glasses for floor_lamp-1 (bedroom 2)
+Warning: floor_lamp-1 (bedroom 2) is overfilled.
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/89991057aba34433a77425141b3ba35e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/89991057aba34433a77425141b3ba35e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/158b8078af03494b9e4f51664b7848fc to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/158b8078af03494b9e4f51664b7848fc
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/20c2ed72c37b41448d194159a6225ea4 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/20c2ed72c37b41448d194159a6225ea4
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/3ac87021b85f45e391ab92577850b128 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/3ac87021b85f45e391ab92577850b128
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/18c010cf7c36497b98a24a9b11bab6a9 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/18c010cf7c36497b98a24a9b11bab6a9
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/2a37a4b61b8c4aad9e4eb78a689913a4 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/2a37a4b61b8c4aad9e4eb78a689913a4
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/777fd61f1bb749e1a503d72303620152 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/777fd61f1bb749e1a503d72303620152
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/7935c7cb5a62486eb7d38fdcedb04890 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/7935c7cb5a62486eb7d38fdcedb04890
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/79bff744c1b74462af7d3c0b9b19267b to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/79bff744c1b74462af7d3c0b9b19267b
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/9338612e9fb54a79a42f9561fc22b697 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/9338612e9fb54a79a42f9561fc22b697
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/5c1780b1ed654d4895f041979ceebfeb to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/5c1780b1ed654d4895f041979ceebfeb
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/22e9a9fdf7c34373b2fcf61f450d3c7b to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/22e9a9fdf7c34373b2fcf61f450d3c7b
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/7cffbb0d85e44c6eb098f6bd161a55d9 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/7cffbb0d85e44c6eb098f6bd161a55d9
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/362fcf68de644a4e858cee4183760167 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/362fcf68de644a4e858cee4183760167
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/5e6c92b8c3f84ac58c487f6860d1487e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/5e6c92b8c3f84ac58c487f6860d1487e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/4ea8025cffa1406a937bc457f71bfd20 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/4ea8025cffa1406a937bc457f71bfd20
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/72d2210fac0c4a96889d08455e2a5cc9 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/72d2210fac0c4a96889d08455e2a5cc9
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/1103528bef074721a5a54d1a60ea56ab to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/1103528bef074721a5a54d1a60ea56ab
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/41714a6b98314a1aa0219a09c370aeef to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/41714a6b98314a1aa0219a09c370aeef
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ce7f0fac7a4f43cb9b6700f1ed7742a8 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ce7f0fac7a4f43cb9b6700f1ed7742a8
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/3d1e2e76fb8b438ba9a43cf2d2647e5b to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/3d1e2e76fb8b438ba9a43cf2d2647e5b
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/0d54a7e3cebf4e838f6eef9d02ce2c73 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/0d54a7e3cebf4e838f6eef9d02ce2c73
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/6000c9c630f848e8b516408e6eab610b to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/6000c9c630f848e8b516408e6eab610b
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/46a3949089bb43d8a4c1f5fd93ae8c4f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/46a3949089bb43d8a4c1f5fd93ae8c4f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/0902c09249ba4046aec757d0d341f323 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/0902c09249ba4046aec757d0d341f323
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/11c2197867a942fe986d490807bba443 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/11c2197867a942fe986d490807bba443
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ef9c4eab37d842038a39e958de4baba7 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ef9c4eab37d842038a39e958de4baba7
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/b50fb243dbc646c89cc91b3c18c7b36f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/b50fb243dbc646c89cc91b3c18c7b36f
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/16b1d3a8d213461ca69838d1fa2189be to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/16b1d3a8d213461ca69838d1fa2189be
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/d26bf17adb3b41e09021665ff1dcce9f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/d26bf17adb3b41e09021665ff1dcce9f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/7f5d9e1912d34f8eb02e64ac4b8322da to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/7f5d9e1912d34f8eb02e64ac4b8322da
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/9d3007d40ca84bb7baec1f1a04e0f08d to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/9d3007d40ca84bb7baec1f1a04e0f08d
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/1a3e6d3af770496986535dff6fe8ec10 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/1a3e6d3af770496986535dff6fe8ec10
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/f8feadbe79a746559c43fcde1c80d4f5 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/f8feadbe79a746559c43fcde1c80d4f5
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/0af6c5c48e8044c5a29e30db153973a0 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/0af6c5c48e8044c5a29e30db153973a0
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/14cc6e648b2c4c03b8a46b952463d56c to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/14cc6e648b2c4c03b8a46b952463d56c
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/300a051bd82d49749be1dcf53fb97411 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/300a051bd82d49749be1dcf53fb97411
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/f85eeb8c436c43bc8909c8346193f2b0 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/f85eeb8c436c43bc8909c8346193f2b0
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/270b9ee56cc44f56a7f2c1457eff2aec to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/270b9ee56cc44f56a7f2c1457eff2aec
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/f27f67d420e24d3a9d75268b78d93cdf to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/f27f67d420e24d3a9d75268b78d93cdf
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/f64e039bca884002854e7e1e30b865db to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/f64e039bca884002854e7e1e30b865db
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/08031ad4a8114659b26022a5ce09603f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/08031ad4a8114659b26022a5ce09603f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/9c51e91a7a9641bba7a2e8d756ed71f4 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/9c51e91a7a9641bba7a2e8d756ed71f4
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ea10f71087af43e69c1c63c4146a81f2 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ea10f71087af43e69c1c63c4146a81f2
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/e077e53e43b44004b1a9375fd919ec1f to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/e077e53e43b44004b1a9375fd919ec1f
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/e678c849a0b247448c96e68ecaa5aced to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/e678c849a0b247448c96e68ecaa5aced
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/14324762fd2443748571dc2a43bc7dad to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/14324762fd2443748571dc2a43bc7dad
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/de4cbc59787244dcaca53f1aed8e27ac to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/de4cbc59787244dcaca53f1aed8e27ac
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/06c94ce2e7b84a29ac3bc848b4f862bf to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/06c94ce2e7b84a29ac3bc848b4f862bf
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/fead830f603d48d180e09b155dc0832e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/fead830f603d48d180e09b155dc0832e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/111a77ed1fcd4b1e922b3033c175cb41 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/111a77ed1fcd4b1e922b3033c175cb41
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/25165076b9714999b14ba97b24ede3a9 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/25165076b9714999b14ba97b24ede3a9
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/a0d5dede519d46f1ba8fdc7b39b60c50 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/a0d5dede519d46f1ba8fdc7b39b60c50
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/5f2adebdda754e40915d1330a61fa70c to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/5f2adebdda754e40915d1330a61fa70c
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/8cafaa8d028d47c785a10743254f00f5 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/8cafaa8d028d47c785a10743254f00f5
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/3bb759502c374ccb92e2d2286491b01a to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/3bb759502c374ccb92e2d2286491b01a
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/12d0a13d523b46648435d9b29942486c to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/12d0a13d523b46648435d9b29942486c
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/152bb9d5dbea401aac846df4193649c5 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/152bb9d5dbea401aac846df4193649c5
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/a9010aad16af4b828cd72e7ac642b210 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/a9010aad16af4b828cd72e7ac642b210
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/9f3f35226eed48b382faa44e90817509 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/9f3f35226eed48b382faa44e90817509
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/8351b90974164794afcc7d59f7366ed7 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/8351b90974164794afcc7d59f7366ed7
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c0e0f21863d34ca18296469a9c467bd2 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c0e0f21863d34ca18296469a9c467bd2
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/cf70e0d9df7944b3941a895aa8df7c9e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/cf70e0d9df7944b3941a895aa8df7c9e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/57036f5f83464cd0aee45481c8790a48 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/57036f5f83464cd0aee45481c8790a48
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/fb30fa3b3a574d20969144460a9484cb to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/fb30fa3b3a574d20969144460a9484cb
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/63690f12eb6c442fb540a157c062dda8 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/63690f12eb6c442fb540a157c062dda8
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ca6afb8851214f7fac706e35f5bc7f53 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ca6afb8851214f7fac706e35f5bc7f53
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/3f63a78e7d554835bbcfc9b1c0db9628 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/3f63a78e7d554835bbcfc9b1c0db9628
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/16e01e5eb3d64510a978af91e3b6c033 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/16e01e5eb3d64510a978af91e3b6c033
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/27f034f3922d445faf8f860b94c045b9 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/27f034f3922d445faf8f860b94c045b9
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/233ec3dc96b246279e6ee5b5f2738e56 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/233ec3dc96b246279e6ee5b5f2738e56
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/72a54e1e37c54ff0a9c843db6835d694 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/72a54e1e37c54ff0a9c843db6835d694
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c63f322da1774d1bbba6149fcc6f1ab7 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c63f322da1774d1bbba6149fcc6f1ab7
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/fddd63a49615405fb17f5c7ff65345c2 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/fddd63a49615405fb17f5c7ff65345c2
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/71ab3427ad1142718af2ee8feb85c5fd to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/71ab3427ad1142718af2ee8feb85c5fd
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/27e3ab1bebe24cbbb24ff030cd4584c8 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/27e3ab1bebe24cbbb24ff030cd4584c8
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/179bcca3f7674e8282bdc19e621bd38d to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/179bcca3f7674e8282bdc19e621bd38d
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/9bed8516b3264d0fa505609c1d19ccf0 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/9bed8516b3264d0fa505609c1d19ccf0
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/6ad6bfe8f71143759f9801fd39c9a1f2 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/6ad6bfe8f71143759f9801fd39c9a1f2
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/a688f96a15154f66be0fac628e4082b7 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/a688f96a15154f66be0fac628e4082b7
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/ce4097a32dd448e1a8bfe27570840da1 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/ce4097a32dd448e1a8bfe27570840da1
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/32a4f80a37104b8480f5679f08816d59 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/32a4f80a37104b8480f5679f08816d59
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/807bea18aa234ea78965f628e81ac74c to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/807bea18aa234ea78965f628e81ac74c
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/496a85d2117f44059b350b7fcefe87d7 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/496a85d2117f44059b350b7fcefe87d7
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c0693ac7a1d644738c28159181c83524 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c0693ac7a1d644738c28159181c83524
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/966bf29c3ded4db68042cbc55522f004 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/966bf29c3ded4db68042cbc55522f004
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/706471ad06cd4ef780fbaeb7700c33f1 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/706471ad06cd4ef780fbaeb7700c33f1
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/1b4bb84dd80445e8a5600d4fe3f915aa to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/1b4bb84dd80445e8a5600d4fe3f915aa
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/cb0e7bf9c2c34681a1c46510298eca2e to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/cb0e7bf9c2c34681a1c46510298eca2e
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/cae359cc09fc4feebce42300d31ad2e3 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/cae359cc09fc4feebce42300d31ad2e3
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/877948cb168f4eb1ba14cea5a50a6dd0 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/877948cb168f4eb1ba14cea5a50a6dd0
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c17ee44b6e424d168f2a04c3f16a46ba to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c17ee44b6e424d168f2a04c3f16a46ba
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/cdd3ab524f35418fadfa9b1975f10fac to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/cdd3ab524f35418fadfa9b1975f10fac
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/83bdd1781b474a2b9de1178c368301a5 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/83bdd1781b474a2b9de1178c368301a5
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/08f9fa3e00b74e47bd7ff4ef7673a4a5 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/08f9fa3e00b74e47bd7ff4ef7673a4a5
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/08a228d3c7184fedb8ed5565152c7547 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/08a228d3c7184fedb8ed5565152c7547
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c3fce21cff474c03aaf02834dd938e21 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c3fce21cff474c03aaf02834dd938e21
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/eb522c5b565045fba3005b9e89594840 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/eb522c5b565045fba3005b9e89594840
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/1f54a72db6744f83aea120c84e2cc2bf to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/1f54a72db6744f83aea120c84e2cc2bf
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/2f758c1a4eb94c3d87d7a9dea6b6da1c to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/2f758c1a4eb94c3d87d7a9dea6b6da1c
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/542116c52c604cd7bcce50f17d286463 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/542116c52c604cd7bcce50f17d286463
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c926cea98b1a461c95232fccd0c62133 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c926cea98b1a461c95232fccd0c62133
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/c202f0c8f0d64d8d847c54776955089c to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/c202f0c8f0d64d8d847c54776955089c
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/df71272df9a745f8b6ef0e032caf5148 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/df71272df9a745f8b6ef0e032caf5148
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/909a13de0ff840a5ab531ad57fc97c69 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/909a13de0ff840a5ab531ad57fc97c69
+Last Action: CreateRuntimeAsset
+Symlink from /home/whj/.objathor-assets/2023_09_23/assets/3c56ae2d7ec34e80af39d3274ebafe75 to /home/whj/.ai2thor/releases/thor-Linux64-3213d486cd09bcbafce33561997355983bdf8d1a/processed_models/3c56ae2d7ec34e80af39d3274ebafe75
+Last Action: CreateRuntimeAsset
+Generation complete for a two-bedroom apartment with a kitchen, a bathroom and a connecting hallway. Scene saved and any other data saved to /workdir/szx/navforge_work/holodeck_5/scene_1/a_two-bedroom_apartment_with_a.
+	Command being timed: "xvfb-run -a conda run --no-capture-output -n holodeck python -m ai2holodeck.main --query a two-bedroom apartment with a kitchen, a bathroom and a connecting hallway --generate_image False --generate_video False --use_milp False --add_time False --save_dir /workdir/szx/navforge_work/holodeck_5/scene_1"
+	User time (seconds): 23792.69
+	System time (seconds): 1021.19
+	Percent of CPU this job got: 2560%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 16:09.26
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 14601476
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 117
+	Minor (reclaiming a frame) page faults: 18599942
+	Voluntary context switches: 2843169
+	Involuntary context switches: 210285548
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 2480
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

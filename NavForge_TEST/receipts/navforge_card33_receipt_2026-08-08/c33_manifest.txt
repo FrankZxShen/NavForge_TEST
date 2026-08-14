@@ -1,0 +1,19 @@
+# 卡 33 必交产物清单。格式：段落 :: 路径（可含 *）:: 最小字节
+# 规矩：跳过就是缺。理由写在回执正文可以，但不改变这里的判定。
+# 真跑不动 ⇒ 写 c33_blocked.txt（段落 :: 被什么阻塞 :: 试过什么，三段都必须写）
+
+# ---- B 线：放在最前面，因为放后面就会被跳（卡 31/32 各跳一次）----
+B1 :: $WORK/c33_camera_fov*.txt :: 200
+B1 :: $WORK/c33_camera_table.md :: 200
+B2 :: $WORK/c33_concurrency.txt :: 200
+B3 :: $WORK/c33_queries.json :: 300
+B3 :: $WORK/c33_query_diversity.txt :: 200
+B4 :: $WORK/c33_split_by_house.json :: 100
+B4 :: $WORK/c33_split_by_house.txt :: 200
+
+# ---- A 线：stuck 归因 ----
+A1 :: $WORK/c33_probe_stuck_*.json :: 200
+A1 :: $WORK/c33_probe_stuck.txt :: 300
+A2 :: $WORK/c33_viz_stuck_traj.png :: 20000
+A2 :: $WORK/c33_viz_reached_traj.png :: 20000
+A3 :: $WORK/c33_furniture_ablation.txt :: 200

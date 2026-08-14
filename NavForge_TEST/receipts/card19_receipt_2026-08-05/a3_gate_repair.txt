@@ -1,0 +1,24 @@
+==================================================================================
+机制 8 条，过闸 **8** 条 ｜ 规格 8 条，过闸 **8** 条 ｜ 可引用决策 40 个
+----------------------------------------------------------------------------------
+[PASS] M1_semantic_lift_amplifies_distance_error
+[PASS] M2_semantic_multiplier_penalizes_true_best
+[PASS] M3_semantic_cluster_is_stale
+[PASS] M4_lift_saturation_hides_cost_differences
+[PASS] M5_early_decision_with_sparse_semantics
+[PASS] M6_semantic_multiplier_floor_creates_false_equality
+[PASS] M7_semantic_lift_ignores_wall_detours
+[PASS] M8_semantic_prior_conflicts_with_distance_signal
+----------------------------------------------------------------------------------
+[PASS] G1_structural_wall_between_semantic_cluster_and_goal type=structural
+[PASS] G2_structural_decoy_room_with_many_target_objects type=structural
+[PASS] G3_semantic_prior_high_lift_in_dead_end        type=structural
+[PASS] G4_semantic_prior_objects_moved_away_from_goal type=semantic_prior
+[PASS] G5_semantic_prior_sparse_objects_ambiguous_lift type=semantic_prior
+[PASS] G6_structural_wall_blocks_semantic_shortcut    type=structural
+[PASS] G7_semantic_prior_target_in_unusual_room       type=semantic_prior
+[PASS] G8_semantic_prior_high_object_density_in_wrong_area type=semantic_prior
+==================================================================================
+[PASS] 有存活机制 —— 只对**过闸的**那些做留出检验，其余一律不进下一步。
+saved: /workdir/szx/navforge_work/a3_pack/agent_checked_repair.json
+saved: /workdir/szx/navforge_work/a3_pack/agent_problems.json  ← 修复轮只许把这份原样发回去，**不许附加任何建议**

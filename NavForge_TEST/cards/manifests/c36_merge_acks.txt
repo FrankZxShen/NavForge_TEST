@@ -1,0 +1,18 @@
+# 卡 32 打包时**故意删除**的确认。格式：文件 :: 行片段 :: 理由
+# 规矩：理由必须写。没有理由的确认等于把守卫关掉。
+knob_dsl_semantic.py :: prior.get((cat, correct_room)) :: bug4 修复：先验按功能组索引，改用 _as_lift_fn 统一接口
+knob_dsl_semantic.py :: prior.get((cat, distractor_room)) :: 同上
+# ---- 卡 34 追加 ----
+probe_stuck_cause.py :: def verdict(s): :: 卡34：verdict 加 min_fails 参数（卡33把 n=0/1 报成"假设推翻"）
+probe_stuck_cause.py :: 换难一点的房子再测" :: 同上：提示里补"跑错总体"的具体指引
+probe_stuck_cause.py :: ★ 全无关时命中率 0 ⇒ 判假设推翻 :: 同上：自测改成"样本够才判推翻"
+probe_stuck_cause.py :: if s["n_df_fail"] == 0: :: 卡34：改用局部变量 n，并在 n<5 时判「样本不足」
+probe_stuck_cause.py :: s2["sticky_hit_rate"] == 0.0 and verdict(s2)[0] == "假设推翻" :: 卡34：自测改成样本够才判推翻
+probe_stuck_cause.py :: verdict(s2)[0]), :: 同上
+# ---- 卡 35 追加（都是本轮故意改的）----
+check_receipt.py :: "complete": n_missing == 0 :: 卡35：改三态 PASS/PARTIAL/FAIL（卡34「完成3/阻塞2」被误判为 PASS）
+check_receipt.py :: ★ blocked 也不算 complete —— 留痕不是免责 :: 同上：自测改为断言 outcome==FAIL
+check_receipt.py :: not r2["complete"], (r2["n_blocked"], r2["n_missing"]) :: 同上
+check_receipt.py :: if r["complete"]: :: 同上：改成按 outcome 分三支打印
+check_receipt.py :: return 0 if r["complete"] else 2 :: 同上：退出码 0/1/2
+floorplan_repair.py :: "why": ("修好了" if ok else :: 卡35：why 里追加 lost_adjacencies 提示（裁边会拆掉共边，门只能开在共边上）

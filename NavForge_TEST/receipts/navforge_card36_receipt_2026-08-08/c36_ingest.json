@@ -1,0 +1,6845 @@
+{
+ "summary": {
+  "n": 300,
+  "n_usable": 175,
+  "usable_rate": 0.5833,
+  "mean_rooms": 5.25,
+  "mean_objects": 40.7,
+  "mean_categories": 18.3,
+  "room_type_hist": {
+   "bedroom": 307,
+   "bathroom": 220,
+   "living room": 217,
+   "kitchen": 175
+  },
+  "top_categories": {
+   "painting": 175,
+   "bed": 148,
+   "dresser": 147,
+   "diningtable": 140,
+   "chair": 129,
+   "garbagecan": 91,
+   "toilet": 68,
+   "houseplant": 41,
+   "armchair": 39,
+   "television": 38,
+   "countertop": 38,
+   "tvstand": 37,
+   "sink": 37,
+   "floorlamp": 34,
+   "fridge": 31
+  },
+  "reject_reasons": {
+   "\u623f\u95f4": 124,
+   "\u7c7b\u522b\u53ea\u6709": 50,
+   "\u5355\u5b9e\u4f8b\u7c7b\u522b\u53ea\u6709": 3,
+   "\u6ca1\u6709\u4e00\u4e2a\u623f\u95f4\u7c7b\u578b\u80fd\u5f52\u4e00\u5316\u5230\u8bcd\u8868": 1,
+   "**0": 1,
+   "\u6ca1\u6709": 1
+  }
+ },
+ "rows": [
+  {
+   "n_rooms": 0,
+   "n_room_types_known": 0,
+   "n_objects": 0,
+   "n_categories": 0,
+   "n_unique_instance_cats": 0,
+   "has_walls": false,
+   "has_doors": false,
+   "top_categories": [],
+   "path": "/workdir/szx/navforge_work/procthor_houses/manifest.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 0 < 3",
+    "\u6ca1\u6709\u4e00\u4e2a\u623f\u95f4\u7c7b\u578b\u80fd\u5f52\u4e00\u5316\u5230\u8bcd\u8868",
+    "**0 \u4e2a\u7269\u4f53**\uff08\u5361 35 \u90a3\u4e24\u680b\u5c31\u662f\u8fd9\u6837\uff0c\u4e0b\u6e38\u5168\u5e9f\uff09",
+    "\u5355\u5b9e\u4f8b\u7c7b\u522b\u53ea\u6709 0 < 3\uff08\u80fd\u5f53\u552f\u4e00\u76ee\u6807\u7684\u592a\u5c11\uff09",
+    "\u6ca1\u6709 walls\uff08export_house \u5efa\u4e0d\u51fa\u8fde\u901a\u56fe\uff09"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 9,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "garbagecan",
+    "garbagebag"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00000.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 68,
+   "n_categories": 20,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "tvstand",
+    "floorlamp",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00001.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 6,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "houseplant",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00002.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 41,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "shelvingunit",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "dogbed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00003.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "bed",
+    "chair",
+    "television",
+    "dresser",
+    "desk",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00004.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 19,
+   "n_categories": 13,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "shelvingunit",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00005.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "diningtable",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00006.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 25,
+   "n_categories": 17,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "stool",
+    "toilet",
+    "sink",
+    "laundryhamper",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00007.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 8,
+   "n_room_types_known": 8,
+   "n_objects": 73,
+   "n_categories": 24,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "tvstand",
+    "sofa",
+    "garbagecan",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00008.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 11,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "diningtable",
+    "stool",
+    "painting",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00009.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 46,
+   "n_categories": 19,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "garbagecan",
+    "bed",
+    "countertop",
+    "fridge"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00010.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 20,
+   "n_categories": 12,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "shelvingunit",
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "stool",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00011.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 13,
+   "n_categories": 11,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "armchair",
+    "floorlamp",
+    "safe"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00012.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 40,
+   "n_categories": 17,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "television",
+    "bed",
+    "dresser",
+    "box",
+    "garbagecan",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00013.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "diningtable",
+    "sofa",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00014.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "television",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00015.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 61,
+   "n_categories": 19,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "toilet",
+    "plunger",
+    "sidetable",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00016.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 48,
+   "n_categories": 22,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "television",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00017.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 18,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "floorlamp",
+    "stool",
+    "bed",
+    "dresser",
+    "armchair",
+    "baseballbat"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00018.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "sidetable",
+    "bed",
+    "dresser",
+    "television",
+    "countertop",
+    "fridge"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00019.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 40,
+   "n_categories": 19,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink",
+    "plunger",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00020.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "chair",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00021.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 73,
+   "n_categories": 20,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "box",
+    "dresser",
+    "bed",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00022.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 12,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "shelvingunit",
+    "box",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00023.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 6,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "plunger",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00024.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 65,
+   "n_categories": 23,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00025.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 11,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "box",
+    "tvstand",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00026.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "stool",
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "shelvingunit",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00027.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 47,
+   "n_categories": 19,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "garbagecan",
+    "dresser",
+    "diningtable",
+    "chair",
+    "tvstand",
+    "basketball"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00028.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "armchair",
+    "floorlamp",
+    "safe"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00029.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 5,
+   "n_categories": 3,
+   "n_unique_instance_cats": 2,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00030.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3",
+    "\u7c7b\u522b\u53ea\u6709 3 < 8",
+    "\u5355\u5b9e\u4f8b\u7c7b\u522b\u53ea\u6709 2 < 3\uff08\u80fd\u5f53\u552f\u4e00\u76ee\u6807\u7684\u592a\u5c11\uff09"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 37,
+   "n_categories": 18,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "floorlamp",
+    "garbagecan",
+    "diningtable",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00031.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 24,
+   "n_categories": 16,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "shelvingunit",
+    "houseplant",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00032.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 11,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "box",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "garbagebag",
+    "chair",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00033.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "stool",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00034.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 19,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "garbagecan",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00035.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 18,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "bed",
+    "diningtable",
+    "chair",
+    "desk",
+    "box",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00036.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 56,
+   "n_categories": 23,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "diningtable",
+    "chair",
+    "tvstand",
+    "bed",
+    "box",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00037.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 37,
+   "n_categories": 14,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "garbagebag",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00038.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 12,
+   "n_categories": 6,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "bed",
+    "dresser",
+    "diningtable",
+    "houseplant",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00039.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 25,
+   "n_categories": 17,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "stool",
+    "painting",
+    "countertop",
+    "fridge",
+    "diningtable",
+    "tvstand",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00040.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 18,
+   "n_categories": 13,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "television",
+    "garbagebag",
+    "countertop",
+    "fridge",
+    "stool",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00041.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 62,
+   "n_categories": 21,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "diningtable",
+    "garbagecan",
+    "dresser",
+    "tvstand",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00042.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 58,
+   "n_categories": 21,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "television",
+    "sofa",
+    "diningtable",
+    "box",
+    "bed",
+    "toilet",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00043.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 10,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "toilet",
+    "sink",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00044.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 17,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "countertop",
+    "garbagebag",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00045.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "sidetable",
+    "bed",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "garbagecan",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00046.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 18,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "box",
+    "countertop",
+    "fridge",
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00047.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "diningtable",
+    "houseplant",
+    "dresser",
+    "tvstand",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00048.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 6,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "armchair",
+    "floorlamp",
+    "bed",
+    "dresser",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00049.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 22,
+   "n_categories": 15,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "garbagebag",
+    "stool",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00050.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 44,
+   "n_categories": 21,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "sidetable",
+    "dresser",
+    "baseballbat",
+    "garbagecan",
+    "box",
+    "bed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00051.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 8,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "diningtable",
+    "chair",
+    "sidetable",
+    "garbagecan",
+    "ottoman"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00052.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 9,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "diningtable",
+    "chair",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00053.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "diningtable",
+    "houseplant",
+    "sofa",
+    "box"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00054.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 61,
+   "n_categories": 25,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "dresser",
+    "houseplant",
+    "diningtable",
+    "bed",
+    "armchair",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00055.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 29,
+   "n_categories": 18,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "television",
+    "bed",
+    "dresser",
+    "chair",
+    "desk",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00056.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 75,
+   "n_categories": 21,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "garbagecan",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00057.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 18,
+   "n_categories": 13,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "tvstand",
+    "diningtable",
+    "houseplant",
+    "cart",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00058.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 35,
+   "n_categories": 19,
+   "n_unique_instance_cats": 16,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "dresser",
+    "houseplant",
+    "armchair",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00059.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 12,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "dogbed",
+    "armchair",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00060.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 15,
+   "n_categories": 9,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "armchair",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "floorlamp",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00061.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 5,
+   "n_categories": 4,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00062.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 4 < 8"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 42,
+   "n_categories": 22,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "bed",
+    "dresser",
+    "sidetable",
+    "countertop"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00063.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 19,
+   "n_categories": 13,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "stool",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00064.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 57,
+   "n_categories": 22,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "dresser",
+    "diningtable",
+    "bed",
+    "sofa",
+    "houseplant",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00065.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "houseplant",
+    "tvstand",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00066.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "shelvingunit",
+    "bed",
+    "dresser",
+    "basketball",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00067.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 11,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "diningtable",
+    "dresser",
+    "box",
+    "basketball",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00068.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 30,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "sidetable",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00069.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 9,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "houseplant",
+    "dogbed",
+    "painting"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00070.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 76,
+   "n_categories": 22,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "tvstand",
+    "sofa",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00071.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 8,
+   "n_room_types_known": 8,
+   "n_objects": 66,
+   "n_categories": 20,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "tvstand",
+    "bed",
+    "dresser",
+    "armchair",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00072.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 26,
+   "n_categories": 15,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "dresser",
+    "bed",
+    "toilet",
+    "sink",
+    "plunger",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00073.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 18,
+   "n_categories": 10,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "garbagecan",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00074.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 6,
+   "n_categories": 6,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "houseplant",
+    "floorlamp",
+    "painting"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00075.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 11,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "garbagecan",
+    "chair",
+    "diningtable",
+    "box"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00076.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 29,
+   "n_categories": 17,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "diningtable",
+    "chair",
+    "bed",
+    "basketball",
+    "dresser",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00077.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 66,
+   "n_categories": 21,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "dresser",
+    "bed",
+    "toilet",
+    "sink",
+    "diningtable",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00078.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 19,
+   "n_categories": 11,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "chair",
+    "diningtable",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00079.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 29,
+   "n_categories": 17,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "bed",
+    "dresser",
+    "dogbed",
+    "houseplant",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00080.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 11,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "diningtable",
+    "houseplant",
+    "box",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00081.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 49,
+   "n_categories": 18,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "houseplant",
+    "garbagecan",
+    "bed",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00082.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 37,
+   "n_categories": 20,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "dresser",
+    "bed",
+    "chair",
+    "box",
+    "countertop",
+    "fridge"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00083.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 18,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "box",
+    "houseplant",
+    "diningtable",
+    "chair",
+    "television",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00084.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "television",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "shelvingunit",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00085.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 25,
+   "n_categories": 17,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "bed",
+    "dresser",
+    "basketball",
+    "toilet",
+    "sink",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00086.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "floorlamp",
+    "dogbed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00087.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "bed",
+    "dogbed",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00088.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 26,
+   "n_categories": 19,
+   "n_unique_instance_cats": 16,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "shelvingunit",
+    "box",
+    "bed",
+    "dresser",
+    "dogbed",
+    "baseballbat",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00089.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 43,
+   "n_categories": 21,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "garbagecan",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00090.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 10,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "floorlamp",
+    "countertop",
+    "fridge",
+    "stool",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00091.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 70,
+   "n_categories": 24,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "sofa",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00092.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 52,
+   "n_categories": 18,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "garbagecan",
+    "bed",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00093.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 35,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "television",
+    "bed",
+    "diningtable",
+    "garbagecan",
+    "toilet",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00094.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "diningtable",
+    "houseplant",
+    "television",
+    "bed",
+    "dresser",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00095.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 8,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "diningtable",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00096.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "chair",
+    "shelvingunit",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00097.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 76,
+   "n_categories": 25,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "dresser",
+    "houseplant",
+    "garbagecan",
+    "sofa",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00098.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 70,
+   "n_categories": 22,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00099.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 27,
+   "n_categories": 20,
+   "n_unique_instance_cats": 18,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "bed",
+    "chair",
+    "dresser",
+    "toilet",
+    "plunger",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00100.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 26,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "diningtable",
+    "chair",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "cart"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00101.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 85,
+   "n_categories": 27,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "dogbed",
+    "tvstand",
+    "sofa",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00102.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 8,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "television",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "garbagebag",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00103.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "garbagecan",
+    "basketball",
+    "box",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00104.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 45,
+   "n_categories": 18,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "garbagecan",
+    "bed",
+    "toilet",
+    "sink",
+    "plunger",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00105.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00106.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 24,
+   "n_categories": 11,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "garbagecan",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00107.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 29,
+   "n_categories": 15,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "diningtable",
+    "houseplant",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00108.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 41,
+   "n_categories": 18,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "sidetable",
+    "bed",
+    "dresser",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00109.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "stool",
+    "tvstand",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00110.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 11,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "stool",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "tvstand",
+    "diningtable",
+    "chair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00111.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 83,
+   "n_categories": 26,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "armchair",
+    "floorlamp",
+    "sofa",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00112.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 11,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "countertop",
+    "fridge",
+    "diningtable",
+    "garbagebag",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00113.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 35,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "box",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00114.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 39,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "sidetable",
+    "diningtable",
+    "dresser",
+    "houseplant",
+    "bed",
+    "box"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00115.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 6,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00116.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "desk",
+    "houseplant",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00117.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 44,
+   "n_categories": 17,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "box",
+    "cart",
+    "tvstand",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00118.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 15,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "armchair",
+    "floorlamp",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00119.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 47,
+   "n_categories": 17,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "garbagecan",
+    "diningtable",
+    "television",
+    "box",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00120.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 8,
+   "n_categories": 5,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "shelvingunit",
+    "fridge",
+    "countertop",
+    "chair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00121.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 27,
+   "n_categories": 12,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "countertop",
+    "fridge",
+    "stool",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00122.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 19,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "television",
+    "bed",
+    "dresser",
+    "basketball",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00123.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 13,
+   "n_categories": 8,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "stool",
+    "box",
+    "countertop",
+    "fridge",
+    "safe",
+    "sidetable",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00124.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 58,
+   "n_categories": 22,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "sidetable",
+    "bed",
+    "dresser",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00125.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "sidetable",
+    "box",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00126.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 35,
+   "n_categories": 17,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "shelvingunit",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00127.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "chair",
+    "garbagebag",
+    "sofa",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00128.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 18,
+   "n_categories": 10,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00129.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 41,
+   "n_categories": 17,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "bed",
+    "countertop",
+    "fridge",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00130.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 9,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "houseplant",
+    "box"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00131.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 23,
+   "n_categories": 14,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "chair",
+    "television",
+    "countertop",
+    "fridge",
+    "stool",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00132.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 12,
+   "n_categories": 8,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "countertop",
+    "fridge",
+    "diningtable",
+    "garbagecan",
+    "shelvingunit",
+    "garbagebag"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00133.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 38,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "stool",
+    "bed",
+    "dresser",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00134.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 38,
+   "n_categories": 15,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "armchair",
+    "floorlamp",
+    "garbagebag",
+    "countertop",
+    "fridge"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00135.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 11,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "countertop",
+    "diningtable",
+    "fridge",
+    "stool",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00136.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00137.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dogbed",
+    "dresser",
+    "armchair",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00138.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 7,
+   "n_categories": 7,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "bed",
+    "dresser",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "plunger",
+    "painting"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00139.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "chair",
+    "baseballbat",
+    "toilet",
+    "sink",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00140.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 12,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "garbagecan",
+    "stool",
+    "diningtable",
+    "sofa",
+    "box",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00141.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 64,
+   "n_categories": 24,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "stool",
+    "bed",
+    "dresser",
+    "basketball",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00142.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 30,
+   "n_categories": 18,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "shelvingunit",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00143.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 10,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "television",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00144.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 8,
+   "n_room_types_known": 8,
+   "n_objects": 61,
+   "n_categories": 19,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "dresser",
+    "sofa",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00145.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 28,
+   "n_categories": 17,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "diningtable",
+    "chair",
+    "stool",
+    "dresser",
+    "tvstand",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00146.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 18,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "bed",
+    "basketball",
+    "dresser",
+    "baseballbat",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00147.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "box",
+    "tvstand",
+    "bed",
+    "basketball",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00148.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 73,
+   "n_categories": 19,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "dresser",
+    "diningtable",
+    "bed",
+    "armchair",
+    "floorlamp",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00149.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 12,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "box",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "toilet",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00150.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "box",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00151.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 19,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "garbagecan",
+    "diningtable",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00152.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 10,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "stool",
+    "tvstand",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00153.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 80,
+   "n_categories": 23,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00154.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 20,
+   "n_categories": 11,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "shelvingunit",
+    "television",
+    "fridge",
+    "safe",
+    "garbagecan",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00155.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "diningtable",
+    "sofa",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00156.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 28,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "garbagecan",
+    "shelvingunit",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00157.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 11,
+   "n_categories": 8,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "diningtable",
+    "chair",
+    "houseplant",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00158.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 22,
+   "n_categories": 10,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "houseplant",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00159.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 27,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "tvstand",
+    "box",
+    "countertop",
+    "garbagebag",
+    "fridge",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00160.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 14,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "desk",
+    "chair",
+    "tvstand",
+    "houseplant",
+    "dogbed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00161.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 81,
+   "n_categories": 23,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "armchair",
+    "dresser",
+    "floorlamp",
+    "bed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00162.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 20,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "shelvingunit",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "bed",
+    "dresser",
+    "box"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00163.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 22,
+   "n_categories": 13,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "television",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "dogbed",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00164.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 9,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "dresser",
+    "bed",
+    "diningtable",
+    "garbagecan",
+    "desk",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00165.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 13,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "basketball",
+    "box",
+    "toilet",
+    "sink",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00166.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 29,
+   "n_categories": 15,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "tvstand",
+    "countertop",
+    "fridge",
+    "sofa",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00167.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 12,
+   "n_categories": 10,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "diningtable",
+    "chair",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00168.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 37,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "television",
+    "garbagecan",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00169.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 38,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "dresser",
+    "sidetable",
+    "bed",
+    "armchair",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00170.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 36,
+   "n_categories": 14,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00171.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 32,
+   "n_categories": 17,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "tvstand",
+    "bed",
+    "dresser",
+    "basketball",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00172.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 28,
+   "n_categories": 20,
+   "n_unique_instance_cats": 17,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "diningtable",
+    "bed",
+    "dresser",
+    "basketball",
+    "box",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00173.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 13,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "box",
+    "baseballbat",
+    "desk"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00174.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 41,
+   "n_categories": 21,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "sidetable",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "dresser",
+    "bed",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00175.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 8,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "bed",
+    "painting",
+    "dresser",
+    "basketball",
+    "armchair",
+    "floorlamp",
+    "houseplant",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00176.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 28,
+   "n_categories": 19,
+   "n_unique_instance_cats": 16,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "floorlamp",
+    "diningtable",
+    "bed",
+    "dresser",
+    "dogbed",
+    "armchair",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00177.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 54,
+   "n_categories": 21,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "armchair",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00178.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 42,
+   "n_categories": 17,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "television",
+    "stool",
+    "bed",
+    "dresser",
+    "dogbed",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00179.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 11,
+   "n_categories": 8,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "diningtable",
+    "baseballbat",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00180.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 6,
+   "n_categories": 6,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "bed",
+    "dresser",
+    "box",
+    "basketball",
+    "television",
+    "painting"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00181.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 32,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "diningtable",
+    "bed",
+    "dresser",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00182.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 37,
+   "n_categories": 18,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "box",
+    "bed",
+    "garbagecan",
+    "diningtable",
+    "dresser",
+    "basketball"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00183.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 20,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "diningtable",
+    "chair",
+    "stool",
+    "dresser",
+    "basketball",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00184.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 15,
+   "n_categories": 8,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "dogbed",
+    "armchair",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00185.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 28,
+   "n_categories": 13,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "tvstand",
+    "countertop",
+    "fridge",
+    "sofa",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00186.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 45,
+   "n_categories": 16,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "garbagecan",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00187.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 40,
+   "n_categories": 19,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "garbagecan",
+    "houseplant",
+    "bed",
+    "dogbed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00188.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 11,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "garbagecan",
+    "tvstand",
+    "sofa",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00189.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 31,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "garbagecan",
+    "tvstand",
+    "dresser",
+    "countertop",
+    "fridge",
+    "garbagebag"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00190.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 13,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "chair",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00191.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 5,
+   "n_categories": 4,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00192.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 4 < 8"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 38,
+   "n_categories": 19,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "sidetable",
+    "floorlamp",
+    "dresser",
+    "countertop"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00193.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 22,
+   "n_categories": 14,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "bed",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "chair",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00194.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 27,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "shelvingunit",
+    "countertop",
+    "fridge",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00195.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 38,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "diningtable",
+    "sofa",
+    "tvstand",
+    "desk"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00196.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 12,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "desk",
+    "sidetable",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00197.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 26,
+   "n_categories": 19,
+   "n_unique_instance_cats": 18,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "coffeetable",
+    "basketball",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00198.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 66,
+   "n_categories": 26,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "houseplant",
+    "diningtable",
+    "sofa",
+    "sidetable",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00199.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 21,
+   "n_categories": 15,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "box",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "tvstand",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00200.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "stool",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "shelvingunit",
+    "houseplant"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00201.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 11,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "basketball",
+    "armchair",
+    "floorlamp",
+    "sofa",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00202.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 27,
+   "n_categories": 18,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "shelvingunit",
+    "television",
+    "bed",
+    "dresser",
+    "houseplant",
+    "baseballbat",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00203.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 19,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "garbagecan",
+    "television",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00204.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 27,
+   "n_categories": 14,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "garbagecan",
+    "bed",
+    "sidetable",
+    "box",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00205.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 32,
+   "n_categories": 17,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "houseplant",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00206.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00207.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 11,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "houseplant",
+    "sidetable",
+    "shelvingunit",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00208.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 67,
+   "n_categories": 21,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "dresser",
+    "bed",
+    "toilet",
+    "sink",
+    "plunger",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00209.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 51,
+   "n_categories": 22,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "diningtable",
+    "armchair",
+    "bed",
+    "dresser",
+    "sofa",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00210.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 5,
+   "n_categories": 5,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "countertop",
+    "fridge",
+    "stool",
+    "shelvingunit",
+    "painting"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00211.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 37,
+   "n_categories": 20,
+   "n_unique_instance_cats": 17,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "bed",
+    "dresser",
+    "desk",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00212.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 32,
+   "n_categories": 19,
+   "n_unique_instance_cats": 16,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "dresser",
+    "dogbed",
+    "armchair",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00213.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "basketball",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00214.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 13,
+   "n_categories": 7,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00215.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 69,
+   "n_categories": 21,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "dresser",
+    "stool",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00216.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 39,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "armchair",
+    "floorlamp",
+    "garbagecan",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00217.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 6,
+   "n_categories": 5,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "garbagecan",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00218.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 12,
+   "n_categories": 6,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "countertop",
+    "fridge",
+    "diningtable",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00219.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 31,
+   "n_categories": 7,
+   "n_unique_instance_cats": 1,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "sofa",
+    "toilet",
+    "bed",
+    "television",
+    "countertop"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00220.json",
+   "ok": false,
+   "why": [
+    "\u7c7b\u522b\u53ea\u6709 7 < 8",
+    "\u5355\u5b9e\u4f8b\u7c7b\u522b\u53ea\u6709 1 < 3\uff08\u80fd\u5f53\u552f\u4e00\u76ee\u6807\u7684\u592a\u5c11\uff09"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 29,
+   "n_categories": 16,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "box"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00221.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 9,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "plunger",
+    "garbagecan",
+    "clothesdryer",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00222.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 71,
+   "n_categories": 21,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "dresser",
+    "bed",
+    "plunger",
+    "toilet",
+    "garbagecan",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00223.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 16,
+   "n_categories": 12,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "chair",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "houseplant",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00224.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 71,
+   "n_categories": 23,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "garbagecan",
+    "television",
+    "diningtable",
+    "chair",
+    "sofa",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00225.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 36,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "television",
+    "armchair",
+    "garbagecan",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00226.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 39,
+   "n_categories": 16,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "bed",
+    "dresser",
+    "tvstand",
+    "countertop"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00227.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 15,
+   "n_categories": 10,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "tvstand",
+    "sofa",
+    "armchair",
+    "diningtable",
+    "houseplant",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00228.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 38,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "garbagecan",
+    "sidetable",
+    "dresser",
+    "television",
+    "countertop",
+    "garbagebag"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00229.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 18,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "dogbed",
+    "coffeetable",
+    "basketball"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00230.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 36,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "armchair",
+    "floorlamp",
+    "sidetable",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00231.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 76,
+   "n_categories": 26,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "television",
+    "garbagecan",
+    "bed",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00232.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 41,
+   "n_categories": 22,
+   "n_unique_instance_cats": 16,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "diningtable",
+    "box",
+    "dresser",
+    "countertop",
+    "garbagebag"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00233.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "stool",
+    "countertop",
+    "garbagebag",
+    "fridge",
+    "garbagecan",
+    "diningtable",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00234.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "garbagebag",
+    "fridge",
+    "shelvingunit",
+    "diningtable",
+    "chair",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00235.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 23,
+   "n_categories": 14,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "television",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00236.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "sofa",
+    "armchair",
+    "diningtable",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00237.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 32,
+   "n_categories": 18,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "diningtable",
+    "houseplant",
+    "dresser",
+    "desk",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00238.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 16,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00239.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "garbagecan",
+    "desk",
+    "diningtable",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00240.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 17,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "coffeetable",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00241.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "plunger",
+    "garbagecan",
+    "washingmachine"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00242.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 8,
+   "n_categories": 7,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "box",
+    "desk",
+    "baseballbat",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00243.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 7 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 18,
+   "n_categories": 13,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "houseplant",
+    "chair",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00244.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 10,
+   "n_categories": 8,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "diningtable",
+    "floorlamp",
+    "box",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00245.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 25,
+   "n_categories": 17,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "floorlamp",
+    "bed",
+    "armchair",
+    "sidetable",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00246.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 41,
+   "n_categories": 18,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00247.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 8,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "chair",
+    "houseplant",
+    "sidetable",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00248.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 25,
+   "n_categories": 17,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00249.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 5,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "box",
+    "painting",
+    "bed",
+    "dresser",
+    "desk"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00250.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "sofa",
+    "armchair",
+    "floorlamp",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00251.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "stool",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00252.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 31,
+   "n_categories": 13,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "television",
+    "countertop",
+    "fridge",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00253.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 41,
+   "n_categories": 19,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "garbagecan",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00254.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 8,
+   "n_room_types_known": 8,
+   "n_objects": 64,
+   "n_categories": 20,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "dresser",
+    "garbagecan",
+    "dogbed",
+    "bed",
+    "television"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00255.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 15,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "garbagecan",
+    "diningtable",
+    "bed",
+    "basketball",
+    "dresser",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00256.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 5,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "armchair",
+    "painting",
+    "tvstand",
+    "sofa",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00257.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 5 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 9,
+   "n_unique_instance_cats": 7,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "shelvingunit",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "tvstand",
+    "dresser",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00258.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 12,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "box",
+    "houseplant",
+    "baseballbat",
+    "toilet",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00259.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 28,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "dresser",
+    "garbagecan",
+    "sidetable",
+    "bed",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00260.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 5,
+   "n_categories": 4,
+   "n_unique_instance_cats": 3,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00261.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 4 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 39,
+   "n_categories": 19,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "floorlamp",
+    "television",
+    "bed",
+    "dresser",
+    "desk"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00262.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 40,
+   "n_categories": 16,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "bed",
+    "dresser",
+    "sidetable",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00263.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 35,
+   "n_categories": 20,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "shelvingunit",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "bed",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00264.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 7,
+   "n_categories": 6,
+   "n_unique_instance_cats": 5,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "houseplant",
+    "shelvingunit",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00265.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "countertop",
+    "garbagebag",
+    "fridge",
+    "tvstand",
+    "sofa",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00266.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 10,
+   "n_categories": 8,
+   "n_unique_instance_cats": 6,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "bed",
+    "dresser",
+    "box",
+    "houseplant",
+    "diningtable",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00267.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 36,
+   "n_categories": 17,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "sidetable",
+    "houseplant",
+    "bed",
+    "dresser",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00268.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 8,
+   "n_room_types_known": 8,
+   "n_objects": 80,
+   "n_categories": 24,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "garbagecan",
+    "bed",
+    "armchair",
+    "floorlamp",
+    "dresser"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00269.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 31,
+   "n_categories": 16,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "sidetable",
+    "diningtable",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00270.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 23,
+   "n_categories": 13,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "floorlamp",
+    "armchair",
+    "bed",
+    "television",
+    "countertop",
+    "fridge",
+    "shelvingunit"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00271.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 1,
+   "n_room_types_known": 1,
+   "n_objects": 8,
+   "n_categories": 6,
+   "n_unique_instance_cats": 4,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "bed",
+    "painting",
+    "dresser",
+    "tvstand",
+    "armchair",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00272.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 1 < 3",
+    "\u7c7b\u522b\u53ea\u6709 6 < 8"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 19,
+   "n_unique_instance_cats": 15,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "houseplant",
+    "bed",
+    "dresser",
+    "desk",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00273.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 49,
+   "n_categories": 23,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "tvstand",
+    "diningtable",
+    "garbagecan",
+    "baseballbat"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00274.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 15,
+   "n_categories": 11,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "box",
+    "countertop",
+    "fridge",
+    "stool",
+    "tvstand",
+    "diningtable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00275.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 23,
+   "n_categories": 13,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "diningtable",
+    "floorlamp",
+    "chair",
+    "armchair",
+    "countertop",
+    "fridge",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00276.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 32,
+   "n_categories": 16,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "box",
+    "television",
+    "bed",
+    "dresser",
+    "sidetable",
+    "baseballbat",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00277.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 17,
+   "n_categories": 12,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "baseballbat",
+    "dresser",
+    "diningtable",
+    "desk",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00278.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 18,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "stool",
+    "bed",
+    "dresser",
+    "baseballbat",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00279.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 42,
+   "n_categories": 20,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "bed",
+    "dresser",
+    "desk",
+    "television",
+    "countertop"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00280.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 31,
+   "n_categories": 16,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "floorlamp",
+    "box",
+    "countertop",
+    "fridge",
+    "garbagebag"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00281.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 34,
+   "n_categories": 18,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "armchair",
+    "floorlamp",
+    "diningtable",
+    "chair",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00282.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 49,
+   "n_categories": 17,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "television",
+    "diningtable",
+    "bed",
+    "dresser",
+    "houseplant",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00283.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 6,
+   "n_room_types_known": 6,
+   "n_objects": 46,
+   "n_categories": 21,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "television",
+    "dresser",
+    "bed",
+    "baseballbat",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00284.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 19,
+   "n_categories": 14,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "stool",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "garbagebag",
+    "tvstand",
+    "sofa"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00285.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 12,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "tvstand",
+    "sofa",
+    "diningtable",
+    "armchair"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00286.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 10,
+   "n_room_types_known": 10,
+   "n_objects": 63,
+   "n_categories": 23,
+   "n_unique_instance_cats": 12,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "bed",
+    "dresser",
+    "toilet",
+    "sink",
+    "plunger",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00287.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 15,
+   "n_categories": 11,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "houseplant",
+    "painting",
+    "countertop",
+    "fridge",
+    "garbagecan",
+    "diningtable",
+    "shelvingunit",
+    "bed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00288.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 67,
+   "n_categories": 23,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "tvstand",
+    "bed",
+    "dresser",
+    "sofa",
+    "sidetable"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00289.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 14,
+   "n_categories": 9,
+   "n_unique_instance_cats": 8,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "garbagecan",
+    "boots",
+    "toilet",
+    "sink",
+    "plunger"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00290.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 4,
+   "n_room_types_known": 4,
+   "n_objects": 33,
+   "n_categories": 17,
+   "n_unique_instance_cats": 13,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "chair",
+    "diningtable",
+    "television",
+    "bed",
+    "dresser",
+    "basketball",
+    "desk"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00291.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 40,
+   "n_categories": 21,
+   "n_unique_instance_cats": 14,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "dresser",
+    "diningtable",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "toilet"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00292.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 21,
+   "n_categories": 13,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "bed",
+    "countertop",
+    "fridge",
+    "stool",
+    "tvstand",
+    "diningtable",
+    "floorlamp"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00293.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 7,
+   "n_room_types_known": 7,
+   "n_objects": 46,
+   "n_categories": 20,
+   "n_unique_instance_cats": 11,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "box",
+    "bed",
+    "baseballbat",
+    "diningtable",
+    "chair",
+    "garbagecan"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00294.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 41,
+   "n_categories": 19,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "garbagecan",
+    "chair",
+    "armchair",
+    "floorlamp",
+    "tvstand",
+    "diningtable",
+    "bed"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00295.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 2,
+   "n_room_types_known": 2,
+   "n_objects": 25,
+   "n_categories": 12,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "chair",
+    "painting",
+    "diningtable",
+    "countertop",
+    "fridge",
+    "shelvingunit",
+    "garbagecan",
+    "tvstand"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00296.json",
+   "ok": false,
+   "why": [
+    "\u623f\u95f4 2 < 3"
+   ]
+  },
+  {
+   "n_rooms": 5,
+   "n_room_types_known": 5,
+   "n_objects": 34,
+   "n_categories": 16,
+   "n_unique_instance_cats": 10,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "sidetable",
+    "television",
+    "bed",
+    "dresser",
+    "floorlamp",
+    "basketball",
+    "baseballbat"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00297.json",
+   "ok": true,
+   "why": []
+  },
+  {
+   "n_rooms": 3,
+   "n_room_types_known": 3,
+   "n_objects": 21,
+   "n_categories": 13,
+   "n_unique_instance_cats": 9,
+   "has_walls": true,
+   "has_doors": true,
+   "top_categories": [
+    "painting",
+    "dresser",
+    "bed",
+    "sidetable",
+    "countertop",
+    "fridge",
+    "garbagebag",
+    "stool"
+   ],
+   "path": "/workdir/szx/navforge_work/procthor_houses/train_00298.json",
+   "ok": true,
+   "why": []
+  }
+ ],
+ "rendering": {
+  "status": "WORKING",
+  "method": "Holodeck-native (scene dict + ProceduralAssetHookRunner + commit_id)",
+  "fov": 120.0,
+  "width": 512,
+  "height": 512,
+  "startup_s": 128.4,
+  "reachable_points": 1004,
+  "note": "Holodeck houses render correctly via Objaverse hook. ProcTHOR houses blocked by GetReachablePositions scene bounds (both THOR versions). Using 5 Holodeck houses for training."
+ }
+}

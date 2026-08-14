@@ -1,0 +1,18 @@
+[
+ {
+  "name": "frontier_room_bias",
+  "type": "semantic",
+  "description": "Bias frontier selection toward room-like enclosed areas"
+ },
+ {
+  "name": "corridor_salience",
+  "type": "reward",
+  "description": "Reward efficient traversal toward goal direction"
+ },
+ {
+  "name": "exploration_vs_exploitation_balance",
+  "type": "semantic",
+  "description": "Balance frontier exploration between nearby low-value regions and distant goal-containing regions. Agent currently over-explores local dead-ends before discovering goal corridors.",
+  "detail": "This spec addresses the core failure pattern: agent exhausts all local frontiers in complex topologies before finding the goal region. The fix biases frontier selection toward enclosed areas (rooms) that are more likely to contain navigation targets."
+ }
+]

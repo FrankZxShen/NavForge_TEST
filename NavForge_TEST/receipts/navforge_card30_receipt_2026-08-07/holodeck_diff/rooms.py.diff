@@ -1,0 +1,110 @@
+diff --git a/ai2holodeck/generation/rooms.py b/ai2holodeck/generation/rooms.py
+index 9520cba..9900de2 100644
+--- a/ai2holodeck/generation/rooms.py
++++ b/ai2holodeck/generation/rooms.py
+@@ -41,22 +41,43 @@ class FloorPlanGenerator:
+         self.llm = llm
+         self.used_assets = []
+ 
+-    def generate_rooms(self, scene, additional_requirements="N/A", visualize=False):
++    def generate_rooms(self, scene, additional_requirements="N/A", visualize=False,
++                        max_retries=3):
+         # get floor plan if not provided
+         floor_plan_prompt = self.floor_plan_template.format(
+             input=scene["query"], additional_requirements=additional_requirements
+         )
+-        if "raw_floor_plan" not in scene:
+-            raw_floor_plan = self.llm(floor_plan_prompt)
+-            scene["raw_floor_plan"] = raw_floor_plan
+-        else:
+-            raw_floor_plan = scene["raw_floor_plan"]
++        last_error = None
++        for attempt in range(max_retries):
++            if attempt > 0:
++                # retry: add emphasis on non-overlapping, unique rooms
++                floor_plan_prompt = self.floor_plan_template.format(
++                    input=scene["query"],
++                    additional_requirements=(
++                        str(additional_requirements) +
++                        ". CRITICAL: output exactly one line per room. "
++                        "Do NOT output the same room type twice. "
++                        "Ensure NO room polygons overlap."
++                    ),
++                )
++            if "raw_floor_plan" not in scene or attempt > 0:
++                raw_floor_plan = self.llm(floor_plan_prompt)
++                scene["raw_floor_plan"] = raw_floor_plan
++            else:
++                raw_floor_plan = scene["raw_floor_plan"]
+ 
+-        print(f"User: {floor_plan_prompt}\n")
+-        print(f"{Fore.GREEN}AI: Here is the floor plan:\n{raw_floor_plan}{Fore.RESET}")
++            print(f"User: {floor_plan_prompt}\n")
++            print(f"{Fore.GREEN}AI: Here is the floor plan:\n{raw_floor_plan}{Fore.RESET}")
+ 
+-        rooms = self.get_plan(scene["query"], scene["raw_floor_plan"], visualize)
+-        return rooms
++            try:
++                rooms = self.get_plan(scene["query"], scene["raw_floor_plan"], visualize)
++                return rooms
++            except Exception as e:
++                last_error = e
++                msg = str(e)[:120]
++                print(f"{Fore.YELLOW}[retry {attempt+1}/{max_retries}] {msg}{Fore.RESET}")
++                continue
++        raise last_error or RuntimeError("generate_rooms: all retries exhausted")
+ 
+     def get_plan(self, query, raw_plan, visualize=False):
+         parsed_plan = self.parse_raw_plan(raw_plan)
+@@ -86,19 +107,39 @@ class FloorPlanGenerator:
+         parsed_plan = []
+         room_types = []
+         plans = [plan.lower() for plan in raw_plan.split("\n") if "|" in plan]
++
++        # ★ DeepSeek 有时在同一响应中出两版房间（先小布局后大布局），
++        #   同名房间保留最后一次出现（修正版），避免必然重叠。
++        seen_by_base = {}  # base_room_type → index in plans
++        for i, plan in enumerate(plans):
++            try:
++                base = plan.split("|")[0].strip().replace("'", "")
++                seen_by_base[base] = i
++            except (IndexError, ValueError):
++                pass
++        # 只保留每个 base room type 的最后一个版本
++        keep_indices = set(seen_by_base.values())
++        plans = [p for j, p in enumerate(plans) if j in keep_indices]
++
+         for i, plan in enumerate(plans):
+-            room_type, floor_design, wall_design, vertices = plan.split("|")
+-            room_type = room_type.strip().replace("'", "")  # remove single quote
+-
+-            if room_type in room_types:
+-                room_type += f"-{i}"
+-            room_types.append(room_type)
+-
+-            floor_design = floor_design.strip()
+-            wall_design = wall_design.strip()
+-            vertices = ast.literal_eval(vertices.strip())
+-            # change to float
+-            vertices = [(float(vertex[0]), float(vertex[1])) for vertex in vertices]
++            try:
++                room_type, floor_design, wall_design, vertices = plan.split("|")
++            except ValueError:
++                continue  # malformed line, skip
++            try:
++                room_type = room_type.strip().replace("'", "")  # remove single quote
++
++                if room_type in room_types:
++                    room_type += f"-{i}"
++                room_types.append(room_type)
++
++                floor_design = floor_design.strip()
++                wall_design = wall_design.strip()
++                vertices = ast.literal_eval(vertices.strip())
++                # change to float
++                vertices = [(float(vertex[0]), float(vertex[1])) for vertex in vertices]
++            except (ValueError, SyntaxError, TypeError):
++                continue  # DeepSeek 偶出非标准坐标格式，跳过此行
+ 
+             current_plan = copy.deepcopy(self.json_template)
+             current_plan["id"] = room_type

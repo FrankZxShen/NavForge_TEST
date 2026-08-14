@@ -1,0 +1,26 @@
+--- /workdir/szx/NavForge_TEST/card31_extracted/code/tools/stage_a/knob_dsl_semantic.py	2026-08-07 23:20:44.276934654 +0800
++++ /workdir/szx/NavForge_TEST/code/tools/stage_a/knob_dsl_semantic.py	2026-08-07 23:38:56.437848915 +0800
+@@ -271,12 +271,22 @@
+ # ---------------------------------------------------------------------------
+ # 验收：**只看产物**，与生成器零共享代码（卡 15 的教训）
+ # ---------------------------------------------------------------------------
++import re as _re  # noqa: E402
++
++_ROOM_NUM = _re.compile(r"[\s\-_]*\d+$")
++
++
++def _norm_room_type(rt):
++    """归一化房间类型：bedroom 1 → bedroom。与 thor_render_poses 同口径。"""
++    return _ROOM_NUM.sub("", str(rt).lower().strip()).strip()
++
++
+ def rooms_of(house):
+     """从 Holodeck house JSON 里抽 {room_id: room_type}。"""
+     out = {}
+     for r in (house or {}).get("rooms", []) or []:
+         rid = str(r.get("id", "") or r.get("roomId", ""))
+-        rt = str(r.get("roomType", "") or r.get("room_type", "")).lower().strip()
++        rt = _norm_room_type(str(r.get("roomType", "") or r.get("room_type", "")))
+         if rid:
+             out[rid] = rt
+     return out

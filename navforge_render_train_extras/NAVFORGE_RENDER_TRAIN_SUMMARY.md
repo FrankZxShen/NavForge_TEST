@@ -115,9 +115,66 @@ save_freq   5 步存一次 checkpoint；val_freq 同
 - **房子只从 `corpus list --tag` 取，不许直接 glob 目录**——语料库是内容寻址+只追加设计，直接 glob 会拿到被污染的现场（历史上真实丢过一次数据）。
 - `regret_m`/失败标签必须来自仿真器真实执行，不能从"答对答错"反推。
 - `reference_body.py`（冻结执行体）不能改，sha256 校验。
+- **渲染用的 `thor-CloudRendering`（ai2thor Unity 进程）有已知内存泄漏**：偶尔渲完一栋房子后进程不退出，变成 `PPID=1` 的孤儿占着 GPU 显存（`nvidia-smi` 可能显示一个 `[Not Found]` 的僵尸 PID），2026-08-14 实测踩过一次（占了 2255MiB，训练结束后才发现）。渲染阶段结束、开训前建议 `nvidia-smi` 看一眼，`fuser -v /dev/nvidia0` 找真正占设备句柄的 PID，确认是孤儿的 `thor-CloudRendering` 就 `kill` 掉。
 
 ---
 
 ## 9. 一键脚本
 
-见随附 `navforge_pipeline.sh`——分阶段 `envs / unpack / patch / corpus / render / postprocess / gate / train / train_watchdog`，可 `bash navforge_pipeline.sh all` 整跑（`all` 用前台 `train`，不含 `train_watchdog`），也可单跑某阶段断点续做。脚本顶部有全部路径变量，改完直接跑。正式规模训练用 `bash navforge_pipeline.sh train_watchdog` 单独起（后台、wall-clock 硬停、崩溃自动重启，见 §6）。
+见随附 `navforge_pipeline.sh`——分阶段 `envs / unpack / patch / corpus / render / postprocess / gate / train / train_watchdog / merge`，可 `bash navforge_pipeline.sh all` 整跑（`all` 用前台 `train`，不含 `train_watchdog`），也可单跑某阶段断点续做。脚本顶部有全部路径变量，改完直接跑。正式规模训练用 `bash navforge_pipeline.sh train_watchdog` 单独起（后台、wall-clock 硬停、崩溃自动重启，见 §6）。
+
+---
+
+## 10. 多轮/多臂实验（π_D / π_R / π_1..π_N，2026-08-14 加）
+
+设计要求：**π_N 必须是"场景集合"的纯函数**——每一轮永远从裸 `Qwen3-VL-2B-Instruct` 重头训，绝不接上一轮任何 checkpoint；涨分是场景的功劳，不是训练时长的功劳。`navforge_pipeline.sh` 靠三个环境变量 + 一个新阶段实现，**不用改代码，纯指路径**：
+
+| 变量/阶段 | 作用 |
+|---|---|
+| `EXPERIMENT_NAME` | 每轮必须换一个新值（如 `D_round1`/`D_round2`/`R_round1`）。它同时决定 checkpoint 目录 |
+| `CORPUS_TAG` | `stage_corpus` 入库时给本轮房子打的标签 |
+| `CORPUS_TAGS_INCLUDE` | `stage_render` 生成 train/val 切分时只取这些标签的房子（冒号分隔），累计轮次就把历史标签都列上 |
+| `TRAIN_DATA_DIR` / `VAL_DATA_DIR` | `stage_train`/`stage_train_watchdog` 实际读的目录，默认是 `$WORK/CG-DATA-HD-{train,val}`，改这两个就是"简单指定路径喂新数据" |
+| `merge` 阶段 | 把多轮渲染产物用**符号链接**（不重渲、不复制）合并成一个"累计场景"目录，指给 `TRAIN_DATA_DIR`/`VAL_DATA_DIR` |
+
+**保险丝**（`_assert_fresh_round`，`stage_train`/`stage_train_watchdog` 起跑前自动跑）：`$MODEL_PATH` 必须有 `config.json`（防止手滑指到某个 checkpoint 目录）；本轮 `$WORK/checkpoints/$EXPERIMENT_NAME` 必须是空的/不存在（同名会被直接拦下并报错，不会静默续训）。
+
+### π_0（裸模型不训）
+不用跑训练阶段，直接拿 `$MODEL_PATH` 去做 rollout/评测。
+
+### π_D / π_R（单臂，互不影响）
+```bash
+# D 臂
+export CORPUS_TAG=D_arm CORPUS_TAGS_INCLUDE=D_arm EXPERIMENT_NAME=pi_D
+bash navforge_pipeline.sh unpack     # PACK_TAR 指到 D 臂的数据包（换包记得覆盖 PACK_SHA256 或 SKIP_PACK_SHA_CHECK=1）
+bash navforge_pipeline.sh corpus render postprocess gate
+bash navforge_pipeline.sh train_watchdog
+
+# R 臂：换标签、换实验名，其余一样
+export CORPUS_TAG=R_arm CORPUS_TAGS_INCLUDE=R_arm EXPERIMENT_NAME=pi_R
+bash navforge_pipeline.sh unpack corpus render postprocess gate
+bash navforge_pipeline.sh train_watchdog
+```
+
+### π_1 → π_2 → π_3（累计轮次，每轮重头训）
+```bash
+# 轮1：只渲这一轮新场景，标签 D_round1
+export CORPUS_TAG=D_round1 CORPUS_TAGS_INCLUDE=D_round1 EXPERIMENT_NAME=pi_1
+bash navforge_pipeline.sh unpack corpus render postprocess gate
+bash navforge_pipeline.sh train_watchdog   # π_1 = 裸2B ← D轮1
+
+# 轮2：新场景包，标签 D_round2；渲完后 merge 轮1+轮2
+export PACK_TAR=/path/round2.tar.gz CORPUS_TAG=D_round2 CORPUS_TAGS_INCLUDE=D_round1:D_round2
+bash navforge_pipeline.sh unpack corpus render     # 只渲轮2新增的房子
+MERGE_SRC="$WORK/CG-DATA-HD-train:$WORK/round1_backup/CG-DATA-train" \
+  MERGE_OUT="$WORK/rounds/D/cumulative_r2/CG-DATA-train" bash navforge_pipeline.sh merge
+# val 同理 merge 一份 cumulative_r2/CG-DATA-val
+export TRAIN_DATA_DIR="$WORK/rounds/D/cumulative_r2/CG-DATA-train" \
+       VAL_DATA_DIR="$WORK/rounds/D/cumulative_r2/CG-DATA-val" EXPERIMENT_NAME=pi_2
+bash navforge_pipeline.sh postprocess gate   # 对累计目录重跑一遍改名+闸门
+bash navforge_pipeline.sh train_watchdog     # π_2 = 裸2B ← D轮1+D轮2，重头训，不接 π_1
+
+# 轮3同理，MERGE_SRC 再加一个来源，EXPERIMENT_NAME=pi_3
+```
+
+**注意**：`stage_render` 每次都会用当前 `house_split.json`/`render_tasks.txt` 覆盖同名文件——**同一个 `$WORK` 不要并发跑两轮**；渲完一轮记得把 `CG-DATA-HD-{train,val}` 挪走/改名备份（如上面的 `round1_backup`），下一轮渲染才不会把上一轮的输出覆盖掉。

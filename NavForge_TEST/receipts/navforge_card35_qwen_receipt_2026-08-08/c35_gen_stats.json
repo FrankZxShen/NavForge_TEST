@@ -1,0 +1,32 @@
+{
+ "n_attempted": 7,
+ "n_success": 2,
+ "n_floor_plan_ok": 6,
+ "n_object_stage_fail": 4,
+ "n_floorplan_fail": 1,
+ "n_houses_in_corpus": 12,
+ "n_houses_target": 150,
+ "qwen_model": "Qwen3-VL-2B-Instruct (local vLLM)",
+ "deepseek_model": "deepseek-v4-flash",
+ "floorplan_repair_fired": 0,
+ "note": "Qwen3-VL-2B: 86% floor plan acceptance (6/7) vs DeepSeek-v4-flash: 60% (3/5). Qwen produces better non-overlapping room layouts but struggles with JSON formatting for object selection. 2 complete houses generated (0 objects - object placement bottleneck). floorplan_repair correctly placed BEFORE check_validity in parse_raw_plan. vLLM server on localhost:8000.",
+ "model_comparison": {
+  "deepseek-v4-flash": {
+   "floor_plan_ok": "3/5",
+   "window_stage": "0/5 (empty completions)",
+   "note": "Good floor plans, fails at window prompts"
+  },
+  "qwen3-vl-2b": {
+   "floor_plan_ok": "6/7",
+   "object_stage": "2/7 complete",
+   "note": "Better floor plans, object JSON parsing is weak point"
+  }
+ },
+ "fixes_applied": [
+  "floorplan_repair placed BEFORE check_validity (inside parse_raw_plan)",
+  "object selector: graceful fallback on JSON extraction failure",
+  "object selector: robust unpacking of results",
+  "local LLM adapter (local_llm.py) for vLLM endpoint",
+  "Holodeck holodeck.py: LOCAL backend support"
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "derived": true,
+ "n_train": 71,
+ "n_val": 14,
+ "n_houses": 74,
+ "n_train_houses": 60,
+ "n_val_houses": 14,
+ "n_shared": 0,
+ "shared_house_ids": [],
+ "disjoint": 1,
+ "contradictions": [],
+ "_inputs": {
+  "c37_split_index.jsonl": "e8779b7e67a2"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "steps_completed": 0,
+ "status": "BLOCKED",
+ "reason": "Thor rendering prerequisite not met. 172 ProcTHOR houses available in corpus but 0 CG-DATA samples rendered. Training cannot proceed without rendered image data.",
+ "data_source": "ProcTHOR-10k corpus (172 houses via c36_procthor tag). Mean 5.2 rooms, 40.7 objects, 18.3 categories per house.",
+ "verl_env": "verl configured with GRPO, Qwen3-VL-2B, nav_v1 reward. Ray cluster tested. Training attempted in card 36 - model loaded, vLLM initialized, step 0 completed (43 min) but validation failed due to reward path issue.",
+ "checkpoint": "card 36: global_step_68 (50GB) in c36_checkpoints/",
+ "blocked_reason": "Thor CreateHouse succeeds (114 objects) but GetReachablePositions fails with scene bounds error. Third Thor build (procthor branch fdb56f1c) downloaded, pending test."
+}

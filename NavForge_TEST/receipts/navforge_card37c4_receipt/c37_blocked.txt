@@ -1,0 +1,2 @@
+训练 :: 数据已就绪（8类目标 902 train样本），但 steps_completed=0 未启动训练。目标多样性达标但每类样本不足30（除AlarmClock）。Thor进程不稳定限制多seed渲染。 :: 试了：verl GRPO config ready, Qwen3-VL-2B checkpoint from card 36 exists
+甲臂 :: 依赖训练后 rollout :: 试了：乙臂 pipeline 跑通作为替代

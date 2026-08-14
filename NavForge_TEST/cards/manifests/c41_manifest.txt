@@ -1,0 +1,15 @@
+# mac 卡 41 · 必交产物
+凭据 :: $WORK/c41_credential_check.json :: 100
+# --- ★★ ProcTHOR bake-off ---
+bakeoff :: $WORK/c41_bakeoff.json :: 1000
+bakeoff :: metric :: $WORK/c41_bakeoff.json :: n_arms :: 4
+# ★ 前置健全性：仪器必须先有分辨力，否则主结果不许解读（卡 40 的教训）
+bakeoff :: metric :: $WORK/c41_bakeoff.json :: sanity.arms_all_distinct :: 1
+bakeoff :: metric :: $WORK/c41_bakeoff.json :: sanity.random_arm_sr_below_095 :: 1
+bakeoff :: metric :: $WORK/c41_bakeoff.json :: sanity.holdout_house_disjoint :: 1
+bakeoff :: metric :: $WORK/c41_bakeoff.json :: n_holdout_houses :: 20
+# 下面这条下限故意写 0：**要真数，不是要赢**。诊断臂输了照发，不许调参凑。
+bakeoff :: metric :: $WORK/c41_bakeoff.json :: diagnosed_beats_random :: 0
+成本 :: $WORK/c41_cost_pilot.json :: 150
+# --- 丙线 ---
+Holodeck :: $WORK/c41_holodeck.json :: 200

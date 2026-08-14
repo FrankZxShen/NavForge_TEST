@@ -1,0 +1,5 @@
+# 卡 35 必交产物（精简：只列真正卡住下一步的）
+乙 :: $WORK/c35_gen_stats.json :: 100
+乙 :: metric :: $WORK/c35_gen_stats.json :: n_houses_in_corpus :: 100
+乙 :: $CORPUS/manifest.jsonl :: 1000
+丙 :: $WORK/c35_grid_c1.json :: 200

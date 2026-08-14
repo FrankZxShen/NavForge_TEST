@@ -1,0 +1,24 @@
+{
+ "derived": true,
+ "n_decisions": 480,
+ "n_decision_ids_unique": 480,
+ "n_episodes": 12,
+ "n_failed_episodes": 12,
+ "world_types": 3,
+ "worlds": [
+  "world_cycle",
+  "world_linear",
+  "world_star"
+ ],
+ "median_n_steps": 243.0,
+ "n_mechanisms": 2,
+ "mean_cites_per_mechanism": 5.0,
+ "mean_cites_raw": 5.0,
+ "regret_positive": 390,
+ "regret_max": 11.7202,
+ "contradictions": [],
+ "_inputs": {
+  "c37_evidence_grid.jsonl": "4cc7d6613dd2",
+  "c37_mechanisms_grid.json": "fc8f958d2289"
+ }
+}

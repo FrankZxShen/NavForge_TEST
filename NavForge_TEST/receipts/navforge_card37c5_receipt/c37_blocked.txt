@@ -1,0 +1,1 @@
+渲染 :: goal_balance_ok=0 (AlarmClock 86% > 35%). Background rebalancing in progress — more diverse seeds needed. 8 categories present but skewed. :: 试了：11 seed_1 renders across 8 categories, need ~35-40 more episodes

@@ -1,0 +1,18 @@
+# 卡 37 续办 · 必交产物
+# 乙臂改成卡**内容**（上一版只卡字节数，结果 75 个 n_steps=0 的空跑照样判 done）
+ProcTHOR :: $WORK/c37_procthor_verdict.json :: 150
+乙臂 :: $WORK/c37_grid_summary.json :: 150
+乙臂 :: metric :: $WORK/c37_grid_summary.json :: median_n_steps :: 1
+乙臂 :: metric :: $WORK/c37_grid_summary.json :: n_decisions :: 100
+乙臂 :: metric :: $WORK/c37_grid_summary.json :: mean_cites_per_mechanism :: 3
+乙臂 :: $WORK/c37_evidence_grid.jsonl :: 5000
+乙臂 :: $WORK/c37_mechanisms_grid.json :: 200
+乙臂 :: $WORK/c37_specs_grid.json :: 300
+# 下面这条下限故意写 0：**要真数，不是过闸**。0 条过闸也照发，不许调闸门参数去凑。
+乙臂 :: metric :: $WORK/c37_gate_grid.json :: n_pass :: 0
+渲染 :: $WORK/c37_audit.json :: 150
+渲染 :: metric :: $WORK/c37_audit.json :: n_train :: 1000
+渲染 :: metric :: $WORK/c37_audit.json :: house_split.disjoint :: 1
+训练 :: $WORK/c37_train_log.json :: 150
+训练 :: metric :: $WORK/c37_train_log.json :: steps_completed :: 20
+甲臂 :: $WORK/c37_evidence_thor.jsonl :: 5000

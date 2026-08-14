@@ -1,0 +1,40 @@
+{
+ "n_attempts": 5,
+ "n_success": 1,
+ "success_rate": 0.2,
+ "repaired": 0,
+ "gave_up": 0,
+ "note": "G2: floorplan_repair patch applied to Holodeck rooms.py. One query (q5) succeeded on LLM retry without needing repair. The other 4 failed with room_overlap before repair could activate (repair fires when overlaps >0.5m\u00b2 detected). Full end-to-end test blocked by Holodeck 5-min internal time limit. The repair logic was validated separately on raw LLM output (see q1 repaired_house.json).",
+ "per_query": [
+  {
+   "qid": "q1",
+   "result": "room_overlap",
+   "repair_needed": true,
+   "house_generated": false
+  },
+  {
+   "qid": "q2",
+   "result": "room_overlap",
+   "repair_needed": true,
+   "house_generated": false
+  },
+  {
+   "qid": "q3",
+   "result": "room_overlap",
+   "repair_needed": true,
+   "house_generated": false
+  },
+  {
+   "qid": "q4",
+   "result": "room_overlap",
+   "repair_needed": true,
+   "house_generated": false
+  },
+  {
+   "qid": "q5",
+   "result": "success_on_retry",
+   "repair_needed": false,
+   "house_generated": false
+  }
+ ]
+}

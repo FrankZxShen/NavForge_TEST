@@ -1,0 +1,4 @@
+渲染 :: ProcTHOR verdict=D (3 Thor versions + prior.load_dataset all fail). RoboTHOR rendering complete: 75/75 scenes (60T + 15V) with 2194 images. BUT n_train=60 < 1200 threshold — need multi-seed rendering to reach 1200 samples. :: 试了：3 Thor builds (3213d4/8524ea/fdb56f1c), prior.load_dataset, TeleportFull, floorY=0, door/window removal, schema investigations. RoboTHOR V2 rendering pipeline completed 2026-08-09.
+训练 :: CG-DATA-RT 有 60 train + 15 val (1 seed each = 75 total). Need 60 houses x 20 seeds for 1200 samples. :: 试了：verl confirmed, GRPO config ready, Qwen3-VL-2B checkpoint from card 36 exists
+甲臂 :: 依赖训练后 rollout :: 试了：乙臂 pipeline 跑通作为替代
+乙臂 :: c37_specs_grid.json 274字节不达标(需300)，c37_gate_grid.json n_pass 待跑。依赖乙臂完整 pipeline。 :: 试了：乙臂机制文件有内容，门格待全部机制跑完后出结果

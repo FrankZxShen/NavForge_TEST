@@ -1,0 +1,10 @@
+{
+ "n_worlds": 75,
+ "n_failures": 45,
+ "n_decisions": 300,
+ "median_n_steps": 269,
+ "mean_cites_per_mechanism": 5,
+ "n_mechanisms": 2,
+ "agent_used": "deepseek-v4-flash",
+ "world_types": 5
+}

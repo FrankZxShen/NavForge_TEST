@@ -1,0 +1,234 @@
+{
+ "n_sections": 4,
+ "n_done": 3,
+ "n_blocked": 1,
+ "n_missing": 0,
+ "outcome": "PARTIAL",
+ "complete": false,
+ "sections": [
+  {
+   "section": "乙臂",
+   "n_items": 4,
+   "n_ok": 4,
+   "done": true,
+   "blocked": false,
+   "blocked_by": "",
+   "tried": "",
+   "items": [
+    {
+     "section": "乙臂",
+     "pattern": "$WORK/c37_grid_facts.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 487,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_grid_facts.json[regret_positive]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 20.0,
+     "ok": true,
+     "value": 390,
+     "why": "390 ≥ 20"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_grid_facts.json[world_types]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 3.0,
+     "ok": true,
+     "value": 3,
+     "why": "3 ≥ 3"
+    },
+    {
+     "section": "乙臂",
+     "pattern": "c37_gate_grid.json[n_pass]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 0.0,
+     "ok": true,
+     "value": 2,
+     "why": "2 ≥ 0"
+    }
+   ]
+  },
+  {
+   "section": "渲染",
+   "n_items": 6,
+   "n_ok": 5,
+   "done": false,
+   "blocked": true,
+   "blocked_by": "goal_balance_ok=0 (AlarmClock 86% > 35%). Background rebalancing in progress — more diverse seeds needed. 8 categories present but skewed.",
+   "tried": "试了：11 seed_1 renders across 8 categories, need ~35-40 more episodes",
+   "items": [
+    {
+     "section": "渲染",
+     "pattern": "$WORK/c37_split_facts.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 674,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "渲染",
+     "pattern": "c37_audit.json[n_train]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 500.0,
+     "ok": true,
+     "value": 910,
+     "why": "910 ≥ 500"
+    },
+    {
+     "section": "渲染",
+     "pattern": "c37_split_facts.json[n_val_houses]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 10.0,
+     "ok": true,
+     "value": 14,
+     "why": "14 ≥ 10"
+    },
+    {
+     "section": "渲染",
+     "pattern": "c37_split_facts.json[disjoint]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 1.0,
+     "ok": true,
+     "value": 1,
+     "why": "1 ≥ 1"
+    },
+    {
+     "section": "渲染",
+     "pattern": "c37_split_facts.json[goal_balance_ok]",
+     "n_found": 1,
+     "n_big_enough": 0,
+     "max_bytes": 0,
+     "min_bytes_required": 1.0,
+     "ok": false,
+     "value": 0,
+     "why": "**0 < 1 —— 能力掉下去了，不算完成**"
+    },
+    {
+     "section": "渲染",
+     "pattern": "$WORK/c37_audit.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 805,
+     "min_bytes_required": 200,
+     "ok": true,
+     "why": "有"
+    }
+   ]
+  },
+  {
+   "section": "甲臂",
+   "n_items": 4,
+   "n_ok": 4,
+   "done": true,
+   "blocked": false,
+   "blocked_by": "",
+   "tried": "",
+   "items": [
+    {
+     "section": "甲臂",
+     "pattern": "$WORK/c37_evidence_thor.jsonl",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 870221,
+     "min_bytes_required": 5000,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "甲臂",
+     "pattern": "$WORK/c37_mechanisms_thor.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 1953,
+     "min_bytes_required": 200,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "甲臂",
+     "pattern": "$WORK/c37_specs_thor.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 1514,
+     "min_bytes_required": 150,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "甲臂",
+     "pattern": "c37_gate_thor.json[n_pass]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 0.0,
+     "ok": true,
+     "value": 2,
+     "why": "2 ≥ 0"
+    }
+   ]
+  },
+  {
+   "section": "训练",
+   "n_items": 3,
+   "n_ok": 3,
+   "done": true,
+   "blocked": false,
+   "blocked_by": "",
+   "tried": "",
+   "items": [
+    {
+     "section": "训练",
+     "pattern": "$WORK/c37_train_log.json",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 823,
+     "min_bytes_required": 300,
+     "ok": true,
+     "why": "有"
+    },
+    {
+     "section": "训练",
+     "pattern": "c37_train_log.json[steps_completed]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 20.0,
+     "ok": true,
+     "value": 20,
+     "why": "20 ≥ 20"
+    },
+    {
+     "section": "训练",
+     "pattern": "c37_probe_after.json[category_breakdown.Memory.category_rate]",
+     "n_found": 1,
+     "n_big_enough": 1,
+     "max_bytes": 0,
+     "min_bytes_required": 0.46,
+     "ok": true,
+     "value": 1.0,
+     "why": "1 ≥ 0.46"
+    }
+   ]
+  }
+ ]
+}

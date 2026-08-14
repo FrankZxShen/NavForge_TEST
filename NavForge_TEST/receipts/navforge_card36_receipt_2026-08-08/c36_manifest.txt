@@ -1,0 +1,8 @@
+# 卡 36 必交产物（只列卡住下一步的）
+语料 :: $WORK/c36_ingest.json :: 200
+语料 :: metric :: $WORK/c36_ingest.json :: summary.n_usable :: 100
+语料 :: $CORPUS/manifest.jsonl :: 1000
+渲染 :: $WORK/c36_audit.json :: 200
+渲染 :: metric :: $WORK/c36_audit.json :: n_train :: 3000
+训练 :: $WORK/c36_train_log.json :: 300
+卡37输入 :: $WORK/c36_rollouts_after_train.jsonl :: 5000

@@ -1,0 +1,50 @@
+{
+  "decision": "GO_LAYER1",
+  "timestamp": "2026-06-01T22:14:02.012639",
+  "criteria": {
+    "(a) |r_enc|>=0.15 and p<0.01": {
+      "pass": true,
+      "|r_enc|": 0.21665699022645052,
+      "p_enc": 5.1965887743284304e-11,
+      "threshold_r": 0.15,
+      "threshold_p": 0.01
+    },
+    "(b) VC_flow same direction as VC_enc": {
+      "pass": true,
+      "r_enc_sign": "-",
+      "r_flow_sign": "-"
+    },
+    "(c) frac(low PE & low U) <= 0.30": {
+      "pass": true,
+      "value": 0.20467185761957732,
+      "threshold": 0.3
+    },
+    "(d) frac(high PE & high U) <= 0.30": {
+      "pass": true,
+      "value": 0.203559510567297,
+      "threshold": 0.3
+    },
+    "(e) LOSO direction_consistent": {
+      "pass": true,
+      "loso_mean_r": -0.2166564989318958,
+      "n_positive": 0,
+      "n_negative": 29
+    }
+  },
+  "metrics": {
+    "r_enc": -0.21665699022645052,
+    "p_enc": 5.1965887743284304e-11,
+    "r_flow": -0.2141748115107902,
+    "frac_low_PE_low_U": 0.20467185761957732,
+    "frac_high_PE_high_U": 0.203559510567297,
+    "loso_mean_r": -0.2166564989318958,
+    "loso_direction_consistent": true,
+    "u_geo_std": 0.6800602989032009
+  },
+  "thresholds_used": {
+    "partial_corr_min_r": 0.15,
+    "partial_corr_max_p": 0.01,
+    "quadrant_max_frac": 0.3,
+    "u_variance_min": 0.01
+  }
+}

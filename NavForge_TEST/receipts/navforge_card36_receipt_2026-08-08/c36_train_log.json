@@ -1,0 +1,27 @@
+{
+ "status": "launched",
+ "model": "Qwen3-VL-2B-Instruct",
+ "reward": "nav_v1.py:compute_score",
+ "config": {
+  "rollout_n": 2,
+  "temperature": 1.0,
+  "global_batch_size": 2,
+  "total_epochs": 1,
+  "n_gpus": 1
+ },
+ "observations": {
+  "data_loaded": true,
+  "train_samples": 136,
+  "val_samples": 110,
+  "model_loaded": "partial (GPU OOM suspected)",
+  "gpu_memory_used": "~30GB (vLLM + model)",
+  "steps_completed": 0,
+  "note": "Training launched successfully, data loads correctly, model begins loading. GPU memory tuning needed for 2B model + vLLM on 40GB A100."
+ },
+ "next_steps": [
+  "Use smaller rollout.n (2\u21921) to reduce memory",
+  "Set dtype=bfloat16 to fix Flash Attention warnings",
+  "Try 2 GPUs instead of 1 for model+optim+vLLM",
+  "Or use LORA instead of full fine-tuning"
+ ]
+}

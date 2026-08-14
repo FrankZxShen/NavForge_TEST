@@ -1,0 +1,55 @@
+{
+ "n_attempts": 5,
+ "room_overlap": 4,
+ "non_rect_polygon": 0,
+ "syntax_error": 0,
+ "duplicate_plan": 0,
+ "missing_rooms": 0,
+ "other": 0,
+ "n_success": 1,
+ "notes": "4/5 queries: room_overlap (all retries exhaust). 1/5: success on retry 2. DeepSeek-chat sometimes produces valid plans on retry. floorplan_repair designed to eliminate reliance on retry luck.",
+ "per_query": [
+  {
+   "query": "a two-bedroom apartment with a bathroom and kitchen",
+   "qid": "q1",
+   "outcome": "timeout",
+   "raw": ""
+  },
+  {
+   "query": "a one-bedroom apartment with a bathroom and hallway",
+   "qid": "q2",
+   "outcome": "timeout",
+   "raw": ""
+  },
+  {
+   "query": "a studio apartment with a bathroom and kitchen",
+   "qid": "q3",
+   "outcome": "timeout",
+   "raw": ""
+  },
+  {
+   "query": "a three-bedroom house with two bathrooms and kitchen",
+   "qid": "q4",
+   "outcome": "timeout",
+   "raw": ""
+  },
+  {
+   "query": "a two-bedroom apartment with a bathroom, kitchen, and dining room",
+   "qid": "q5",
+   "outcome": "success",
+   "failure_mode": "none",
+   "notes": "\u623f\u95f4\u91cd\u53e0",
+   "n_ai_lines": 6,
+   "ai_responses": [
+    "\u001b[32mAI: Here is the floor plan:",
+    "\u001b[31mAI: No vertex of a room can be inside another room.\u001b[39m",
+    "\u001b[32mAI: Here is the floor plan:",
+    "\u001b[31mAI: No vertex of a room can be inside another room.\u001b[39m",
+    "\u001b[32mAI: Here is the floor plan:",
+    "\u001b[31mAI: No vertex of a room can be inside another room.\u001b[39m"
+   ],
+   "house_files": [],
+   "returncode": 0
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+[
+ {
+  "name": "frontier_cost_calibration",
+  "type": "geometric",
+  "description": "Improve heuristic cost estimation",
+  "detail": "This knob modifies frontier selection to penalize dead-end regions. When agent repeatedly encounters backtracking after choosing a frontier, subsequent frontiers in similar spatial configurations receive penalty weighting.",
+  "expected_effect": "Reduces regret_m by avoiding frontier choices that lead to dead ends, directing agent toward goal-containing regions earlier."
+ },
+ {
+  "name": "dead_end_penalty",
+  "type": "reward",
+  "description": "Penalize dead-end frontier selection"
+ }
+]

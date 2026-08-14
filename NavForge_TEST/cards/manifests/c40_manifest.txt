@@ -1,0 +1,18 @@
+# mac 卡 40 · 必交产物（三条线独立记账，某条 blocked 不拖累其余）
+# --- 甲线 ---
+切分 :: $WORK/c40_split_check.json :: 200
+语料 :: $WORK/c40_procthor_ingest.json :: 2000
+语料 :: metric :: $WORK/c40_procthor_ingest.json :: summary.n_usable :: 100
+干预 :: $WORK/c40_paired_interventions.json :: 500
+# ★★ 项目首次的效率指标
+效率 :: $WORK/c40_efficiency.json :: 300
+效率 :: metric :: $WORK/c40_efficiency.json :: n_episodes :: 30
+效率 :: metric :: $WORK/c40_efficiency.json :: regret_distinct_values :: 20
+# --- 乙线：最要命的那条 ---
+bakeoff :: $WORK/c40_bakeoff.json :: 500
+bakeoff :: metric :: $WORK/c40_bakeoff.json :: n_arms :: 4
+bakeoff :: metric :: $WORK/c40_bakeoff.json :: n_worlds_per_arm :: 50
+# 下面这条下限故意写 0：**要真数，不是要赢**。诊断臂输了照发，不许调参凑。
+bakeoff :: metric :: $WORK/c40_bakeoff.json :: diagnosed_beats_random :: 0
+# --- 丙线 ---
+Holodeck :: $WORK/c40_holodeck_probe.json :: 200
