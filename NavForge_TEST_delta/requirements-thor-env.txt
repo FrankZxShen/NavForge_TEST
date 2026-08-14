@@ -1,0 +1,40 @@
+# conda env: thor-render  (Python 3.10) — 加载场景 / 渲 CG-DATA / 跑 ObjectNav rollout
+#
+#   conda create -n thor-render python=3.10 -y && conda activate thor-render
+#   pip install -r requirements-thor-env.txt
+#
+# 这份是【纯 ProcTHOR / RoboTHOR】用的，装的是 release 版 ai2thor 5.0.0。
+#
+# ★★ 要加载上传包里那 77 栋 Holodeck 房子，5.0.0 不行，必须换成特定 commit build：
+#
+#   pip uninstall -y ai2thor
+#   pip install --extra-index-url https://ai2thor-pypi.allenai.org \
+#       ai2thor==0+8524eadda94df0ab2dbb2ef5a577e4d37c712897
+#
+#   两者装在【同一个 env 里会互相覆盖】，要同时用就建两个 env。
+#   加载 Holodeck 房子的三条约定见 SETUP_EXTERNAL.md §2。
+#
+# 版本来源：mac 上 conda env 'thor-mac' 实测跑通（卡 41/42/43/44）。
+# 完整快照见 envs/thor-mac.freeze.txt —— 本文件只列真正要紧的 pin。
+
+ai2thor==5.0.0
+prior==1.0.3            # prior.load_dataset("procthor-10k")；卡 41 实测 schema 已是 1.0.0
+numpy==2.2.6
+scipy==1.15.3
+pillow==12.3.0
+opencv-python==5.0.0.93
+msgpack==1.2.1          # ai2thor 的进程间序列化，版本敏感
+Flask==3.1.3            # ai2thor 内部起的本地 server
+Werkzeug==3.1.8
+tqdm==4.70.0
+PyYAML==6.0.3
+requests==2.34.2
+
+# ---- Ubuntu 额外注意 -------------------------------------------------------
+# 1) 无头机器要 Xorg + NVIDIA：ai2thor 会尝试 `startx`。
+#    先跑 `python -c "import ai2thor.platform; print(ai2thor.platform.CloudRendering)"`，
+#    然后 Controller(platform=ai2thor.platform.CloudRendering) —— 比 xvfb 稳。
+# 2) THOR 在 Ubuntu 上每 1–2 个 scene 会挂（卡 36/37 实测）。
+#    ★ 一个场景一个进程，跑完 controller.stop() 就退出，外面 shell 循环重试。
+#    别用长驻 Controller 反复 reset —— 有已知内存泄漏。
+# 3) 渲染和训练不要同时占 GPU（vLLM 默认预占 0.6 显存，很可能是崩的主因）。

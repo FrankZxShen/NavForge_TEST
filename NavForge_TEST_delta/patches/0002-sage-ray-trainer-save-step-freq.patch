@@ -1,0 +1,44 @@
+diff --git a/SAGE/Evolution/verl/trainer/ray_trainer.py b/SAGE/Evolution/verl/trainer/ray_trainer.py
+index 8b2619b..10a6c96 100644
+--- a/SAGE/Evolution/verl/trainer/ray_trainer.py
++++ b/SAGE/Evolution/verl/trainer/ray_trainer.py
+@@ -323,7 +323,9 @@ class RayPPOTrainer:
+             self.best_val_reward_score = self.val_reward_score
+             self.best_global_step = self.global_step
+ 
+-        if not self.config.trainer.disable_save_limit:
++        # ★ Ubuntu 2026-08-13：`disable_save_limit` 同样在 TrainerConfig 里不存在
++        # （schema 只有 save_limit，-1 表示不限）。改名同一批遗留的死代码。
++        if self.config.trainer.save_limit > 0:
+             remove_obsolete_ckpt(
+                 self.config.trainer.save_checkpoint_path,
+                 self.global_step,
+@@ -689,11 +691,10 @@ class RayPPOTrainer:
+ 
+                         metrics.update(val_metrics)
+ 
+-                    save_step_freq = (
+-                        self.config.trainer.save_step_freq
+-                        if self.config.trainer.save_step_freq > 0
+-                        else self.config.trainer.save_freq
+-                    )
++                    # ★ Ubuntu 2026-08-13：`save_step_freq` 在 TrainerConfig 里从未定义过
++                    # （schema 只有 save_freq），三元表达式第一个分支就会 AttributeError，
++                    # 每一步训练结束都崩——不是"没配置"，是这个字段压根不存在。
++                    save_step_freq = self.config.trainer.save_freq
+                     if save_step_freq > 0 and self.global_step % save_step_freq == 0:
+                         with timer("save_checkpoint", timing_raw):
+                             self._save_checkpoint()
+@@ -717,11 +718,7 @@ class RayPPOTrainer:
+ 
+                 print(f"Final validation metrics:\n{convert_dict_to_str(unflatten_dict(val_metrics))}")
+ 
+-            save_step_freq = (
+-                self.config.trainer.save_step_freq
+-                if self.config.trainer.save_step_freq > 0
+-                else self.config.trainer.save_freq
+-            )
++            save_step_freq = self.config.trainer.save_freq
+             if save_step_freq <= 0 or self.global_step % save_step_freq != 0:
+                 self._save_checkpoint()
+         except Exception as e:
