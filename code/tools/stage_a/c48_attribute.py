@@ -96,9 +96,38 @@ class Client:
         raise RuntimeError("chat failed after %d tries: %s" % (self.retries, err))
 
 
+# ★ 图必须先缩到 512 再转 JPEG，不能直接发原图。
+#   A100 的帧是 1280×1280 PNG，单张 1.2–1.7 MB，base64 后 4 张就是 **8.1 MB/请求**，
+#   169 个决策 ≈ 1.3 GB 上行 —— 实测直接把连接写超时（urlopen "write operation timed out"），
+#   而且 3 次重试各等 180 s，一个决策能卡 9 分钟。
+#   512 是卡 44 标定过的尺寸（512px×3 = 774 image token），JPEG q85 后单张 ~60 KB。
+IMG_MAX_PX = 512
+IMG_QUALITY = 85
+_IMG_CACHE = {}          # 263 个帧被引用 969 次，编码一次就够
+
+
 def _img(path):
-    data = base64.b64encode(Path(path).read_bytes()).decode("ascii")
-    return {"type": "image_url", "image_url": {"url": "data:image/png;base64," + data}}
+    key = str(path)
+    hit = _IMG_CACHE.get(key)
+    if hit is None:
+        try:
+            from PIL import Image
+            import io
+
+            im = Image.open(path).convert("RGB")
+            if max(im.size) > IMG_MAX_PX:
+                scale = IMG_MAX_PX / max(im.size)
+                im = im.resize((max(1, int(im.width * scale)),
+                                max(1, int(im.height * scale))), Image.LANCZOS)
+            buf = io.BytesIO()
+            im.save(buf, format="JPEG", quality=IMG_QUALITY)
+            hit = ("jpeg", base64.b64encode(buf.getvalue()).decode("ascii"))
+        except Exception:      # PIL 缺失等极端情况：退回原图，但会很慢
+            hit = ("png", base64.b64encode(Path(path).read_bytes()).decode("ascii"))
+        _IMG_CACHE[key] = hit
+    fmt, data = hit
+    return {"type": "image_url",
+            "image_url": {"url": f"data:image/{fmt};base64,{data}"}}
 
 
 def _extract_json(text):
@@ -120,6 +149,30 @@ def _extract_json(text):
 
 def _words(text):
     return len(str(text).split())
+
+
+def _clip_recipe(text, limit=None):
+    """截到词数上限，但**不要切在半句上**。
+
+    模型常给 25–30 词。直接 split()[:20] 会留下
+    "…coffee table centered on a" 这种断尾，喂给 Holodeck 只会添乱。
+    先按上限截，再退到最后一个逗号；仍带悬空介词/连词就把它去掉。
+    """
+    limit = limit or MAX_RECIPE_WORDS
+    w = str(text).split()
+    if len(w) <= limit:
+        return " ".join(w).rstrip(" ,;")
+    cut = " ".join(w[:limit])
+    if "," in cut:                        # 退到最后一个完整从句
+        head = cut.rsplit(",", 1)[0]
+        if len(head.split()) >= limit // 2:
+            cut = head
+    DANGLING = {"a", "an", "the", "and", "or", "with", "on", "in", "of", "to",
+                "for", "at", "by", "from", "centered", "featuring", "including"}
+    parts = cut.split()
+    while parts and parts[-1].lower().strip(",") in DANGLING:
+        parts.pop()
+    return " ".join(parts).rstrip(" ,;")
 
 
 def _rows(path):
@@ -215,9 +268,8 @@ def cmd_attribute(args):
                               system=DECISION_SYSTEM, thinking=False)
             parsed = _extract_json(raw)
             ok = bool(parsed and parsed.get("failure_reason") and parsed.get("scene_recipe"))
-            if ok and _words(parsed["scene_recipe"]) > MAX_RECIPE_WORDS:
-                parsed["scene_recipe"] = " ".join(
-                    str(parsed["scene_recipe"]).split()[:MAX_RECIPE_WORDS])
+            if ok:
+                parsed["scene_recipe"] = _clip_recipe(parsed["scene_recipe"])
             _append(args.out, {
                 "schema": SCHEMA, "kind": "decision_attribution",
                 "subtask_id": it.get("subtask_id"), "scene_id": it.get("scene_id"),
@@ -231,11 +283,12 @@ def cmd_attribute(args):
             n_bad += (not ok)
         except Exception as exc:                            # noqa: BLE001
             n_bad += 1
+            print("  [%d/%d] ★ 失败: %s" % (k, len(todo), str(exc)[:120]))
             _append(args.out, {"schema": SCHEMA, "kind": "decision_attribution",
                                "subtask_id": it.get("subtask_id"), "step": it.get("step"),
                                "valid_json": False, "error": str(exc)[:200],
                                "key_serialized": False})
-        if k % 20 == 0 or k == len(todo):
+        if k % 5 == 0 or k == len(todo):
             lat = [c["latency_s"] for c in client.calls] or [0]
             print("  %d/%d  ok=%d bad=%d  平均 %.1fs" %
                   (k, len(todo), n_ok, n_bad, statistics.mean(lat)))
@@ -276,8 +329,7 @@ def cmd_cluster(args):
     clusters = parsed.get("clusters") if isinstance(parsed.get("clusters"), list) else []
     for c in clusters:
         if isinstance(c, dict) and c.get("scene_recipe"):
-            c["scene_recipe"] = " ".join(
-                str(c["scene_recipe"]).split()[:MAX_RECIPE_WORDS])
+            c["scene_recipe"] = _clip_recipe(c["scene_recipe"])
             c["scene_recipe_word_count"] = _words(c["scene_recipe"])
     out = {"schema": SCHEMA, "kind": "clusters", "arm": "D",
            "n_input_decisions": len(rows), "n_clusters": len(clusters),
@@ -333,7 +385,7 @@ def cmd_random_arm(args):
     for c in clusters:
         if not isinstance(c, dict) or not c.get("scene_recipe"):
             continue
-        rec = " ".join(str(c["scene_recipe"]).split()[:MAX_RECIPE_WORDS])
+        rec = _clip_recipe(c["scene_recipe"])
         clean.append({"failure_reason": "",       # ★ R 臂没有失败原因，留空是刻意的
                       "scene_recipe": rec,
                       "scene_recipe_word_count": _words(rec)})
