@@ -16,6 +16,8 @@ set -uo pipefail
 
 ROUND="${ROUND:-1}"
 NAVFORGE="${NAVFORGE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+# 绝对路径的自身：activate() 会 cd 到 code/，相对路径的 $0 会失效
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 WORK="${WORK:-$HOME/navforge_work}"
 R="$WORK/round$ROUND"                       # 工作目录（场景、账本、日志）
 # ★ 渲染产物统一落在论文数据目录，按轮次分开 —— 工作目录可以乱，paper/ 必须干净
@@ -114,7 +116,7 @@ case "$CMD" in
   all)
     activate
     for a in D R; do say "渲 $a 臂"; render_arm "$a"; done
-    say "两臂完成"; "$0" status
+    say "两臂完成"; "$SELF" status
     echo
     echo "★ 下一步：用 SAGE 自己的读取器验收，再过闸门"
     echo "  python -m tools.stage_a.check_navdataset --data-root $PAPER/CG-DATA-HD-D-train --sage-root \$SAGE_ROOT"

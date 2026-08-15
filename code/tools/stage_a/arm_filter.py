@@ -46,8 +46,18 @@ import shutil
 import subprocess
 import sys
 
-SCHEMA = "navforge.arm_filter.v1"
+SCHEMA = "navforge.arm_filter.v2"
 MIN_REACHABLE = 60          # 与 thor_render_poses 的 --min-reachable 默认一致
+
+# ★ W26-005d：navmesh 建在家具台面而非主地板上。
+#   THOR 里智能体原点恒在所站表面上方 0.901 m，所以正常房子的可达点 y ≈ 0.901
+#   （Holodeck 的 floorPolygon 一律在 y=0）。实测有房子整片 739 个可达点都在
+#   y=1.532 —— 即可行走面在地板上方 0.631 m，正是 armchair(0.527)/bed(0.535)/
+#   refrigerator(0.503)/floor_lamp(0.687) 那个高度带。
+#   **这种场景什么都不报错、图也渲得出来，只是机器人在床和冰箱上走路。**
+#   `--health-only` 只看可达点数与连通块，完全挡不住（那栋 739 点、main_frac 1.0）。
+AGENT_ORIGIN_ABOVE_SURFACE = 0.901
+MAX_FLOOR_OFFSET = 0.05     # 可行走面允许偏离主地板多少米
 
 
 class ProbeUnavailable(RuntimeError):
@@ -58,6 +68,18 @@ class ProbeUnavailable(RuntimeError):
       **84 栋健康房子被全部判成退化并移走**。
       判据必须只在"探测确实成功、且可达点不足"时才判退化。
     """
+
+
+def floor_offset(house_path, reachable_y):
+    """可行走面相对房子主地板的高度差（米）。正值 = navmesh 在家具上。"""
+    try:
+        h = json.load(open(house_path, encoding="utf-8"))
+        ys = [v.get("y", 0.0) for r in (h.get("rooms") or [])
+              for v in (r.get("floorPolygon") or [])]
+        floor = min(ys) if ys else 0.0
+        return (reachable_y - AGENT_ORIGIN_ABOVE_SURFACE) - floor
+    except Exception:
+        return 0.0
 
 
 def probe_health(house, commit_id, asset_root, code_dir="."):
@@ -83,7 +105,9 @@ def probe_health(house, commit_id, asset_root, code_dir="."):
     for ln in (r.stdout or "").splitlines():
         if "健康闸门" in ln:
             m = re.search(r"可达点\s+(\d+)", ln)
-            return ("PASS" in ln), (int(m.group(1)) if m else 0)
+            my = re.search(r"可行走面 y=([-0-9.]+)", ln)
+            return ("PASS" in ln), (int(m.group(1)) if m else 0), \
+                   (float(my.group(1)) if my else None)
     # 没有"健康闸门"这一行 = 探测没跑到判定那步（多半是环境不对）
     tail = ((r.stderr or "") + (r.stdout or ""))[-300:]
     raise ProbeUnavailable(
@@ -96,8 +120,10 @@ def filter_and_match(work, seed=47, commit_id="", asset_root="", code_dir=".",
     """健康筛 → 精确裁齐。`health` 传入 {(arm,name):(ok,n)} 可跳过实际探测（自测用）。"""
     report = {"schema": SCHEMA, "derived": True, "seed": seed,
               "order": "先健康筛（GetReachablePositions ≥ %d），再随机裁齐" % MIN_REACHABLE,
-              "min_reachable": MIN_REACHABLE, "generated": {}, "degenerate": {},
-              "reachable": {}, "trimmed_to_match": {}, "final": {}}
+              "min_reachable": MIN_REACHABLE,
+              "max_floor_offset": MAX_FLOOR_OFFSET,
+              "generated": {}, "degenerate": {}, "reachable": {},
+              "floor_offset": {}, "trimmed_to_match": {}, "final": {}}
 
     # ★ 先拿一栋当哨兵探一次：环境不对就立刻停，**一个文件都不许动**
     if health is None:
@@ -117,14 +143,23 @@ def filter_and_match(work, seed=47, commit_id="", asset_root="", code_dir=".",
         files = sorted(glob.glob(os.path.join(sdir, "*.json")))
         report["generated"][arm] = len(files)
         deg_dir = os.path.join(work, "degenerate_%s" % arm)
-        good, deg, reach = [], [], {}
+        good, deg, reach, offsets = [], [], {}, {}
         for f in files:
             name = os.path.basename(f)[:-5]
             if health is not None:
-                ok, n = health.get((arm, name), (False, 0))
+                rec = health.get((arm, name), (False, 0))
+                ok, n = rec[0], rec[1]
+                wy = rec[2] if len(rec) > 2 else None
             else:
-                ok, n = probe_health(f, commit_id, asset_root, code_dir)  # 失败会抛，不吞
+                ok, n, wy = probe_health(f, commit_id, asset_root, code_dir)  # 失败会抛
+            # ★ W26-005d：可行走面离主地板太远 ⇒ navmesh 在家具上，判退化
+            off = None
+            if wy is not None:
+                off = floor_offset(f, wy)
+                if abs(off) > MAX_FLOOR_OFFSET:
+                    ok = False
             reach[name] = n
+            offsets[name] = None if off is None else round(off, 3)
             if ok:
                 good.append(f)
             else:
@@ -134,6 +169,7 @@ def filter_and_match(work, seed=47, commit_id="", asset_root="", code_dir=".",
         kept[arm] = good
         report["degenerate"][arm] = deg
         report["reachable"][arm] = reach
+        report["floor_offset"][arm] = offsets
         print("  %s: 健康 %d ｜ ★ 退化剔除 %d %s"
               % (arm, len(good), len(deg), (" " + ",".join(deg[:4])) if deg else ""))
 
@@ -211,7 +247,7 @@ def _selftest():
             for i in range(n_all):
                 name = "%s_%02d" % (arm.lower(), i)
                 open(os.path.join(w, "scenes_%s" % arm, name + ".json"), "w").write("{}")
-                health[(arm, name)] = (i not in bad, 3 if i in bad else 500)
+                health[(arm, name)] = (i not in bad, 3 if i in bad else 500, None)
 
         rep = filter_and_match(w, seed=1, health=health)
         check("D 剔除 2 栋退化", len(rep["degenerate"]["D"]) == 2)
@@ -239,8 +275,26 @@ def _selftest():
         os.makedirs(os.path.join(w, "scenes_D")); os.makedirs(os.path.join(w, "scenes_R"))
         for arm in ("D", "R"):
             open(os.path.join(w, "scenes_%s" % arm, "x.json"), "w").write("{}")
-        rep = filter_and_match(w, health={("D", "x"): (False, 1), ("R", "x"): (False, 1)})
+        rep = filter_and_match(w, health={("D","x"): (False,1,None), ("R","x"): (False,1,None)})
         check("全退化时 n_matched=0", rep["n_matched"] == 0)
+
+    # ★★ W26-005d：可达点数正常、连通块正常，但 navmesh 在家具台面上
+    with tempfile.TemporaryDirectory() as w:
+        house = {"rooms": [{"roomType": "living room",
+                            "floorPolygon": [{"x": 0, "y": 0, "z": 0}]}]}
+        health = {}
+        for arm in ("D", "R"):
+            os.makedirs(os.path.join(w, "scenes_%s" % arm))
+            for i, wy in enumerate((0.901, 1.532, 0.901)):     # 中间那栋在家具上
+                name = "%s_%02d" % (arm.lower(), i)
+                json.dump(house, open(os.path.join(w, "scenes_%s" % arm,
+                                                   name + ".json"), "w"))
+                health[(arm, name)] = (True, 739, wy)          # ★ 三项都"健康"
+        rep = filter_and_match(w, seed=1, health=health)
+        check("★ navmesh 在家具上的被判退化（尽管可达点 739、PASS）",
+              rep["degenerate"]["D"] == ["d_01"] and rep["degenerate"]["R"] == ["r_01"])
+        check("★ 记录了 floor_offset", abs(rep["floor_offset"]["D"]["d_01"] - 0.631) < 0.01)
+        check("正常地面的没被误伤", rep["final"]["D"] == 2 and rep["final"]["R"] == 2)
 
     # ★★ 探测跑不起来 ≠ 场景退化：必须抛异常、且一个文件都不许动
     with tempfile.TemporaryDirectory() as w:

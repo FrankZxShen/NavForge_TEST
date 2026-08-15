@@ -959,14 +959,19 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
             if not (e.metadata or {}).get("lastActionSuccess", True):
                 raise RuntimeError("Teleport 失败 (point %d, deg %d)：%s"
                                    % (ix, deg, (e.metadata or {}).get("errorMessage")))
-            # ★ 相机高度必须是 SAGE 的 1.5 m —— 渲第一帧时核一次，
-            #   免得哪天 THOR 换了默认值或 _at_sage_height 被改掉而没人发现。
+            # ★ 相机必须在【智能体所站表面】上方 SAGE 的 1.5 m —— 渲第一帧核一次。
+            #   ⚠ 不能按**绝对 y** 断言：不少 Holodeck 房子的可行走面不在 y=0
+            #   （实测有整片可达点落在 y=1.532，而 floorPolygon 写的是 0）。
+            #   正确不变量是 camera.y − 原始可达点.y == 0.675 − 0.076 = 0.599。
             if ix == 0 and deg == ROTATIONS[0][0]:
                 cam_y = ((e.metadata or {}).get("cameraPosition") or {}).get("y")
-                if cam_y is None or abs(cam_y - SAGE_SENSOR_HEIGHT) > 0.01:
+                want = THOR_DEFAULT_CAMERA_Y - 0.901 + AGENT_Y_OFFSET   # 0.599
+                got = None if cam_y is None else cam_y - float(p.get("y", 0.0))
+                if got is None or abs(got - want) > 0.01:
                     raise RuntimeError(
-                        "相机高度 %.4f ≠ SAGE 的 %.2f m —— THOR 默认值可能变了，"
-                        "重新标定 THOR_DEFAULT_CAMERA_Y" % (cam_y or -1, SAGE_SENSOR_HEIGHT))
+                        "相机相对可达点高 %.4f ≠ 期望 %.4f（绝对 camera.y=%s，可达点 y=%s）"
+                        " —— THOR 默认值可能变了，重新标定 THOR_DEFAULT_CAMERA_Y"
+                        % (got if got is not None else -1, want, cam_y, p.get("y")))
             if e.frame is None:
                 raise RuntimeError("Teleport 后没有 frame（point %d, deg %d）" % (ix, deg))
             fname = "point_%d%s.png" % (ix, suffix)
@@ -1440,9 +1445,14 @@ def main():
                          a.min_reachable, a.min_main_frac)
         c.stop()
         print("=" * 72)
-        print("健康闸门：%s ｜ 可达点 %d ｜ 主连通块 %.1f%% ｜ %s"
+        # ★ 附带可行走面高度：Holodeck 的 floorPolygon 一律在 y=0，而 THOR 的
+        #   智能体原点恒在所站表面上方 0.901，所以正常房子可达点 y≈0.901。
+        #   偏高 = navmesh 建在家具台面上（W26-005d），下游 arm_filter 靠这个挡。
+        _rp = ev.metadata.get("actionReturn") or []
+        _y = min((p.get("y", 0.0) for p in _rp), default=float("nan"))
+        print("健康闸门：%s ｜ 可达点 %d ｜ 主连通块 %.1f%% ｜ 可行走面 y=%.3f ｜ %s"
               % ("PASS" if h["ok"] else "**FAIL**", h["n_reachable"],
-                 100 * h["main_frac"], h["why"]))
+                 100 * h["main_frac"], _y, h["why"]))
         return 0 if h["ok"] else 2
 
     if a.scan_only:
