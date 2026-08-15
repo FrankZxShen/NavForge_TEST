@@ -11,7 +11,7 @@
 #   ./run_round.sh stop          停掉后台任务
 #
 # 也可以单跑某一段（都能断点续，重跑已完成的会跳过）：
-#   ./run_round.sh attribute | cluster | random | check | generate | package
+#   ./run_round.sh attribute | cluster | random | check | generate | package | render
 #
 # 强制重做某一段：  ./run_round.sh redo <段名>
 #
@@ -32,7 +32,7 @@ MIN_HOUSES="${MIN_HOUSES:-20}"            # 每臂最少成功栋数（判据）
 MAX_ARM_SKEW="${MAX_ARM_SKEW:-20}"        # 两臂栋数差上限 %（判据）
 CONDA_ENV="${CONDA_ENV:-holodeck-mac}"
 # 跑到哪一段就停（空 = 一路跑完）。例：STOP_AFTER=attribute ./run_round.sh bg
-#   可选：frames attribute cluster random check generate package
+#   可选：frames attribute cluster random check generate package render
 STOP_AFTER="${STOP_AFTER:-}"
 # ==============================================================================
 
@@ -266,6 +266,15 @@ PY
   mark generate
 }
 
+# ★ 渲染：接 render_arms.sh，自带指纹检查 / 单栋重试 / 渲完验收
+stage_render() {
+  done_p render && { skip_msg render; return 0; }
+  say "渲 CG-DATA（两臂各自独立数据集）"
+  ROUND="$ROUND" WORK="$WORK" NAVFORGE="$NAVFORGE" CORPUS="$CORPUS" \
+    ASSETS="$ASSETS" "$NAVFORGE/render_arms.sh" all || exit 26
+  mark render
+}
+
 stage_package() {
   done_p package && { skip_msg package; return 0; }
   say "打包（★ 两臂分开，绝不合并）"
@@ -289,7 +298,7 @@ stage_package() {
 
 status() {
   say "第 $ROUND 轮 · 进度"
-  for s in frames attribute cluster random check generate package; do
+  for s in frames attribute cluster random check generate package render; do
     if done_p "$s"; then printf "  [完成] %-10s %s\n" "$s" "$(cat "$STAMPS/$s")"
     else printf "  [ -- ] %s\n" "$s"; fi
   done
@@ -321,7 +330,8 @@ run_all() {
   stage_random    ; halt_here random
   stage_check     ; halt_here check
   stage_generate  ; halt_here generate
-  stage_package
+  stage_package   ; halt_here package
+  stage_render
   rm -f "$PIDFILE"        # 后台跑完就摘掉，免得 status 一直显示"在跑"
   say "第 $ROUND 轮完成"
   status
@@ -338,6 +348,7 @@ case "$CMD" in
   check)     activate; stage_check ;;
   generate)  activate; stage_check; stage_generate ;;   # 生成前必过闸门
   package)   activate; stage_package ;;
+  render)    activate; stage_render ;;
   all)       activate; run_all ;;
   status)    status ;;
   tail)
@@ -346,7 +357,7 @@ case "$CMD" in
   redo)
     [ -n "${2:-}" ] || die "用法: ./run_round.sh redo <frames|attribute|cluster|random|check|generate|package>"
     rm -f "$STAMPS/$2"; echo "已清除 $2 的完成标记，下次会重做"
-    [ "$2" = attribute ] && { rm -f "$DEC"; echo "（并清空 $DEC）"; }
+    [ "$2" = attribute ] && { rm -f "$DEC"; echo "（并清空 ${DEC}）"; }
     ;;
   stop)
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then

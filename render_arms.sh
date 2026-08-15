@@ -4,6 +4,10 @@
 #   ./render_arms.sh            两臂全渲（D 先 R 后）
 #   ./render_arms.sh D          只渲 D 臂
 #   ./render_arms.sh status     看进度
+#   ./render_arms.sh verify     只跑验收
+#
+# ★ 指纹：渲染口径（渲染器源码 + fov/分辨率/相机常量/THOR commit）变了会自动
+#   识别并把旧数据挪到 _stale_<旧指纹>/，不用人记得"我改过代码所以要重渲"。
 #
 # ★ 两臂各渲各的，**绝不合并** —— 合了就分不清哪条样本属于哪臂，两臂实验作废。
 # ★ 一栋一进程：THOR 的 Controller 有已知内存泄漏（卡 36/37 实测每 1–2 栋就挂）。
@@ -35,7 +39,35 @@ VAL_FRAC="${VAL_FRAC:-0.2}"      # 每臂内部 train/val 切分（仅训练期�
 # 目录名必须含 CG-DATA：data_loader.py:64 靠这个字符串分流到 NavDataset，
 # 不含就走错读取器，**照样吐样本一条不少，但全是错的**。
 
+RETRIES="${RETRIES:-2}"          # 单栋失败重试次数（THOR 有偶发崩溃）
+
 say() { printf "\n\033[1m== %s\033[0m\n" "$*"; }
+
+fp_args() {
+  echo --code-dir "$NAVFORGE/code" --fov "$FOV" --width "$PX" --height "$PX" \
+       --label-mode seg --thor-commit "$THOR_COMMIT" --asset-root "$ASSETS"
+}
+
+read_fp() {   # 读目录里已盖的指纹，没有则输出 none
+  python -c "import json,os,sys; p=os.path.join(sys.argv[1],'.render_fingerprint.json'); \
+print(json.load(open(p)).get('fingerprint','none') if os.path.isfile(p) else 'none')" "$1" 2>/dev/null || echo none
+}
+
+# ★ 指纹不一致 ⇒ 旧数据挪到 _stale_<旧指纹>/，不删。
+#   第 1 轮踩过两次：相机高度改了、W26-005d 判据加了，旧数据盘上看不出是旧的。
+ensure_fingerprint() {
+  local d="$1"
+  [ -d "$d" ] || return 0
+  if python -m tools.stage_a.render_fingerprint check --dir "$d" $(fp_args) >/dev/null 2>&1; then
+    return 0
+  fi
+  local old; old="$(read_fp "$d")"
+  echo "  ★ $(basename "$d") 指纹过期（${old}）⇒ 移入 _stale_${old}/ 并重渲"
+  python -m tools.stage_a.render_fingerprint check --dir "$d" $(fp_args) 2>&1 \
+    | sed -n '2,6p' | sed 's/^/    /'
+  mkdir -p "$PAPER/_stale_$old"
+  mv "$d" "$PAPER/_stale_$old/" 2>/dev/null
+}
 
 activate() {
   # shellcheck disable=SC1091
@@ -48,7 +80,7 @@ activate() {
 render_arm() {
   local arm="$1"
   local sdir="$R/scenes_$arm"
-  [ -d "$sdir" ] || { echo "  跳过 $arm（无 $sdir）"; return 0; }
+  [ -d "$sdir" ] || { echo "  跳过 ${arm}（无 ${sdir}）"; return 0; }
 
   # 场景文件 → 语料库里的 house_id（红线 5：房子只从语料库取；
   # 且 house_id 必须是真哈希——卡 37 有 360 条 rollout 是 MD5("")）
@@ -79,6 +111,8 @@ PY
   local n_val; n_val=$(python -c "print(max(1,round($n*$VAL_FRAC)))")
   echo "  $arm: $n 栋 → train $((n-n_val)) / val $n_val"
 
+  for sp in train val; do ensure_fingerprint "$PAPER/CG-DATA-HD-$arm-$sp"; done
+
   local i=0 ok=0 fail=0
   while IFS=$'\t' read -r hid hpath; do
     i=$((i+1))
@@ -87,20 +121,88 @@ PY
     for seed in $SEEDS; do
       mkdir -p "$root"
       if [ -d "$root/eps_${arm}_${hid}/seed_$seed" ]; then continue; fi   # 断点续
-      if python -m tools.stage_a.thor_render_poses --render \
-           --corpus "$CORPUS" --house "$hpath" \
-           --scene-id "${arm}_${hid}" --seed "$seed" \
-           --commit-id "$THOR_COMMIT" --objaverse-dir "$ASSETS" \
-           --fov $FOV --width $PX --height $PX --label-mode seg \
-           --out-root "$root" >> "$R/render_$arm.log" 2>&1; then
+      # 单栋重试：THOR 有偶发崩溃，一次失败不该永久丢这栋。
+      # 但判据类失败（房子本身的性质）不重试 —— 重试一百次也一样。
+      local try=0 done_ok=0
+      while [ $try -le $RETRIES ]; do
+        if python -m tools.stage_a.thor_render_poses --render \
+             --corpus "$CORPUS" --house "$hpath" \
+             --scene-id "${arm}_${hid}" --seed "$seed" \
+             --commit-id "$THOR_COMMIT" --objaverse-dir "$ASSETS" \
+             --fov $FOV --width $PX --height $PX --label-mode seg \
+             --out-root "$root" >> "$R/render_$arm.log" 2>&1; then
+          done_ok=1; break
+        fi
+        if tail -40 "$R/render_$arm.log" \
+           | grep -qE '轨迹太短|没有一个候选目标是看得见|正对着都拍不到'; then
+          break
+        fi
+        try=$((try+1)); sleep 3
+      done
+      if [ "$done_ok" -eq 1 ]; then
         ok=$((ok+1))
       else
-        fail=$((fail+1)); echo "$arm $hid seed$seed" >> "$R/render_fail_$arm.txt"
+        fail=$((fail+1)); echo "$arm $hid seed$seed try=$try" >> "$R/render_fail_$arm.txt"
       fi
     done
     [ $((i % 5)) -eq 0 ] && echo "    $i/$n  成功 $ok  失败 $fail"
   done < "$map"
+  for sp in train val; do
+    [ -d "$PAPER/CG-DATA-HD-$arm-$sp" ] && \
+      python -m tools.stage_a.render_fingerprint stamp \
+        --dir "$PAPER/CG-DATA-HD-$arm-$sp" $(fp_args) >/dev/null
+  done
   echo "  $arm 完成：成功 $ok ｜ 失败 $fail ｜ 日志 $R/render_$arm.log"
+}
+
+# ★ 渲完自动验收：SAGE 自己的读取器 + top_goal_share + 两臂对称性
+verify() {
+  local bad=0
+  say "验收"
+  for a in D R; do
+    for sp in train val; do
+      local d="$PAPER/CG-DATA-HD-$a-$sp"
+      [ -d "$d" ] || continue
+      if python -m tools.stage_a.check_navdataset --data-root "$d" \
+           --sage-root "$NAVFORGE/SAGE" >"$R/verify_${a}_${sp}.txt" 2>&1; then
+        printf "  [OK  ] %s-%-5s check_navdataset\n" "$a" "$sp"
+      else
+        printf "  [FAIL] %s-%-5s check_navdataset  → %s\n" "$a" "$sp" "$R/verify_${a}_${sp}.txt"
+        grep -m3 'FAIL' "$R/verify_${a}_${sp}.txt" | sed 's/^/         /'
+        bad=1
+      fi
+    done
+  done
+  python - "$PAPER" <<'PYX' || bad=1
+import json, glob, os, sys, collections
+P = sys.argv[1]; bad = 0; stat = {}
+for a in ("D", "R"):
+    goals, eps = [], 0
+    for f in glob.glob(f"{P}/CG-DATA-HD-{a}-*/eps_*/seed_*/seed_*.json"):
+        try:
+            goals.append(json.load(open(f))["objectgoal"]); eps += 1
+        except Exception:
+            pass
+    if not goals:
+        print(f"  [FAIL] {a} 臂一个 episode 都没有"); bad = 1; continue
+    c = collections.Counter(goals)
+    share = c.most_common(1)[0][1] / len(goals)
+    stat[a] = (eps, len(c), share)
+    mark = "OK  " if share <= 0.35 else "FAIL"
+    print(f"  [{mark}] {a}: {eps} episode ｜ {len(c)} 个目标 ｜ top_goal_share {share:.3f} ≤ 0.35")
+    if share > 0.35:
+        bad = 1
+if len(stat) == 2:
+    d, r = stat["D"][0], stat["R"][0]
+    skew = abs(d - r) / max(d, r) if max(d, r) else 0
+    mark = "OK  " if skew <= 0.10 else "WARN"
+    print(f"  [{mark}] 两臂 episode 数 {d} vs {r}（差 {skew:.1%}；>10% 需在论文里报告）")
+json.dump({"schema": "navforge.render_verify.v1", "per_arm": stat},
+          open(os.path.join(P, "render_verify.json"), "w"), ensure_ascii=False, indent=2)
+sys.exit(bad)
+PYX
+  [ "$bad" -eq 0 ] && echo "  ★ 验收通过" || echo "  ★ 验收未过 —— 看上面的 FAIL"
+  return $bad
 }
 
 CMD="${1:-all}"
@@ -112,11 +214,13 @@ case "$CMD" in
         [ -d "$d" ] && echo "  $a-$s: $(ls -d $d/eps_* 2>/dev/null | wc -l | tr -d ' ') 栋 ｜ $(find $d -name '*.png' 2>/dev/null | wc -l | tr -d ' ') 帧 ｜ $(du -sh $d 2>/dev/null | cut -f1)"
       done
     done ;;
-  D|R) activate; say "渲 $CMD 臂"; render_arm "$CMD" ;;
+  D|R)    activate; say "渲 $CMD 臂"; render_arm "$CMD" ;;
+  verify) activate; verify ;;
   all)
     activate
     for a in D R; do say "渲 $a 臂"; render_arm "$a"; done
     say "两臂完成"; "$SELF" status
+    verify || exit 26
     echo
     echo "★ 下一步：用 SAGE 自己的读取器验收，再过闸门"
     echo "  python -m tools.stage_a.check_navdataset --data-root $PAPER/CG-DATA-HD-D-train --sage-root \$SAGE_ROOT"
