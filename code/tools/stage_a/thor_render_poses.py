@@ -296,6 +296,24 @@ def _ensure_thor_compat(house):
                     item[key] = {"name": item[key]}
 
 
+# ★ SAGE 口径：sensor_height = 1.5 m（`process_HM3D_data.py:1105`，
+#   `cfg/eval_goatbench.yaml:26` 同值）。而 THOR 默认 agent 站立时相机在
+#   **1.576 m**，高 7.6 cm。`cameraY` 参数在 commit 8524eadd 上被忽略，
+#   `standing=False` 会掉到 0.901，`agentMode=stretch` 是 1.4457 —— 都不对。
+#   可行解：Teleport 时把 agent 压低这个差值，实测相机正好落在 1.5000，
+#   `lastActionSuccess=True`，`instance_detections2D` 正常。
+THOR_DEFAULT_CAMERA_Y = 1.576
+SAGE_SENSOR_HEIGHT = 1.5
+AGENT_Y_OFFSET = SAGE_SENSOR_HEIGHT - THOR_DEFAULT_CAMERA_Y      # −0.076
+
+
+def _at_sage_height(position):
+    """把可达点的 y 压低，使相机落在 SAGE 的 1.5 m。"""
+    p = dict(position)
+    p["y"] = float(p.get("y", 0.0)) + AGENT_Y_OFFSET
+    return p
+
+
 def probe(house, commit_id, local_build, objaverse_dir, **kw):
     from ai2thor.controller import Controller          # noqa: F401  (提前暴露 import 错误)
     # ★ 卡 36：ProcTHOR-10k 格式转换（schema 0.0.1→1.0.0, material strings→objects）
@@ -589,7 +607,7 @@ def goal_visible_at(c, point, goal, house_index=None):
     # （如 3.4998257... 而非 3.5），严格网格校验下 Teleport 100% lastActionSuccess=False，
     # 帧停在上一个位姿——不加 forceAction 整个 scan/render 都在读同一张错的帧。
     yaw = yaw_towards(point, {"x": goal["position"]["x"], "z": goal["position"]["z"]})
-    e = c.step(action="Teleport", position=point,
+    e = c.step(action="Teleport", position=_at_sage_height(point),
                rotation=dict(x=0, y=yaw % 360.0, z=0), horizon=0, forceAction=True)
     # ★ BUG（卡 27 自查）：Teleport 失败时 metadata/帧还停在**上一个位姿**，
     #   直接读就会把别处看到的东西算到这个点头上 ⇒ 必须先确认动作成功。
@@ -659,7 +677,7 @@ def scan_visible_objects(c, reachable, house_index=None, n_scan=40,
     vis = {}
     for p in pts:
         for y in yaws:
-            e = c.step(action="Teleport", position=p,
+            e = c.step(action="Teleport", position=_at_sage_height(p),
                        rotation=dict(x=0, y=y % 360.0, z=0), horizon=0, forceAction=True)
             if not (e.metadata or {}).get("lastActionSuccess", True):
                 continue
@@ -936,11 +954,19 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
         views = []
         for deg, suffix in ROTATIONS:
             yaw = (base_yaw + deg) % 360.0
-            e = c.step(action="Teleport", position=p,
+            e = c.step(action="Teleport", position=_at_sage_height(p),
                        rotation=dict(x=0, y=yaw, z=0), horizon=0, forceAction=True)
             if not (e.metadata or {}).get("lastActionSuccess", True):
                 raise RuntimeError("Teleport 失败 (point %d, deg %d)：%s"
                                    % (ix, deg, (e.metadata or {}).get("errorMessage")))
+            # ★ 相机高度必须是 SAGE 的 1.5 m —— 渲第一帧时核一次，
+            #   免得哪天 THOR 换了默认值或 _at_sage_height 被改掉而没人发现。
+            if ix == 0 and deg == ROTATIONS[0][0]:
+                cam_y = ((e.metadata or {}).get("cameraPosition") or {}).get("y")
+                if cam_y is None or abs(cam_y - SAGE_SENSOR_HEIGHT) > 0.01:
+                    raise RuntimeError(
+                        "相机高度 %.4f ≠ SAGE 的 %.2f m —— THOR 默认值可能变了，"
+                        "重新标定 THOR_DEFAULT_CAMERA_Y" % (cam_y or -1, SAGE_SENSOR_HEIGHT))
             if e.frame is None:
                 raise RuntimeError("Teleport 后没有 frame（point %d, deg %d）" % (ix, deg))
             fname = "point_%d%s.png" % (ix, suffix)
