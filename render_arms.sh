@@ -5,6 +5,7 @@
 #   ./render_arms.sh D          只渲 D 臂
 #   ./render_arms.sh status     看进度
 #   ./render_arms.sh verify     只跑验收
+#   ./render_arms.sh kill       清理残留的 THOR 进程（孤儿会满载空转）
 #
 # ★ 指纹：渲染口径（渲染器源码 + fov/分辨率/相机常量/THOR commit）变了会自动
 #   识别并把旧数据挪到 _stale_<旧指纹>/，不用人记得"我改过代码所以要重渲"。
@@ -40,6 +41,18 @@ VAL_FRAC="${VAL_FRAC:-0.2}"      # 每臂内部 train/val 切分（仅训练期�
 # 不含就走错读取器，**照样吐样本一条不少，但全是错的**。
 
 RETRIES="${RETRIES:-2}"          # 单栋失败重试次数（THOR 有偶发崩溃）
+
+# ★ 中断时连 THOR 本体一起收尸。
+#   python 子进程被 kill 后，它启动的 thor-OSXIntel64 会被 launchd 收养成孤儿，
+#   继续满载空转 —— 2026-08-15 实测 4 个孤儿吃掉 8 核、累计 84 分钟 CPU。
+#   pkill -f thor_render_poses 只杀 python，杀不到 Unity 本体。
+cleanup_thor() {
+  pkill -f "thor-OSXIntel64-${THOR_COMMIT}" 2>/dev/null
+  sleep 1
+  pkill -9 -f "thor-OSXIntel64-${THOR_COMMIT}" 2>/dev/null
+  return 0
+}
+trap 'echo; echo "  中断 —— 清理 THOR 进程"; cleanup_thor; exit 130' INT TERM
 
 say() { printf "\n\033[1m== %s\033[0m\n" "$*"; }
 
@@ -145,6 +158,8 @@ PY
         fail=$((fail+1)); echo "$arm $hid seed$seed try=$try" >> "$R/render_fail_$arm.txt"
       fi
     done
+    # 兜底：正常退出时 THOR 会自己走；崩溃/超时那次可能留下本体
+    pgrep -f "thor-OSXIntel64-${THOR_COMMIT}" >/dev/null 2>&1 && cleanup_thor
     [ $((i % 5)) -eq 0 ] && echo "    $i/$n  成功 $ok  失败 $fail"
   done < "$map"
   for sp in train val; do
@@ -216,6 +231,8 @@ case "$CMD" in
     done ;;
   D|R)    activate; say "渲 $CMD 臂"; render_arm "$CMD" ;;
   verify) activate; verify ;;
+  kill)   echo "清理 THOR 进程"; cleanup_thor;
+          pgrep -fl "thor-OSXIntel64" || echo "  ✅ 已清空" ;;
   all)
     activate
     for a in D R; do say "渲 $a 臂"; render_arm "$a"; done

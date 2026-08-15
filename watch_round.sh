@@ -57,6 +57,7 @@ snapshot() {
     want=$(( $(n "$R/scenes_D") + $(n "$R/scenes_R") ))
     [ "$want" -gt 0 ] && printf "  进度 %d/%d 栋\n" "$done_n" "$want"
     [ -n "$cur" ] && echo "  正在渲：$(basename "${cur##* }" .json)"
+    printf "  THOR 本体 %s 个\n" "$(pgrep -c -f 'thor-OSXIntel64' 2>/dev/null || echo 0)"
     for a in D R; do
       [ -f "$R/render_fail_$a.txt" ] && printf "  %s 失败 %s 次\n" "$a" \
         "$(wc -l < "$R/render_fail_$a.txt" | tr -d ' ')"
@@ -64,6 +65,9 @@ snapshot() {
 
   else
     echo "  阶段：空闲（没有体检也没有渲染在跑）"
+    local orph
+    orph=$(pgrep -c -f 'thor-OSXIntel64' 2>/dev/null || echo 0)
+    [ "$orph" -gt 0 ] && printf "  \033[31m★ 有 %s 个孤儿 THOR 进程在空转 —— ./render_arms.sh kill\033[0m\n" "$orph"
     [ -f "$R/arm_filter.json" ] && python3 - "$R/arm_filter.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
