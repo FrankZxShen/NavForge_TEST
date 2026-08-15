@@ -125,6 +125,8 @@ PY
   echo "  $arm: $n 栋 → train $((n-n_val)) / val $n_val"
 
   for sp in train val; do ensure_fingerprint "$PAPER/CG-DATA-HD-$arm-$sp"; done
+  # 失败清单按本次运行重置 —— 上一轮的计数留着会误导；详情仍在 render_$arm.log
+  : > "$R/render_fail_$arm.txt"
 
   local i=0 ok=0 fail=0
   while IFS=$'\t' read -r hid hpath; do

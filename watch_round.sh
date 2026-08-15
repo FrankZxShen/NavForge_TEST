@@ -49,9 +49,19 @@ snapshot() {
         local e f
         e=$(ls -d "$d"/eps_* 2>/dev/null | wc -l | tr -d ' ')
         f=$(find "$d" -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
-        printf "  %s-%-5s  %2d 栋 ｜ %5d 帧 ｜ %6s\n" "$a" "$s" "$e" "$f" \
-               "$(du -sh "$d" 2>/dev/null | cut -f1)"
-        done_n=$((done_n+e))
+        # 判「旧口径」：目录比本次渲染的启动还老，且没盖指纹章。
+        # 正在渲的那一臂目录是本次新建的，虽然也还没盖章，但不算旧。
+        local tag=""
+        if [ ! -f "$d/.render_fingerprint.json" ] \
+           && [ -n "$rend" ] && [ "$d" -ot "/proc/$rend" ] 2>/dev/null; then
+          tag="  ← 旧口径待隔离"
+        elif [ ! -f "$d/.render_fingerprint.json" ] \
+             && [ -f "$R/render_all.out" ] && [ "$d" -ot "$R/render_all.out" ]; then
+          tag="  ← 旧口径待隔离"
+        fi
+        printf "  %s-%-5s  %2d 栋 ｜ %5d 帧 ｜ %6s%s\n" "$a" "$s" "$e" "$f" \
+               "$(du -sh "$d" 2>/dev/null | cut -f1)" "$tag"
+        [ -z "$tag" ] && done_n=$((done_n+e))
       done
     done
     want=$(( $(n "$R/scenes_D") + $(n "$R/scenes_R") ))
