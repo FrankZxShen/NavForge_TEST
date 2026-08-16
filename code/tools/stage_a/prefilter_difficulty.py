@@ -89,7 +89,11 @@ TRIM_SEED = 47              # 与 arm_filter §2.4 同一个 seed
 # ---------------------------------------------------------------- 打分
 
 def score_rollouts(rows, sage_root):
-    """用 SAGE 自己的 compute_score 现算奖励。**不另写判分逻辑。**"""
+    """用 SAGE 自己的 compute_score 现算奖励。**不另写判分逻辑。**
+
+    `compute_score` 返回的是 `{"overall","format","accuracy"}` 字典，不是标量
+    —— 取 `overall`（A100 在 r1b 实跑时发现并修，此处采纳）。
+    """
     from .probe_nav_reward import load_scorer
     mod = load_scorer(sage_root)
     scores = mod.compute_score([{"response": r.get("response", ""),
@@ -98,7 +102,7 @@ def score_rollouts(rows, sage_root):
     out = []
     for r, s in zip(rows, scores):
         rr = dict(r)
-        rr["reward"] = float(s)
+        rr["reward"] = float(s["overall"] if isinstance(s, dict) else s)
         out.append(rr)
     return out
 
@@ -121,14 +125,37 @@ def group_rows(rows):
     return g
 
 
-def classify(groups, pass_threshold=0.5, format_floor=-5.0, min_group=2):
-    """逐样本判 all_correct / all_wrong / mixed / degenerate。"""
+def classify(groups, pass_threshold=0.5, format_floor=-5.0, min_group=2, tol=1e-9):
+    """逐样本判「有没有梯度」+「难度类别」。
+
+    ★ **留不留看 `has_gradient`（组内奖励极差 > 0），不看 pass_rate。**
+
+    GRPO 的 advantage 是组内均值/标准差归一化，**当且仅当组内奖励全同才恒 0**。
+    `nav_v1` 的奖励不是二值的：
+
+        +1.0 ~ +1.9  选对（Memory 还叠答案文本相似度）
+        −0.35        类别对、图索引或 Object 索引错
+        −0.8         类别就选错了
+        −9.0         格式坏
+
+    所以一组 `{−0.8, −0.35}` **四条全错、但错得有轻重** ⇒ 组内有方差 ⇒
+    advantage ≠ 0 ⇒ **真有梯度**，它教的是"至少先把类别选对"（即何时该停）。
+    这类样本 r1b 实测每臂有 117 / 125 条。
+
+    ⚠ 本函数首版按 `pass_rate == 0 → all_wrong → 丢`，把它们全扔了 ——
+    那是把 DAPO 的 dynamic sampling（**二值**奖励下 accuracy∈{0,1} 等价于零方差）
+    错译到了 shaped reward 上。r1b 因此误判"训练数据不足"被拦。见 EXCLUSION_RULES §4.3。
+
+    仍然丢 `all_correct`：全对的组即使因答案措辞让相似度略有差别而有方差，
+    那点梯度只在打磨措辞，不在导航决策上。
+    """
     out = {}
     for k, rs in groups.items():
         rw = [float(r["reward"]) for r in rs]
         n = len(rw)
         n_pass = sum(1 for x in rw if x >= pass_threshold)
         fmt = any(x <= format_floor for x in rw)
+        span = max(rw) - min(rw) if rw else 0.0
         if n < min_group:
             cls = "degenerate"      # 组太小，组内 advantage 无意义
         elif n_pass == n:
@@ -140,7 +167,10 @@ def classify(groups, pass_threshold=0.5, format_floor=-5.0, min_group=2):
         r0 = rs[0]
         out[k] = {"sample_id": k, "n": n, "n_pass": n_pass,
                   "pass_rate": round(n_pass / n, 4) if n else 0.0,
-                  "reward_span": round(max(rw) - min(rw), 6),
+                  "reward_span": round(span, 6),
+                  # ★ 决定去留的是这两条
+                  "has_gradient": bool(n >= min_group and span > tol),
+                  "keep": bool(n >= min_group and span > tol and cls != "all_correct"),
                   "class": cls, "format_broken": fmt,
                   "house_id": r0.get("house_id"), "goal_type": r0.get("goal_type")}
     return out
@@ -187,16 +217,25 @@ def filter_arm(rows, arm, pass_threshold=0.5, format_floor=-5.0):
     info = classify(groups, pass_threshold, format_floor)
     cnt = collections.Counter(v["class"] for v in info.values())
     n_tot = len(info)
-    keep = [k for k, v in info.items() if v["class"] == "mixed"]
+    keep = [k for k, v in info.items() if v["keep"]]
     keep, cap = _cap_by_house(keep, info)
+
+    n_grad = sum(1 for v in info.values() if v["has_gradient"])
+    n_wrong_grad = sum(1 for v in info.values()
+                       if v["has_gradient"] and v["class"] == "all_wrong")
 
     rep = {
         "schema": SCHEMA, "arm": arm,
         "n_samples": n_tot,
         "n_rollouts": sum(v["n"] for v in info.values()),
         "class_counts": dict(sorted(cnt.items())),
-        # ★ 这个数 = probe 的 effective_group_rate，是"筛之前"的口径
-        "effective_group_rate_before": round(cnt["mixed"] / n_tot, 4) if n_tot else 0.0,
+        # ★ 与 probe_nav_reward 同口径：组内奖励极差 > 0 的组占比。
+        #   之前这里错填成 mixed 占比，导致 r1 与 r1b 的数不可比。
+        "effective_group_rate_before": round(n_grad / n_tot, 4) if n_tot else 0.0,
+        "n_has_gradient": n_grad,
+        # 四条全错但错得有轻重 —— 首版被误丢的就是这些
+        "n_all_wrong_but_graded": n_wrong_grad,
+        "mixed_rate": round(cnt["mixed"] / n_tot, 4) if n_tot else 0.0,
         "n_format_broken": sum(1 for v in info.values() if v["format_broken"]),
         "n_kept": len(keep),
         "keep_rate": round(len(keep) / n_tot, 4) if n_tot else 0.0,
@@ -273,13 +312,16 @@ def _print_arm(rep):
     print("  样本 %d 个 ｜ rollout %d 条" % (rep["n_samples"], rep["n_rollouts"]))
     for k in ("mixed", "all_correct", "all_wrong", "degenerate"):
         v = rep["class_counts"].get(k, 0)
-        note = {"mixed": "← 可学，留", "all_correct": "太简单，丢",
-                "all_wrong": "学不动，丢", "degenerate": "组太小，丢"}[k]
+        note = {"mixed": "至少答对一次", "all_correct": "全对 ⇒ 丢",
+                "all_wrong": "四条全错（其中有梯度的仍留）", "degenerate": "组太小，丢"}[k]
         print("    %-12s %4d  %5.1f%%   %s"
               % (k, v, 100 * v / rep["n_samples"] if rep["n_samples"] else 0, note))
     if rep["n_format_broken"]:
         print("    格式坏         %4d（单独计，不算难度）" % rep["n_format_broken"])
-    print("  effective_group_rate（筛前）%.4f" % rep["effective_group_rate_before"])
+    print("  effective_group_rate（组内奖励极差>0，与 probe 同口径）%.4f"
+          % rep["effective_group_rate_before"])
+    print("    其中「四条全错但错得有轻重」%d 条 —— 这些**有梯度**，教的是先把类别选对"
+          % rep["n_all_wrong_but_graded"])
     c = rep["house_cap"]
     if c.get("capped"):
         print("  反集中：每栋限 %d 条，去掉 %d 条 ⇒ top_house_share %.3f"
@@ -411,6 +453,25 @@ def _selftest():
     check("格式坏但仍按难度分类", info["e"]["class"] == "mixed", info["e"]["class"])
     check("pass_rate 算对", info["c"]["pass_rate"] == 0.5)
     check("reward_span 算对", info["c"]["reward_span"] == 2.0)
+
+    # --- ★★ r1b 回归：shaped reward 下「四条全错但错得有轻重」必须留 ---
+    #   首版按 pass_rate==0 一律丢，把每臂 117/125 条有梯度的样本扔了，
+    #   误判"训练数据不足"拦下 r1b。见 EXCLUSION_RULES §4.3。
+    sr = (mk("w1", [-0.8, -0.35, -0.8, -0.35])      # 全错，但类别对/错有区分
+          + mk("w2", [-0.35, -0.35, -0.35, -0.35])  # 全错且全同 ⇒ 真无梯度
+          + mk("w3", [-9.0, -0.35, -0.8, -0.8])     # 含格式坏，仍有梯度
+          + mk("ok1", [1.0, 1.0, 1.0, 1.0])         # 全对且全同
+          + mk("ok2", [1.9, 1.2, 1.5, 1.0]))        # 全对但答案措辞相似度不同
+    si = classify(group_rows(sr))
+    check("★ 全错但错得有轻重 ⇒ 有梯度", si["w1"]["has_gradient"] is True)
+    check("★ 全错但错得有轻重 ⇒ **留**", si["w1"]["keep"] is True)
+    check("★ 它的难度类别仍记作 all_wrong（诊断用）", si["w1"]["class"] == "all_wrong")
+    check("★ 全错且奖励全同 ⇒ 无梯度、丢",
+          si["w2"]["has_gradient"] is False and si["w2"]["keep"] is False)
+    check("含格式坏但有梯度 ⇒ 留", si["w3"]["keep"] is True)
+    check("★ 全对且全同 ⇒ 丢", si["ok1"]["keep"] is False)
+    check("★ 全对但措辞相似度不同 ⇒ 有梯度但**仍丢**（那点梯度只在打磨措辞）",
+          si["ok2"]["has_gradient"] is True and si["ok2"]["keep"] is False)
 
     # --- ★ 复现第 1 轮：272 组只有 39 个 mixed ---
     r1 = []
