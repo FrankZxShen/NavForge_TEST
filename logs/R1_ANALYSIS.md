@@ -79,6 +79,33 @@ D 只能拿到 29 有效步、R 拿到 17，**同时把 85% 的浪费放大 10 �
 
 ---
 
+## 2.5 · ★ 更根本的一条：训练和评测在解不同格式的题
+
+§2 解释了"为什么梯度这么少"，但解释不了"probe 全绿而评测纹丝不动"。
+逐行比对训练 prompt（`nav_dataset.py`）与**当前生效的**评测 prompt
+（`src/eval_utils_gpt_goatbench.py:format_explore_prompt_evolver`，
+由 `explore_step:586` 调用；`format_explore_prompt` 在 600 行被注释）：
+
+| | 训练（打了 0001 之后） | 评测（生效路径） |
+|---|---|---|
+| 索引 | **全局** `choice_index` 0–3 | **各类局部** `enumerate()` |
+| Memory 答案 | `Memory Image i\nAnswer:` | `Memory Image i, Object j\nAnswer:` |
+| Memory 子图 | 无 | 每张带 `Object j: <class>` 裁图 |
+| 目标图（image 类） | prompt 里没有位置 | 插在 `Question:` 之后 |
+| Frontier 标签 | 打 `[Detected Objects]` | `frontier_classes=None` ⇒ 不打 |
+| system 角色 | 全塞进 user 消息 | 真的 system 消息 |
+
+**补丁 0001 修好了塌缩，但用的是改索引口径的办法** —— 等于把旧错配换成了新错配。
+策略学会的是"全局第 k 个"，评测端问的是"本类第 i 个"，Memory 答案还少一个字段。
+
+这类错配的共同特征：**不报错、不掉指标、probe 全绿**，只是训了个用不上的东西。
+已用 `tools.stage_a.prompt_parity` 把两边构造器拉出来逐字对拍并修好（补丁 0002）。
+
+**顺带坐实了 §1 的噪声来源**：`call_openai_api` 硬编码
+`temperature=1.0, top_p=0.95` —— 评测一直在按温度 1.0 采样。
+
+---
+
 ## 3 · 本轮真正站得住的两个结果
 
 **① 补丁 0001 有效（可以进论文）**

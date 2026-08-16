@@ -206,6 +206,25 @@ keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决�
 ⚠ **若筛完每臂不足 300**，那是"配方造不出难点"，须回生成端放量或改配方；
 **不许降 `pass_threshold` 或放宽 `MIN_KEEP_PER_ARM` 把简单样本塞回去。**
 
+### 4.4 ★ 训练 / 评测 prompt 必须逐字一致【后·有据】
+
+```
+判据    tools.stage_a.prompt_parity check --sage-root <SAGE>  退出码 0
+        两侧构造器喂同一组合成候选，图片载荷换占位符后逐行 diff
+        训练侧 verl.utils.nav_dataset.build_nav_prompt          （补丁 0002 抽成模块级）
+        评测侧 src.eval_utils_gpt_goatbench.format_explore_prompt_evolver
+生效    2026-08-16
+依据    ★ 第 1 轮实测：probe 全绿（索引熵 1.968/2.0、lift +0.6）而评测 SR 不动。
+        逐行比对查出六处错配（索引口径 / Memory 答案字段 / 子图 / 目标图位置 /
+        frontier 标签 / system 角色）。补丁 0001 修塌缩时把索引改成全局，
+        本身就是其中一处。
+```
+
+**允许的差异只有一类**：图片内容（训练给路径、评测给 base64）。
+措辞、空白、标点、索引写法一律必须相同 —— "看起来差不多"正是第 1 轮翻车的地方。
+
+⚠ **补丁 0002 取代 0001。** 已打 0001 的 checkout 必须先 `git apply -R` 撤销。
+
 ---
 
 ## 5 · 闸门（判据写死在代码，跑完不许改）
@@ -230,6 +249,7 @@ keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决�
 | **训练有效步数** | ≥ 100 | `train_log` 逐步 `effective_group_rate` 累加 | 【后·有据】§4.3 |
 | **评测确定性** | π_0 两跑逐题相同 | `eval_compare noise` → `deterministic` | 【后·有据】`EVAL_PROTOCOL.md` |
 | **ΔSR 可报性** | \|Δ\| > 噪声地板 且 McNemar p<0.05 | `eval_compare compare` → `verdict` | 【后·有据】同上 |
+| **★ 训练/评测 prompt 对拍** | 逐字一致 | `prompt_parity check` → 退出码 0 | 【后·有据】§4.4 |
 
 > 后四条为第 1 轮结果暴露的缺口，2026-08-16 加入。**第 1 轮的数不追溯适用** ——
 > 第 1 轮 SR 主表按新闸门判为 `INCONCLUSIVE`，见 `paper/rounds/r1/R1_ANALYSIS.md`。

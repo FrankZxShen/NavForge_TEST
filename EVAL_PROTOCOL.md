@@ -33,11 +33,24 @@ python -m tools.stage_a.eval_compare noise \
 
 ## 1 · 确定性（第一优先）
 
+**噪声来源已在代码里坐实**，不再是推测：
+
+```python
+# SAGE/src/eval_utils_gpt_goatbench.py :: call_openai_api
+completion = client.chat.completions.create(
+    model=MODEL_NAME, messages=message_text,
+    temperature=1.0,        # ★ 评测在按 temperature 1.0 采样
+    max_tokens=256, top_p=0.95, ...)
 ```
-eval 侧采样      temperature = 0，do_sample = false，top_p = 1，固定 seed
+
+```
+eval 侧采样      temperature = 0，top_p = 1，固定 seed
 验收             π_0 连跑两次，逐题 outcome 向量按位相同
                  → eval_compare noise 的 deterministic == true
 ```
+
+> ⚠ 改这两个数会改变 π_0 的绝对值 —— **三个策略必须在同一设置下全部重跑**，
+> 不许拿 temperature 1.0 的旧 π_0 跟 temperature 0 的新 π_D 比。
 
 **做不到确定性**（vLLM 数值不确定 / 并行归约顺序）时，退路是：
 
@@ -78,23 +91,56 @@ python -m tools.stage_a.eval_compare compare \
 
 ---
 
-## 3 · 样本量
+## 3 · 样本量 —— ★ 放量 10 倍是免费的（PI 2026-08-16 批准）
+
+`run_goatbench_evaluation.py:97` 是 `scene_data["episodes"][split-1:split]`，
+默认 `split=1` ⇒ **每个场景只跑了第 1 个 episode**。而 `data/goat_bench/val_unseen`
+里 36 个场景**各有 10 个 episode**：
 
 ```
-n = 139（每组）  p ≈ 0.345
-  80% 功效最小可检测差          13.4 pt
-  想测出  8 pt   每臂需  554 题
-  想测出  5 pt   每臂需 1417 题
-  想测出  3 pt   每臂需 3937 题
+全 36 场景 × 10 ep   2669 subtask   object 991 ｜ description 856 ｜ image 822
+held-out 18 × 10 ep  1334 subtask   object 522 ｜ description 420 ｜ image 392
+discovery 18 × 10 ep 1335 subtask
 ```
+
+```
+最小可检测效应（80% 功效）
+  n= 139（现在，ep0）           13.4 pt
+  n= 812（held-out desc+image）  6.0 pt      ← 本轮主表
+  n=1334（held-out 全类型）      5.0 pt
+```
+
+**不需要新数据、不改协议，只是 `--split 1 … --split 10` 各跑一遍。**
+
+批准的评测预算：
+
+```
+held-out   1334 题 × {π_0, π_0 复跑, π_D, π_R} = 5336 subtask
+discovery   139 题 × {π_0, π_D, π_R}           =  417 subtask（仅诊断，仍只跑 ep0）
+```
+
+π_0 跑两遍是为了测噪声地板（§1），**不是冗余**。
 
 ```bash
-python -m tools.stage_a.eval_compare power --n 139 --p 0.345
+python -m tools.stage_a.eval_compare power --n 812 --p 0.25
 ```
 
-**行动项**：先查清 GOAT-Bench 在现有 HM3D 切分下可用 episode 的上限，
-把 held-out 扩到能测出 5 pt 的量级。做不到就在论文里明写功效上限，
-**并且不要把 SR 当主结果**（见 `R1_ANALYSIS.md §3②`）。
+---
+
+## 3.5 · ★ 主表口径（第 2 轮，PI 2026-08-16 定）
+
+第 2 轮训练数据只含 **description + image**，object 停训。因此：
+
+```
+主表     held-out · description + image · n = 812      ← 唯一结论来源
+对照表   held-out · object · n = 522                   ← 未训练类别，做泛化/遗忘对照
+目标     π_D − π_0 > 噪声地板 且 McNemar p < 0.05
+        （"达到或超过 SAGE 的效果" = 超过我们自己的 π_0；同骨干、同流水线、
+          唯一变量是课程。SAGE 论文数若拿到，另起一行作文献参照并注明骨干不同。）
+```
+
+object 这一列是**免费的诊断**：训练只碰 desc/image，object 若同步下滑 ⇒ 灾难性遗忘；
+若持平 ⇒ 学到的东西没有破坏原有能力。两种结果都要如实报。
 
 ---
 
