@@ -205,27 +205,64 @@ verify() {
 import json, glob, os, sys, collections
 P = sys.argv[1]; bad = 0; stat = {}
 for a in ("D", "R"):
-    goals, eps = [], 0
+    goals, fmts, eps = [], [], 0
+    n_img, n_img_distinct, n_crop, n_crop_goal = 0, 0, 0, 0
     for f in glob.glob(f"{P}/CG-DATA-HD-{a}-*/eps_*/seed_*/seed_*.json"):
         try:
-            goals.append(json.load(open(f))["objectgoal"]); eps += 1
+            d = json.load(open(f))
         except Exception:
-            pass
+            continue
+        # ★ 第2轮起 objectgoal 对 description/image 轮次是空串（防止 NavDataset
+        #   凭空拼出 object 类样本），目标名看 goal_name。
+        goals.append(d.get("goal_name") or d.get("objectgoal") or "?")
+        fmts.append(d.get("task_format", "?"))
+        eps += 1
+        if d.get("image_goal"):
+            n_img += 1
+            n_img_distinct += int(bool((d.get("image_goal_info") or {})
+                                       .get("distinct_from_terminal")))
+        n_crop += int(d.get("n_object_crops") or 0)
+        n_crop_goal += int(d.get("n_object_crops_are_goal") or 0)
     if not goals:
         print(f"  [FAIL] {a} 臂一个 episode 都没有"); bad = 1; continue
     c = collections.Counter(goals)
     share = c.most_common(1)[0][1] / len(goals)
-    stat[a] = (eps, len(c), share)
+    fc = collections.Counter(fmts)
+    stat[a] = {"episodes": eps, "n_goals": len(c),
+               "top_goal_share": round(share, 4),
+               "task_format": dict(fc),
+               "n_image_goal": n_img, "n_image_goal_distinct": n_img_distinct,
+               "n_object_crops": n_crop, "n_object_crops_are_goal": n_crop_goal}
     mark = "OK  " if share <= 0.35 else "FAIL"
     print(f"  [{mark}] {a}: {eps} episode ｜ {len(c)} 个目标 ｜ top_goal_share {share:.3f} ≤ 0.35")
     if share > 0.35:
         bad = 1
+    print(f"         题面 {dict(fc)}")
+    if n_img:
+        # ★ 目标图与终点同视角 ⇒ 题目退化成「找一模一样的图」（EXCLUSION_RULES §3.4）
+        r = n_img_distinct / n_img
+        m = "OK  " if r >= 0.90 else "WARN"
+        print(f"  [{m}] {a}: image goal 异视角 {n_img_distinct}/{n_img} = {r:.2f} ≥ 0.90")
+    if n_crop:
+        print(f"         Object 0 裁图 {n_crop} 张，其中命中目标 {n_crop_goal}"
+              f" ({n_crop_goal/n_crop:.2f})")
 if len(stat) == 2:
-    d, r = stat["D"][0], stat["R"][0]
+    d, r = stat["D"]["episodes"], stat["R"]["episodes"]
     skew = abs(d - r) / max(d, r) if max(d, r) else 0
     mark = "OK  " if skew <= 0.10 else "WARN"
     print(f"  [{mark}] 两臂 episode 数 {d} vs {r}（差 {skew:.1%}；>10% 需在论文里报告）")
-json.dump({"schema": "navforge.render_verify.v1", "per_arm": stat},
+    # ★ 两臂的题面类型配比必须一致，否则 D/R 的差可能只是「练了哪类题」
+    fd, fr = stat["D"]["task_format"], stat["R"]["task_format"]
+    keys = sorted(set(fd) | set(fr))
+    worst = 0.0
+    for k in keys:
+        pd_ = fd.get(k, 0) / max(d, 1); pr_ = fr.get(k, 0) / max(r, 1)
+        worst = max(worst, abs(pd_ - pr_))
+    m = "OK  " if worst <= 0.05 else "FAIL"
+    print(f"  [{m}] ★ 两臂题面类型配比最大偏差 {worst:.3f} ≤ 0.05  D={fd} R={fr}")
+    if worst > 0.05:
+        bad = 1
+json.dump({"schema": "navforge.render_verify.v2", "per_arm": stat},
           open(os.path.join(P, "render_verify.json"), "w"), ensure_ascii=False, indent=2)
 sys.exit(bad)
 PYX
