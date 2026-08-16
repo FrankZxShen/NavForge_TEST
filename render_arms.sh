@@ -36,7 +36,7 @@ CONDA_ENV="${CONDA_ENV:-holodeck-mac}"
 FOV=120                 # 三视角要平铺 360°；90 会留 90° 盲区（卡 21）
 PX=512                  # 对齐 SAGE
 SEEDS="${SEEDS:-0 1}"   # 每栋几个 seed
-# ★ 第 2 轮：题面类型按 seed 分（PI 2026-08-16 定：只训 description + image，
+# ★ r1b：题面类型按 seed 分（PI 2026-08-16 定：只训 description + image，
 #   停掉 object —— object 是裸模型已答得最好的一类，最没有可训空间；
 #   停掉后它在评测里自动成为干净的"未训练对照类"）。
 #   seed 0 → description ｜ seed 1 → imagegoal，比例≈评测的 420:392。
@@ -212,7 +212,7 @@ for a in ("D", "R"):
             d = json.load(open(f))
         except Exception:
             continue
-        # ★ 第2轮起 objectgoal 对 description/image 轮次是空串（防止 NavDataset
+        # ★ r1b 起 objectgoal 对 description/image 轮次是空串（防止 NavDataset
         #   凭空拼出 object 类样本），目标名看 goal_name。
         goals.append(d.get("goal_name") or d.get("objectgoal") or "?")
         fmts.append(d.get("task_format", "?"))

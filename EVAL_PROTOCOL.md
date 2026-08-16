@@ -127,9 +127,9 @@ python -m tools.stage_a.eval_compare power --n 812 --p 0.25
 
 ---
 
-## 3.5 · ★ 主表口径（第 2 轮，PI 2026-08-16 定）
+## 3.5 · ★ 主表口径（r1b，PI 2026-08-16 定）
 
-第 2 轮训练数据只含 **description + image**，object 停训。因此：
+r1b 训练数据只含 **description + image**，object 停训。因此：
 
 ```
 主表     held-out · description + image · n = 812      ← 唯一结论来源
@@ -180,4 +180,4 @@ held-out  18   只评测
 ```
 
 > 诚实边界：**第 1 轮的 recipe 已基于全部 36 场景生成**，故第 1 轮 held-out
-> 仅排除"课程直接针对这些房子"这一层。**第 2 轮起归因只用 discovery。**
+> 仅排除"课程直接针对这些房子"这一层。**下一轮真正的闭环迭代起，归因只用 discovery。**

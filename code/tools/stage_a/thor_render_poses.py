@@ -1595,7 +1595,7 @@ def main():
     ap.add_argument("--goal-format", default="objectgoal",
                     choices=("objectgoal", "description", "imagegoal"),
                     help="题面类型，逐字复刻评测端（goal_specs）。"
-                         "★ 第 2 轮只用 description / imagegoal，object 停训")
+                         "★ r1b 只用 description / imagegoal，object 停训")
     ap.add_argument("--no-face-goal-at-end", action="store_true",
                     help="终点沿用行进方向（卡 25 之前的老行为，**只用于对照**）")
     ap.add_argument("--max-view-dist-m", type=float, default=8.0,

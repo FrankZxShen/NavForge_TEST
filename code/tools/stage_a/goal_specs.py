@@ -4,7 +4,7 @@
 # 为什么单独一个模块
 
 第 1 轮的训练数据 100% 是 object 类，而 GOAT-Bench 评测是 object/description/image
-三类均分。PI 2026-08-16 决定第 2 轮**只训 description + image，停掉 object** ——
+三类均分。PI 2026-08-16 决定 r1b **只训 description + image，停掉 object** ——
 object 恰是裸模型已经答得最好的一类（held-out 40–47%），最没有可训空间；
 停掉之后它自动变成一个干净的**未训练对照类**。
 
@@ -402,7 +402,7 @@ def _selftest():
     check("★ 5 个规格里只有 1 个可用", len(good) == 1, [g["object_name"] for g in good])
     check("可用的是沙发", good[0]["object_name"] == "sectional_sofa")
 
-    # --- ★ 资产标注源（第 2 轮实际用的那条路）---
+    # --- ★ 资产标注源（r1b 实际用的那条路）---
     anno = {"aaa": "A brass candle holder with three arms.",
             "bbb": "A globe of the world.",
             "ccc": "A globe of the world.",          # 与 bbb 撞描述
