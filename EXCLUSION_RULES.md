@@ -133,7 +133,52 @@ offset ≤ 0.05 m : 82 栋      offset ≥ 0.15 m : 11 栋      中间：0 栋
 理由    卡 24–26 那批数据就是静默退回看不见的目标产生的
 ```
 
-### 3.3 相机高度不变量【后·有据】
+### 3.3 ★ description 目标的唯一性【后·有据】（第 2 轮起）
+
+```
+判据    描述取自 objathor annotations.json.gz[assetId]["description"]，且三条同时成立：
+          1. 该 assetId 在这栋房子里只出现一次
+          2. 没有别的 assetId 带着同一条描述
+          3. 同 base_name 的实例只有一个
+代码    goal_specs.py:describe_by_asset
+        thor_render_poses.py 把合格名字作为 allowed_names 交给 choose_goal_and_view
+生效    2026-08-16
+依据    描述不唯一 ⇒ 题面病态（"找那个黄铜烛台"而房里有三个），
+        评测按单一目标判成功，训练却在教一个指不清的东西
+实测    第 1 轮 147 个「确实可见」的目标里 74 个（50%）有唯一描述；
+        每栋中位 17 个可用目标，74 栋无一落空
+```
+
+> ★ **换过一次源，记下来免得再走弯路。** 先用的是 Holodeck 自己的
+> `object_selection_plan[room][obj]["description"]`，行不通：那份规格只覆盖
+> floor / wall 物体，而 THOR 的 `instance_detections2D` 在 Holodeck 房子上
+> **只报小物件**（kinematic 家具一个都不报）。第 1 轮实际选中的 147 个目标
+> 100% 是小物件，与规格表交集为 **0**。
+>
+> 这条同时解释了 README 的已知缺陷「`scene_graph_text` 覆盖率 ~45%」——
+> 整条 episode 的标签词表常常只有 4–5 个名字。**这是数据的既有性质，
+> 第 1 轮同样如此**，不是第 2 轮新引入的。
+
+⚠ **描述与物体名可能不一致，以描述为准。** 实测有一条 Holodeck 命名
+`55 inch flat screen tv`、而资产标注是 `Black computer monitor with a cartoon…`。
+描述说的是**这块 mesh 长什么样**，物体名只是 Holodeck 摆放时贴的标签 ——
+题面问的是"长成这样的那个东西"，所以描述才是对的那个。
+但由此可知：**description 题和 object 题在同一个物体上可能指向不同的语义**，
+论文里不能把两类的分数直接相加当"同一种能力"。
+
+### 3.4 ★ image goal 必须与终点异视角【后·有据】（第 2 轮起）
+
+```
+判据    目标图视角与终点位姿的「相对目标方位角」之差 ≥ 60°
+代码    thor_render_poses.py:render_goal_image(min_bearing_sep_deg=60)
+        落盘 image_goal_info.distinct_from_terminal，退化情况可统计不静默
+生效    2026-08-16
+依据    评测的目标图来自 GOAT 自带 view_points，与智能体接近路线无关
+        （logger_goatbench.py:526-533）。若拿终点正前那张当目标图，
+        题目退化成「找一张和给定图一模一样的图」，不理解物体也能做对。
+```
+
+### 3.5 相机高度不变量【后·有据】
 
 ```
 判据    camera.y − 原始可达点.y == 0.599 ± 0.01
@@ -250,6 +295,9 @@ keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决�
 | **评测确定性** | π_0 两跑逐题相同 | `eval_compare noise` → `deterministic` | 【后·有据】`EVAL_PROTOCOL.md` |
 | **ΔSR 可报性** | \|Δ\| > 噪声地板 且 McNemar p<0.05 | `eval_compare compare` → `verdict` | 【后·有据】同上 |
 | **★ 训练/评测 prompt 对拍** | 逐字一致 | `prompt_parity check` → 退出码 0 | 【后·有据】§4.4 |
+| **description 目标唯一** | 三条判据全过 | `goal_specs.describe_by_asset` | 【后·有据】§3.3 |
+| **image goal 异视角** | 方位角差 ≥ 60° | `render_goal_image` | 【后·有据】§3.4 |
+| **两臂题面类型分布** | 逐类相同 | seed 0=description / seed 1=imagegoal（写死） | 【前】 |
 
 > 后四条为第 1 轮结果暴露的缺口，2026-08-16 加入。**第 1 轮的数不追溯适用** ——
 > 第 1 轮 SR 主表按新闸门判为 `INCONCLUSIVE`，见 `paper/rounds/r1/R1_ANALYSIS.md`。
