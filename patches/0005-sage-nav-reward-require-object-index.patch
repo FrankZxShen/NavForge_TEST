@@ -1,6 +1,6 @@
 对齐评测端的响应解析：Memory 答案必须带 ", Object j"。
 评测 explore_step 要求 snapshot_match AND object_match，缺 Object 就解析失败→重试3次→None。
-配合补丁 0002 使用。
+配合补丁 0004 使用。
 
 diff --git a/SAGE/Evolution/examples/reward_function/nav_v1.py b/SAGE/Evolution/examples/reward_function/nav_v1.py
 index 36ed584..b99a9e5 100644

@@ -22,7 +22,7 @@
 两边的构造器都拿出来，喂**同一组合成候选**，把图片载荷换成 `<IMG:name>`
 占位符后拼成纯文本，再逐行 diff。
 
-    训练侧  verl.utils.nav_dataset.build_nav_prompt      （补丁 0002 抽成模块级函数）
+    训练侧  verl.utils.nav_dataset.build_nav_prompt      （补丁 0004 抽成模块级函数）
     评测侧  src.eval_utils_gpt_goatbench.format_explore_prompt_evolver
 
 评测侧是 `(text,)` / `(text, b64)` 的元组序列，训练侧是 `{"type": ...}` 的字典
@@ -100,7 +100,7 @@ def load_train_builder(sage_root):
     mod = _load(p, "_nf_nav_dataset")
     if not hasattr(mod, "build_nav_prompt"):
         raise ImportError(
-            "nav_dataset.py 里没有 build_nav_prompt —— 补丁 0002 没打。\n"
+            "nav_dataset.py 里没有 build_nav_prompt —— 补丁 0004 没打。\n"
             "  没有它就无法对拍，而不对拍就会重演第 1 轮。")
     return mod
 
@@ -415,7 +415,7 @@ def _selftest():
         try:
             load_train_builder(w); check_("缺 build_nav_prompt 要报错", False)
         except ImportError as e:
-            check_("缺 build_nav_prompt 要报错", "补丁 0002" in str(e))
+            check_("缺 build_nav_prompt 要报错", "补丁 0004" in str(e))
         try:
             load_train_builder(os.path.join(w, "nope"))
             check_("路径不存在要报错", False)

@@ -922,7 +922,7 @@ def pick_crop_object(boxes, goal_name):
     """这张图里 `Object 0` 该裁谁。
 
     ★ 目标可见就必须裁目标 —— 终点正前那张是 Memory 题的答案，`Object 0` 就是
-    导航目标本身，答错物体在评测里等于走错地方（补丁 0003 按 −0.5 计）。
+    导航目标本身，答错物体在评测里等于走错地方（补丁 0005 按 −0.5 计）。
     目标不在画面里，就取面积最大的那个，当干扰项。
     """
     if goal_name and goal_name in boxes:
@@ -1151,7 +1151,7 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
 
             # ★ 每张图都配一个 Object 0 裁图 —— 评测端每张 Memory 图都带
             #   `Object j: <class>` + 裁图，训练不带就凑不出可解析的答案格式
-            #   （补丁 0002/0003）。目标可见就裁目标，否则裁最大的那个当干扰。
+            #   （补丁 0004/0005）。目标可见就裁目标，否则裁最大的那个当干扰。
             vdict = {"filename": fname, "rotation_deg": deg, "yaw": round(yaw, 2),
                      "all_2d_labels": sorted(centers),
                      "scene_graph_text": scene_graph_text(centers)}

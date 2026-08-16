@@ -256,7 +256,7 @@ keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决�
 ```
 判据    tools.stage_a.prompt_parity check --sage-root <SAGE>  退出码 0
         两侧构造器喂同一组合成候选，图片载荷换占位符后逐行 diff
-        训练侧 verl.utils.nav_dataset.build_nav_prompt          （补丁 0002 抽成模块级）
+        训练侧 verl.utils.nav_dataset.build_nav_prompt          （补丁 0004 抽成模块级）
         评测侧 src.eval_utils_gpt_goatbench.format_explore_prompt_evolver
 生效    2026-08-16
 依据    ★ 第 1 轮实测：probe 全绿（索引熵 1.968/2.0、lift +0.6）而评测 SR 不动。
@@ -268,7 +268,7 @@ keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决�
 **允许的差异只有一类**：图片内容（训练给路径、评测给 base64）。
 措辞、空白、标点、索引写法一律必须相同 —— "看起来差不多"正是第 1 轮翻车的地方。
 
-⚠ **补丁 0002 取代 0001。** 已打 0001 的 checkout 必须先 `git apply -R` 撤销。
+⚠ **补丁 0004 取代 0001。** 已打 0001 的 checkout 必须先 `git apply -R` 撤销。
 
 ---
 
@@ -341,3 +341,54 @@ keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决�
 
 渲染级排除（§3）与归因级排除（§4）的逐条计数，见各轮
 `paper/rounds/rN/exclusions.json`。
+
+---
+
+## 8 · 第 2 轮的排除记账
+
+**房子沿用第 1 轮筛后裁齐的同一批 37+37 栋** —— 只换题面类型，
+生成端与健康筛不重跑，`§2.1–2.4` 的账原样继承。本轮新增的只有渲染级。
+
+```
+                                        D 臂            R 臂
+每臂房子 × 2 seed（目标 episode）         74              74
+  渲不出 image goal（§3.4）              −4              −8
+  轨迹太短（§3.1，【前】）                 −3              −0
+  无唯一描述（§3.3）                      −1              −0
+  正对着都拍不到（§3.2，【前】）            −1              −0
+渲染成功                                 69              66
+  逐题面裁齐（balance_arms，seed 47）     −6              −3
+──────────────────────────────────────────────────────
+最终每臂                                 63              63    逐题面精确相等
+  train  description 27 ｜ imagegoal 22
+  val    description  7 ｜ imagegoal  7
+视角帧                            train 1857 / val 483   train 1878 / val 444
+Object 0 裁图                     train 1379 / val 355   train 1344 / val 299
+image_goal 图                     train   22 / val   7   train   22 / val   7
+房子数                            train 30 / val 7       train 29 / val 7
+```
+
+**必须在论文里报的不对称**（与 `§2.1` 的生成成功率不对称同源）：
+
+```
+渲染失败    D 5 ｜ R 8          —— 但成因完全不同
+  D：4 image goal + 3 轨迹太短 + 1 无唯一描述 + 1 正对拍不到
+  R：8 image goal，其余全 0
+```
+
+D 的失败散布在四种成因上，R 全部集中在 image goal。
+`balance_arms` 只抹平了它对训练预算的影响，**成因差异本身是关于配方的事实**。
+
+**其他要报的数**：
+
+```
+image goal 异视角率（§3.4）   D 25/29 = 0.86 ⚠ ｜ R 27/29 = 0.93
+  D 略低于 0.90 —— 4 栋房子在目标附近找不到方位角差 ≥60° 的可达点。
+  已逐条落盘 image_goal_info.distinct_from_terminal，可统计、不静默。
+  ★ 下一轮把 render_goal_image 的搜索半径从 4.0 m 放宽到 8.0 m
+    （与 find_view_pose 一致，终点位姿按构造必在 8 m 内可见 ⇒ 不会再渲不出），
+    但**本轮不改** —— 改了指纹就变，已渲的 126 个 episode 全部作废。
+
+★ 终点正前（Memory 答案图）的 Object 0 = 目标物体   126/126
+  这条是硬要求：补丁 0005 下选错 Object 记 −0.5，答案图的裁图必须就是导航目标。
+```

@@ -1,6 +1,6 @@
 从 0001 之前的原始 SAGE 出发，一步到位对齐评测 prompt。
 ★ 本补丁取代 0001 —— 若已打 0001，先 git apply -R 撤掉再打本补丁。
-★ 必须与 0003（reward 要求 Object 索引）一起打。
+★ 必须与 0005（reward 要求 Object 索引）一起打。
 验收：python -m tools.stage_a.prompt_parity check --sage-root $SAGE  → 退出码 0
 
 --- a/SAGE/Evolution/verl/utils/nav_dataset.py	2026-08-16 11:51:46

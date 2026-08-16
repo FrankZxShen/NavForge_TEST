@@ -9,6 +9,18 @@
 |---|---|---|
 | `0001-sage-navdataset-global-choice-index.patch` | **已应用** | **PI 2026-08-11 批准** |
 | `0002-sage-decision-recorder.patch` | 待应用（A100） | **PI 2026-08-13 批准** |
+| `0004-sage-navdataset-prompt-parity-with-eval.patch` | 待应用（A100） | **PI 2026-08-16 批准** |
+| `0005-sage-nav-reward-require-object-index.patch` | 待应用（A100） | **PI 2026-08-16 批准** |
+
+> ⚠ **0004 取代 0001。** 0001 为修「答案恒为 index 0」把候选编号改成了全局，
+> 而评测端用的是各类局部编号 —— 修好了塌缩却换来新的训练/评测错配。
+> 已打 0001 的 checkout 必须先 `git apply -R patches/0001-...` 再打 0004。
+> **0004 与 0005 必须一起打**：0004 让 GT 变成 `Memory Image i, Object j`，
+> 而 0005 才让 reward 认这种格式（否则一律判 −10）。
+> 验收：`python -m tools.stage_a.prompt_parity check --sage-root $SAGE` 退出码 0。
+>
+> ★ 编号跳过 0003：早先我把这两个补丁误编成 0002/0003，与既有的
+> `0002-sage-decision-recorder` 撞号。**已重编为 0004/0005，编号不复用。**
 
 ---
 
