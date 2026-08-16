@@ -68,6 +68,28 @@ def nav_instruction(question):
     )
 
 
+def resolve_object_crops(memory_imgs):
+    """Fill in object_crop_path / object_name from the view metadata.
+
+    The renderer writes the crop as a bare filename next to the view image
+    (`point_3_obj0.png` beside `point_3.png`), so resolve it against that
+    image's directory and drop it if the file is missing -- a memory image
+    with no crop falls back to the [Detected Objects] branch, which is what
+    the eval builder does for a snapshot without crops.
+    """
+    for img in memory_imgs:
+        meta = img.get("meta") or {}
+        crop = img.get("object_crop_path") or meta.get("object_crop")
+        if crop and not os.path.isabs(crop):
+            crop = os.path.join(os.path.dirname(img.get("path", "")), crop)
+        if crop and not os.path.exists(crop):
+            crop = None
+        img["object_crop_path"] = crop
+        if crop and not img.get("object_name"):
+            img["object_name"] = meta.get("object_name", "")
+    return memory_imgs
+
+
 def build_nav_prompt(question, frontier_imgs, memory_imgs, answer,
                      exp_section="", image_goal_path=None):
     """Build the training prompt.
@@ -122,7 +144,10 @@ def build_nav_prompt(question, frontier_imgs, memory_imgs, answer,
             content.append({"type": "image", "image": img["path"]})
             images_list.append(img["path"])
             meta = img.get("meta") or {}
-            crop = img.get("object_crop_path") or meta.get("object_crop")
+            # Path resolution and existence checks belong to the caller
+            # (resolve_object_crops); this builder is a pure function of its
+            # inputs so prompt_parity can diff it against the eval builder.
+            crop = img.get("object_crop_path")
             if crop:
                 name = img.get("object_name") or meta.get("object_name", "")
                 content.append({"type": "text", "text": f"Object 0: {name}"})
@@ -359,9 +384,15 @@ class NavDataset(Dataset):
                         # Image-goal episodes carry a rendered view of the target.
                         # Eval puts it right after the Question; so must training.
                         # Relative paths resolve against the episode directory.
+                        # The renderer writes image_goal.png into the seed dir
+                        # (one goal view per path_seed), so resolve there first.
                         image_goal_path = data.get("image_goal") or None
                         if image_goal_path and not os.path.isabs(image_goal_path):
-                            image_goal_path = os.path.join(eps_path, image_goal_path)
+                            for _base in (seed_path, eps_path):
+                                _p = os.path.join(_base, image_goal_path)
+                                if os.path.exists(_p):
+                                    image_goal_path = _p
+                                    break
                         if image_goal_path and not os.path.exists(image_goal_path):
                             image_goal_path = None
 
@@ -567,7 +598,7 @@ class NavDataset(Dataset):
         sys_prompt, content, images_list, ground_truth = build_nav_prompt(
             question=sample['generated_question'],
             frontier_imgs=frontier_imgs,
-            memory_imgs=memory_imgs,
+            memory_imgs=resolve_object_crops(memory_imgs),
             answer=sample.get('answer', ''),
             exp_section=exp_section,
             image_goal_path=sample.get('image_goal_path'),

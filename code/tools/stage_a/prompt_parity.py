@@ -70,21 +70,19 @@ class _Any:
 
 
 def _stub(names):
-    """给装不上的重依赖打桩。评测构造器本身不碰网络，但模块顶层 import 会。"""
+    """给重依赖打桩。评测构造器本身不碰网络，但模块顶层 `import openai` 会。
+
+    ★ 无条件替换，不做"装不上才打桩" —— 环境里装着**旧版** openai（没有
+    `OpenAI` 类）时，那种判断会放行然后在 `from openai import OpenAI` 炸掉。
+    对拍只需要纯函数，真 SDK 在与不在都不该影响结果。
+    """
     import types
-    stubbed = []
     for n in names:
-        if n in sys.modules:
-            continue
-        try:
-            importlib.import_module(n)
-        except Exception:
-            m = types.ModuleType(n)
-            m.__getattr__ = lambda _k: _Any()
-            m.OpenAI = _Any
-            sys.modules[n] = m
-            stubbed.append(n)
-    return stubbed
+        m = types.ModuleType(n)
+        m.__getattr__ = lambda _k: _Any()
+        m.OpenAI = _Any
+        sys.modules[n] = m
+    return list(names)
 
 
 def _load(path, name):

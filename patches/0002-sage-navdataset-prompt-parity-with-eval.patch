@@ -1,12 +1,15 @@
 从 0001 之前的原始 SAGE 出发，一步到位对齐评测 prompt。
 ★ 本补丁取代 0001 —— 若已打 0001，先 git apply -R 撤掉再打本补丁。
+★ 必须与 0003（reward 要求 Object 索引）一起打。
+验收：python -m tools.stage_a.prompt_parity check --sage-root $SAGE  → 退出码 0
 
 --- a/SAGE/Evolution/verl/utils/nav_dataset.py	2026-08-16 11:51:46
-+++ b/SAGE/Evolution/verl/utils/nav_dataset.py	2026-08-16 11:51:46
-@@ -14,6 +14,137 @@
++++ b/SAGE/Evolution/verl/utils/nav_dataset.py	2026-08-16 12:45:54
+@@ -13,7 +13,163 @@
+ from PIL import Image
  from collections import defaultdict
  import hashlib
- 
++
 +
 +# ---------------------------------------------------------------------------
 +# Prompt builder -- must stay byte-identical to the evaluation prompt.
@@ -59,6 +62,28 @@
 +        "Memory Image 1, Object 2\nAnswer: The mug is on the kitchen counter.\n"
 +        "Now return your response\n"
 +    )
++
++
++def resolve_object_crops(memory_imgs):
++    """Fill in object_crop_path / object_name from the view metadata.
++
++    The renderer writes the crop as a bare filename next to the view image
++    (`point_3_obj0.png` beside `point_3.png`), so resolve it against that
++    image's directory and drop it if the file is missing -- a memory image
++    with no crop falls back to the [Detected Objects] branch, which is what
++    the eval builder does for a snapshot without crops.
++    """
++    for img in memory_imgs:
++        meta = img.get("meta") or {}
++        crop = img.get("object_crop_path") or meta.get("object_crop")
++        if crop and not os.path.isabs(crop):
++            crop = os.path.join(os.path.dirname(img.get("path", "")), crop)
++        if crop and not os.path.exists(crop):
++            crop = None
++        img["object_crop_path"] = crop
++        if crop and not img.get("object_name"):
++            img["object_name"] = meta.get("object_name", "")
++    return memory_imgs
 +
 +
 +def build_nav_prompt(question, frontier_imgs, memory_imgs, answer,
@@ -115,7 +140,10 @@
 +            content.append({"type": "image", "image": img["path"]})
 +            images_list.append(img["path"])
 +            meta = img.get("meta") or {}
-+            crop = img.get("object_crop_path") or meta.get("object_crop")
++            # Path resolution and existence checks belong to the caller
++            # (resolve_object_crops); this builder is a pure function of its
++            # inputs so prompt_parity can diff it against the eval builder.
++            crop = img.get("object_crop_path")
 +            if crop:
 +                name = img.get("object_name") or meta.get("object_name", "")
 +                content.append({"type": "text", "text": f"Object 0: {name}"})
@@ -133,7 +161,7 @@
 +                ground_truth = f"Memory Image {i}, Object 0\nAnswer: {answer}"
 +    else:
 +        content.append({"type": "text", "text": "\nNo Memory Images available.\n"})
-+
+ 
 +    content.append({"type": "text", "text": nav_instruction(question)})
 +    return NAV_SYS_PROMPT, content, images_list, ground_truth
 +
@@ -141,16 +169,22 @@
  class NavDataset(Dataset):
      def __init__(self, data_path, tokenizer, processor, max_prompt_length=1024, split='train', val_ratio=0.2, rollout_ratio=0.5, usage_ratio=1.0, use_three_images: bool = False):
          self.data_path = data_path
-@@ -225,11 +356,21 @@
+@@ -225,11 +381,27 @@
                          else:
                              answer = data.get("answer", "")
  
 +                        # Image-goal episodes carry a rendered view of the target.
 +                        # Eval puts it right after the Question; so must training.
 +                        # Relative paths resolve against the episode directory.
++                        # The renderer writes image_goal.png into the seed dir
++                        # (one goal view per path_seed), so resolve there first.
 +                        image_goal_path = data.get("image_goal") or None
 +                        if image_goal_path and not os.path.isabs(image_goal_path):
-+                            image_goal_path = os.path.join(eps_path, image_goal_path)
++                            for _base in (seed_path, eps_path):
++                                _p = os.path.join(_base, image_goal_path)
++                                if os.path.exists(_p):
++                                    image_goal_path = _p
++                                    break
 +                        if image_goal_path and not os.path.exists(image_goal_path):
 +                            image_goal_path = None
 +
@@ -163,7 +197,7 @@
                              "retrieved_experience": retrieved_experience,
                              "y_idx": idx_y,
                              "target_idx": target_idx,
-@@ -382,9 +523,13 @@
+@@ -382,9 +554,13 @@
                  drop_idx = random.choice(non_answer_indices)
                  candidates.pop(drop_idx)
          
@@ -179,7 +213,7 @@
          # Split into categories for prompt display
          frontier_imgs = []
          memory_imgs = []
-@@ -393,20 +538,16 @@
+@@ -393,20 +569,16 @@
                  frontier_imgs.append(c)
              else:
                  memory_imgs.append(c)
@@ -210,7 +244,7 @@
          retrieved_experience = sample.get('retrieved_experience', 'None')
  
          # Logic to determine add_exp based on rollout_ratio
-@@ -423,76 +564,22 @@
+@@ -423,76 +595,22 @@
          else:
               exp_section = ""
  
@@ -228,7 +262,7 @@
 +        sys_prompt, content, images_list, ground_truth = build_nav_prompt(
 +            question=sample['generated_question'],
 +            frontier_imgs=frontier_imgs,
-+            memory_imgs=memory_imgs,
++            memory_imgs=resolve_object_crops(memory_imgs),
 +            answer=sample.get('answer', ''),
 +            exp_section=exp_section,
 +            image_goal_path=sample.get('image_goal_path'),

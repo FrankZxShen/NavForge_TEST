@@ -22,19 +22,51 @@ REWARD_NAME = "nav"
 REWARD_TYPE = "batch"
 
 
+# ---------------------------------------------------------------------------
+# The accepted formats are dictated by the evaluator, not by this file.
+#
+#   src/eval_utils_gpt_goatbench.py :: explore_step
+#       snapshot_match = re.search(r"(?:Snapshot|Memory Image)\s+(\d+)", ...)
+#       object_match   = re.search(r"Object\s+(\d+)", ...)
+#       if snapshot_match and object_match:   -> memory answer
+#       elif frontier_match:                  -> frontier answer
+#       else: response.split(",")[0].strip().split(" ")   -> ValueError, retry
+#
+# A memory answer WITHOUT "Object j" therefore does not parse at all: it fails
+# the split, retries three times and yields None.  Rewarding "Memory Image i"
+# during training taught the policy to emit exactly what the benchmark throws
+# away -- that is the abort_parse bucket (round 0: 55/278 = 19.8%).
+#
+# These patterns are deliberately a little STRICTER than the evaluator (they
+# also require the "\nAnswer:" / "\nReason:" line the prompt asks for).  Being
+# stricter is safe: everything rewarded here is certainly parseable at eval.
+# Being looser would not be.
+# ---------------------------------------------------------------------------
+FRONTIER_FORMAT = re.compile(r"Frontier\s+Image\s+\d+\s*\n\s*Reason:", re.IGNORECASE)
+MEMORY_FORMAT = re.compile(
+    r"Memory\s+Image\s+\d+\s*,\s*Object\s+\d+\s*\n\s*Answer:", re.IGNORECASE)
+
+FRONTIER_CHOICE = re.compile(r"Frontier\s+Image\s+(\d+)", re.IGNORECASE)
+MEMORY_CHOICE = re.compile(
+    r"Memory\s+Image\s+(\d+)\s*,\s*Object\s+(\d+)", re.IGNORECASE)
+
+
+def parse_choice(text: str):
+    """-> ("memory", image_idx, object_idx) | ("frontier", image_idx, None) | None"""
+    m = MEMORY_CHOICE.search(text)
+    if m:
+        return ("memory", int(m.group(1)), int(m.group(2)))
+    f = FRONTIER_CHOICE.search(text)
+    if f:
+        return ("frontier", int(f.group(1)), None)
+    return None
+
+
 def format_reward(response: str) -> float:
     # Check for strict format:
     # 1. "Frontier Image i\nReason:..."
-    # 2. "Memory Image i\nAnswer:..."
-    
-    # Using regex to match start of string or newline, allowing for whitespace flexibility
-    # We look for "Frontier Image <num>" followed by newline and "Reason:"
-    frontier_pattern = re.compile(r"Frontier\s+Image\s+\d+\s*\n\s*Reason:", re.IGNORECASE)
-    
-    # We look for "Memory Image <num>" followed by newline and "Answer:"
-    memory_pattern = re.compile(r"Memory\s+Image\s+\d+\s*\n\s*Answer:", re.IGNORECASE)
-    
-    if frontier_pattern.search(response) or memory_pattern.search(response):
+    # 2. "Memory Image i, Object j\nAnswer:..."
+    if FRONTIER_FORMAT.search(response) or MEMORY_FORMAT.search(response):
         return 1.0
     return 0.0
 
@@ -44,21 +76,20 @@ def accuracy_reward(response: str, ground_truth: str) -> float:
     if format_reward(response) == 0.0:
         return -10.0
 
-    # Capture category and index
-    pattern = r"(Memory|Frontier)\s+Image\s+(\d+)"
-    
-    match = re.search(pattern, response, re.IGNORECASE)
-    gt_match = re.search(pattern, ground_truth, re.IGNORECASE)
-    
+    # Capture category, image index and (for memory) object index
+    match = parse_choice(response)
+    gt_match = parse_choice(ground_truth)
+
     if match and gt_match:
-        # Check both category and index
-        # Normalize category to lowercase for comparison
-        cat_resp = match.group(1).lower()
-        idx_resp = int(match.group(2))
-        
-        cat_gt = gt_match.group(1).lower()
-        idx_gt = int(gt_match.group(2))
-        
+        cat_resp, idx_resp, obj_resp = match
+        cat_gt, idx_gt, obj_gt = gt_match
+
+        # A memory answer names an image AND an object; the object is the actual
+        # navigation target, so a wrong object is a wrong target -- scored the
+        # same as a wrong image index.
+        if cat_resp == cat_gt == "memory" and idx_resp == idx_gt and obj_resp != obj_gt:
+            return -0.5
+
         if cat_resp == cat_gt and idx_resp == idx_gt:
             reward = 1.0
             

@@ -58,7 +58,7 @@ import re
 import sys
 
 GT_FRONTIER = "Frontier Image 2\nReason: "
-GT_MEMORY = "Memory Image 1\nAnswer: "
+GT_MEMORY = "Memory Image 1, Object 0\nAnswer: "
 CHOICE = re.compile(r"(Memory|Frontier)\s+Image\s+(\d+)", re.IGNORECASE)
 
 # 卡 23 已结案的固定用例：证明 scorer 接受我们 answer="" 的 GT
@@ -67,10 +67,10 @@ CASES = [
      GT_FRONTIER, lambda s: s["accuracy"] == 1.0),
     ("选错索引", "Frontier Image 3\nReason: x", GT_FRONTIER,
      lambda s: s["accuracy"] == -0.5),
-    ("该选 Frontier 却选了 Memory", "Memory Image 0\nAnswer: a mug", GT_FRONTIER,
+    ("该选 Frontier 却选了 Memory", "Memory Image 0, Object 0\nAnswer: a mug", GT_FRONTIER,
      lambda s: s["accuracy"] == -1.0),
     ("Memory 正确（GT 的 answer 为空 ⇒ 没有相似度加成）",
-     "Memory Image 1\nAnswer: a red mug", GT_MEMORY, lambda s: s["accuracy"] == 1.0),
+     "Memory Image 1, Object 0\nAnswer: a red mug", GT_MEMORY, lambda s: s["accuracy"] == 1.0),
     ("★ 格式不合 ⇒ -10（组内若全不合格就彻底没梯度）", "I think image 2 is best",
      GT_FRONTIER, lambda s: s["accuracy"] == -10.0 and s["format"] == 0.0),
 ]
@@ -364,7 +364,7 @@ def selftest(sage_root):
 
     F0 = "Frontier Image 0\nReason: x"
     F1 = "Frontier Image 1\nReason: x"
-    M0 = "Memory Image 0\nAnswer: x"
+    M0 = "Memory Image 0, Object 0\nAnswer: x"
     gtF0, gtF1 = "Frontier Image 0\nReason: ", "Frontier Image 1\nReason: "
 
     # ★ 复刻卡 23 的实测形态：n=2，两组同答（死组）、两组摇摆（活组）
@@ -387,7 +387,7 @@ def selftest(sage_root):
 
     # 退化模型：GT 有 4 种、模型只输出 1 种 ⇒ lift 应当 ≈ 0
     degen = [{"response": F0, "ground_truth": g} for g in
-             [gtF0] * 5 + [gtF1] * 3 + ["Memory Image 0\nAnswer: "] * 2]
+             [gtF0] * 5 + [gtF1] * 3 + ["Memory Image 0, Object 0\nAnswer: "] * 2]
     ddeg = discrimination(degen)
     # 有判别力的模型：全对
     good = [{"response": F0, "ground_truth": gtF0}] * 5 + \
@@ -405,8 +405,8 @@ def selftest(sage_root):
 
     # ★ 卡 29：复刻卡 28 的形态 —— GT 全是 Memory，一半答 Frontier（必错），
     #   另一半答 Memory 且几乎全对 ⇒ 总 acc 低，条件 acc 高
-    gtM0, gtM1 = "Memory Image 0\nAnswer: ", "Memory Image 1\nAnswer: "
-    M1 = "Memory Image 1\nAnswer: x"
+    gtM0, gtM1 = "Memory Image 0, Object 0\nAnswer: ", "Memory Image 1, Object 0\nAnswer: "
+    M1 = "Memory Image 1, Object 0\nAnswer: x"
     _r28 = ([{"response": F0, "ground_truth": gtM0}] * 5 +
             [{"response": F0, "ground_truth": gtM1}] * 5 +
             [{"response": M0, "ground_truth": gtM0}] * 5 +

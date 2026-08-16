@@ -36,6 +36,13 @@ CONDA_ENV="${CONDA_ENV:-holodeck-mac}"
 FOV=120                 # 三视角要平铺 360°；90 会留 90° 盲区（卡 21）
 PX=512                  # 对齐 SAGE
 SEEDS="${SEEDS:-0 1}"   # 每栋几个 seed
+# ★ 第 2 轮：题面类型按 seed 分（PI 2026-08-16 定：只训 description + image，
+#   停掉 object —— object 是裸模型已答得最好的一类，最没有可训空间；
+#   停掉后它在评测里自动成为干净的"未训练对照类"）。
+#   seed 0 → description ｜ seed 1 → imagegoal，比例≈评测的 420:392。
+GOAL_FORMAT_0="${GOAL_FORMAT_0:-description}"
+GOAL_FORMAT_1="${GOAL_FORMAT_1:-imagegoal}"
+goal_format_for() { case "$1" in 0) echo "$GOAL_FORMAT_0";; *) echo "$GOAL_FORMAT_1";; esac; }
 VAL_FRAC="${VAL_FRAC:-0.2}"      # 每臂内部 train/val 切分（仅训练期监控，非论文指标）
 # 目录名必须含 CG-DATA：data_loader.py:64 靠这个字符串分流到 NavDataset，
 # 不含就走错读取器，**照样吐样本一条不少，但全是错的**。
@@ -145,11 +152,12 @@ PY
              --scene-id "${arm}_${hid}" --seed "$seed" \
              --commit-id "$THOR_COMMIT" --objaverse-dir "$ASSETS" \
              --fov $FOV --width $PX --height $PX --label-mode seg \
+             --goal-format "$(goal_format_for "$seed")" \
              --out-root "$root" >> "$R/render_$arm.log" 2>&1; then
           done_ok=1; break
         fi
         if tail -40 "$R/render_$arm.log" \
-           | grep -qE '轨迹太短|没有一个候选目标是看得见|正对着都拍不到'; then
+           | grep -qE '轨迹太短|没有一个候选目标是看得见|正对着都拍不到|同时具备唯一描述|没有任何具备唯一描述的物体|渲不出 image goal'; then
           break
         fi
         try=$((try+1)); sleep 3

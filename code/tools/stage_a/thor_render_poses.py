@@ -657,6 +657,61 @@ def find_view_pose(c, goal, reachable, house_index=None,
     return None
 
 
+def render_goal_image(c, goal, reachable, out_path, exclude_view=None,
+                      house_index=None, min_bearing_sep_deg=60.0,
+                      max_view_dist_m=4.0, max_poses=24):
+    """渲 image-goal 那张图。
+
+    ★ **不能直接复用终点正前那张。** 评测端的目标图来自 GOAT 自带的
+    `view_points`，与智能体的接近路线无关（`logger_goatbench.py:526-533`）；
+    若我们拿终点图当目标图，题目就退化成"找一张和给定图一模一样的图"，
+    模型不用理解物体也能做对，训出来的东西在评测里用不上。
+
+    做法：在目标 `max_view_dist_m` 内的可达点里，挑一个**相对目标的方位角与终点
+    位姿差 ≥ min_bearing_sep_deg** 的点，正对目标渲一张。找不到就退回任意
+    可见位姿（并在返回里标 `bearing_sep_deg`，让退化情况可被统计，而不是静默）。
+
+    返回 dict 或 None（一个可见位姿都没有）。
+    """
+    from PIL import Image
+    gx, gz = goal["position"]["x"], goal["position"]["z"]
+
+    def bearing(p):
+        return math.degrees(math.atan2(p["x"] - gx, p["z"] - gz)) % 360.0
+
+    base = bearing(exclude_view["point"]) if exclude_view else None
+
+    def sep(p):
+        if base is None:
+            return 180.0
+        d = abs(bearing(p) - base) % 360.0
+        return min(d, 360.0 - d)
+
+    cand = [p for p in reachable
+            if math.hypot(p["x"] - gx, p["z"] - gz) <= max_view_dist_m]
+    # 先按"方位角够开"分组，组内按距离近的优先
+    far = sorted([p for p in cand if sep(p) >= min_bearing_sep_deg],
+                 key=lambda p: math.hypot(p["x"] - gx, p["z"] - gz))
+    near = sorted([p for p in cand if sep(p) < min_bearing_sep_deg],
+                  key=lambda p: -sep(p))
+    for p in (far + near)[:max_poses]:
+        ok, yaw, how = goal_visible_at(c, p, goal, house_index)
+        if not ok:
+            continue
+        e = c.step(action="Teleport", position=_at_sage_height(p),
+                   rotation=dict(x=0, y=yaw, z=0), horizon=0, forceAction=True)
+        if not (e.metadata or {}).get("lastActionSuccess", True) or e.frame is None:
+            continue
+        Image.fromarray(e.frame).save(out_path)
+        boxes = seg_boxes(getattr(e, "instance_detections2D", None), house_index)
+        return {"point": p, "yaw": round(yaw, 2), "how": how,
+                "dist_m": round(math.hypot(p["x"] - gx, p["z"] - gz), 2),
+                "bearing_sep_deg": round(sep(p), 1),
+                "distinct_from_terminal": bool(sep(p) >= min_bearing_sep_deg),
+                "goal_in_frame": goal["name"] in boxes}
+    return None
+
+
 def scan_visible_objects(c, reachable, house_index=None, n_scan=40,
                          yaws=(0.0, 120.0, 240.0)):
     """**把搜索反过来**：先扫一遍房子，看看到底哪些物体是看得见的。
@@ -705,7 +760,8 @@ def sample_scan_points(reachable, n):
 def choose_goal_and_view(c, objects, reachable, house_index=None, seed=0,
                          kind="object", max_candidates=12, max_view_dist_m=8.0,
                          max_poses=16, vis_map=None, n_scan=40,
-                         requested_category="", category_priority=()):
+                         requested_category="", category_priority=(),
+                         allowed_names=None):
     """挑一个**确实看得见**的目标，并给出终点位姿。
 
     先扫描（或复用 `vis_map`）→ 与候选物体求交 → 按 seed 轮换挑一个 →
@@ -732,6 +788,21 @@ def choose_goal_and_view(c, objects, reachable, house_index=None, seed=0,
             "扫描后**没有一个候选目标是看得见的**（候选 %d，扫到的名字 %d 个：%s）"
             " —— 把这行回传，这是关于这栋房子的事实，不是代码问题"
             % (len(cand), len(vis_map), sorted(vis_map)[:12]))
+
+    # ★ description 目标只能取"在 Holodeck 规格里有唯一描述"的那些物体
+    #   （goal_specs.usable_description_goals）。挡不住就会出现"说找那个米色沙发
+    #   而房里有两个"的病态题目。
+    if allowed_names is not None:
+        allow = {str(n).casefold() for n in allowed_names}
+        before = len(usable)
+        usable = [g for g in usable if g["name"].casefold() in allow]
+        stat["n_allowed_visible"] = len(usable)
+        if not usable:
+            raise RuntimeError(
+                "没有一个「可见目标」同时具备唯一描述（可见 %d 个：%s；"
+                "有唯一描述的 %d 个：%s）"
+                % (before, sorted({g["name"] for g in cand if g["name"] in vis_map})[:10],
+                   len(allow), sorted(allow)[:10]))
 
     requested = str(requested_category or "").strip().casefold()
     if requested:
@@ -832,6 +903,55 @@ def project_labels(objects, cam_xyz, yaw_deg, fov_deg, width, height,
     return out
 
 
+def seg_boxes(dets, house_index=None):
+    """{name: (x1, y1, x2, y2)} —— 与 `seg_labels` 同源，但保留框而不是只留中心。
+
+    `Object 0` 裁图要用框。名字口径与 `seg_labels` 完全一致（同一套过滤），
+    否则会出现"标签里有、裁图裁不到"的错位。
+    """
+    out = {}
+    for oid, box in sorted((dets or {}).items()):
+        name = display_name({"objectId": oid}, house_index)
+        if not name or is_structural(name) or is_room(name):
+            continue
+        out[name] = tuple(float(v) for v in box)
+    return out
+
+
+def pick_crop_object(boxes, goal_name):
+    """这张图里 `Object 0` 该裁谁。
+
+    ★ 目标可见就必须裁目标 —— 终点正前那张是 Memory 题的答案，`Object 0` 就是
+    导航目标本身，答错物体在评测里等于走错地方（补丁 0003 按 −0.5 计）。
+    目标不在画面里，就取面积最大的那个，当干扰项。
+    """
+    if goal_name and goal_name in boxes:
+        return goal_name, boxes[goal_name]
+    if not boxes:
+        return None, None
+    name = max(sorted(boxes), key=lambda n: ((boxes[n][2] - boxes[n][0])
+                                             * (boxes[n][3] - boxes[n][1])))
+    return name, boxes[name]
+
+
+def save_object_crop(frame, box, path, pad_px=8, min_px=16):
+    """按框裁图存盘。框太小就外扩到 `min_px`，避免裁出 1×1 的糊块。"""
+    from PIL import Image
+    h, w = frame.shape[0], frame.shape[1]
+    x1, y1, x2, y2 = box
+    cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+    half_w = max((x2 - x1) / 2.0 + pad_px, min_px / 2.0)
+    half_h = max((y2 - y1) / 2.0 + pad_px, min_px / 2.0)
+    x1 = int(max(0, round(cx - half_w)))
+    y1 = int(max(0, round(cy - half_h)))
+    x2 = int(min(w, round(cx + half_w)))
+    y2 = int(min(h, round(cy + half_h)))
+    if x2 - x1 < 2 or y2 - y1 < 2:
+        return False
+    Image.fromarray(frame[y1:y2, x1:x2]).save(path)
+    return True
+
+
 def seg_labels(dets, width, height, house_index=None):
     """从 THOR 的 `instance_detections2D` 取 {name: (cx, cy)}（归一化）。"""
     out = {}
@@ -894,12 +1014,31 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                    min_reachable=60, min_main_frac=0.80, kind="object",
                    face_goal_at_end=True, max_view_dist_m=8.0, max_poses=16,
                    vis_map=None, n_scan=40, house_id="", category_priority=(),
-                   expected_width=512, expected_height=512, expected_fov=120.0):
+                   expected_width=512, expected_height=512, expected_fov=120.0,
+                   goal_format="objectgoal", assets_root=""):
     """渲图并落成 NavDataset 要的目录树。返回 (seed_dict, 统计)。"""
     from PIL import Image
+    from . import goal_specs
+    if goal_format not in goal_specs.FORMATS:
+        raise RuntimeError("未知 goal_format %r（可选 %s）"
+                           % (goal_format, list(goal_specs.FORMATS)))
     if not house_id:
         raise RuntimeError("house_id is required and must be a corpus manifest hash")
     hidx = build_house_index(house) if (house and not isinstance(house, str)) else {}
+
+    # description 目标必须先过唯一性闸门；把合格的名字交给选目标那一步。
+    # 描述来自 objathor 的 annotations.json.gz（按 assetId），不是 Holodeck 的
+    # object_selection_plan —— 后者只覆盖 floor/wall，而 seg 只报小物件，交集为 0。
+    desc_by_name, allowed_names = {}, None
+    if goal_format == "description":
+        if isinstance(house, str) or not house:
+            raise RuntimeError("description 目标需要 house JSON（要按 assetId 取标注）")
+        if not assets_root:
+            raise RuntimeError("description 目标需要 --objaverse-dir（annotations.json.gz 在那）")
+        desc_by_name, _rej = goal_specs.describe_by_asset(house, assets_root)
+        allowed_names = set(desc_by_name)
+        if not allowed_names:
+            raise RuntimeError("这栋房子没有任何具备唯一描述的物体 —— 出不了 description 题")
     ev = c.step(action="GetReachablePositions")
     reachable = ev.metadata.get("actionReturn") or []
 
@@ -913,7 +1052,7 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
         c, objs, reachable, house_index=hidx, seed=seed, kind=kind,
         max_view_dist_m=max_view_dist_m, max_poses=max_poses,
         vis_map=vis_map, n_scan=n_scan, requested_category=objectgoal,
-        category_priority=category_priority)
+        category_priority=category_priority, allowed_names=allowed_names)
     pts, tinfo = plan_trajectory(reachable, (goal["position"]["x"], goal["position"]["z"]),
                                  grid_size=grid_size, seed=seed, step_m=step_m,
                                  goal_radius_m=goal_radius_m,
@@ -931,8 +1070,19 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
     seed_dir = os.path.join(out_root, "eps_%s" % scene_id, "seed_%d" % seed)
     os.makedirs(seed_dir, exist_ok=True)
 
+    # ★ image-goal 那张图先渲：它要挑一个**与终点方位角差 ≥60°** 的视角，
+    #   不能是终点正前那张（否则题目退化成"找一模一样的图"）。
+    goal_image = None
+    if goal_format == "imagegoal":
+        goal_image = render_goal_image(
+            c, goal, reachable, os.path.join(seed_dir, "image_goal.png"),
+            exclude_view=view, house_index=hidx)
+        if goal_image is None:
+            raise RuntimeError("渲不出 image goal —— 目标在近处所有可达点上都不可见")
+
     points, n_img, agree, goal_seen, t0 = [], 0, [], [], time.time()
     observed_fovs, camera_ys = [], []
+    n_crop, n_crop_is_goal = 0, 0
     for ix, p in enumerate(pts):
         # ★ 朝向 = 最短路上的下一步（照抄 process_HM3D_data.py:705-707）。
         if ix < len(pts) - 1:
@@ -999,9 +1149,22 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                 agree.append(label_agreement(proj, segc))
             centers = segc if label_mode == "seg" else proj
 
-            views.append({"filename": fname, "rotation_deg": deg, "yaw": round(yaw, 2),
-                          "all_2d_labels": sorted(centers),
-                          "scene_graph_text": scene_graph_text(centers)})
+            # ★ 每张图都配一个 Object 0 裁图 —— 评测端每张 Memory 图都带
+            #   `Object j: <class>` + 裁图，训练不带就凑不出可解析的答案格式
+            #   （补丁 0002/0003）。目标可见就裁目标，否则裁最大的那个当干扰。
+            vdict = {"filename": fname, "rotation_deg": deg, "yaw": round(yaw, 2),
+                     "all_2d_labels": sorted(centers),
+                     "scene_graph_text": scene_graph_text(centers)}
+            boxes = seg_boxes(getattr(e, "instance_detections2D", None), hidx)
+            cname, cbox = pick_crop_object(boxes, goal["name"])
+            if cname:
+                cfile = fname[:-4] + "_obj0.png"
+                if save_object_crop(e.frame, cbox, os.path.join(point_dir, cfile)):
+                    vdict["object_crop"] = cfile
+                    vdict["object_name"] = cname
+                    n_crop += 1
+                    n_crop_is_goal += int(cname == goal["name"])
+            views.append(vdict)
             if goal["name"] in centers:
                 goal_seen.append((ix, deg))
             n_img += 1
@@ -1011,9 +1174,33 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                        # NavDataset:236-241 用它；填 "None" 走 no-experience 分支
                        "objectgoal_experience": "None", "eqa_experience": "None"})
 
-    seed_dict = {"path_seed": seed, "scene_id": scene_id, "task_format": "objectgoal",
+    # ★ 题面逐字复刻评测端（goal_specs 是唯一允许拼题面的地方）。
+    #   写进 `generated_question` 后 NavDataset 会优先读它（nav_dataset.py:86），
+    #   从而绕开它自己那句和评测不一致的 `Where can I find {objectgoal}?`。
+    goal_room = None
+    if house and not isinstance(house, str):
+        for o in house.get("objects") or []:
+            if goal_specs.base_name(o.get("object_name") or o.get("id")) == goal["name"]:
+                goal_room = o.get("roomId")
+                break
+    goal_desc = (desc_by_name.get(goal["name"]) or {}).get("description")
+    question = goal_specs.question_for(goal_format, goal_name=goal["name"],
+                                       description=goal_desc)
+
+    seed_dict = {"path_seed": seed, "scene_id": scene_id,
+                 "task_format": goal_format,
                  "house_id": house_id,
-                 "objectgoal": goal["name"],
+                 # ★ 只有 objectgoal 轮次才填 objectgoal —— 否则 NavDataset 会把
+                 #   "Where can I find X?" 也当成一个目标，凭空混进 object 类样本。
+                 "objectgoal": goal["name"] if goal_format == "objectgoal" else "",
+                 "goal_name": goal["name"],
+                 "generated_question": question,
+                 "goal_description": goal_desc,
+                 "goal_room": goal_room,
+                 "image_goal": "image_goal.png" if goal_image else None,
+                 "image_goal_info": goal_image,
+                 "n_object_crops": n_crop,
+                 "n_object_crops_are_goal": n_crop_is_goal,
                  "requested_objectgoal": objectgoal or None,
                  "render_settings": {
                      "width": int(expected_width), "height": int(expected_height),
@@ -1035,7 +1222,10 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                  #   这条 episode 的 frontier 任务退化了 —— 标出来，别静默混入
                  "goal_visible_at_start": any(i == 0 for i, _d in goal_seen),
                  "face_goal_at_end": bool(face_goal_at_end),
-                 "points": points, "eqa": "", "answer": ""}
+                 # Memory 题的答案句。第 1 轮这里是空串 ⇒ GT 成了 "Answer: "，
+                 # 而 nav_v1 对 Memory 会再算一次答案文本相似度（最多 +1.0）。
+                 "points": points, "eqa": "",
+                 "answer": goal_specs.answer_for(goal["name"], goal_room)}
     with open(os.path.join(seed_dir, "seed_%d.json" % seed), "w", encoding="utf-8") as fh:
         json.dump(seed_dict, fh, ensure_ascii=False, indent=2)
 
@@ -1046,6 +1236,13 @@ def render_to_sage(c, out_root, scene_id, seed, house=None, house_path=None, ste
                  "seed_dir": seed_dir, "objectgoal": seed_dict["objectgoal"],
                  "goal_kind": seed_dict["goal_kind"], "health": health,
                  "n_goal_seen": len(goal_seen),
+                 "goal_format": goal_format,
+                 "generated_question": question,
+                 "n_object_crops": n_crop,
+                 "n_object_crops_are_goal": n_crop_is_goal,
+                 "image_goal": bool(goal_image),
+                 "image_goal_distinct": bool((goal_image or {}).get(
+                     "distinct_from_terminal")),
                  "goal_visible_in_last_front":
                      seed_dict["goal_visible_in_last_front"],
                  "goal_visible_at_start": seed_dict["goal_visible_at_start"],
@@ -1395,6 +1592,10 @@ def main():
                     help="逗号分隔的类别优先级；选择本场景第一个真实可见类别")
     ap.add_argument("--goal-kind", default="object", choices=("object", "room", "any"),
                     help="挑实物 / 房间 / 都要（★ 卡 24：两种任务，别静默混）")
+    ap.add_argument("--goal-format", default="objectgoal",
+                    choices=("objectgoal", "description", "imagegoal"),
+                    help="题面类型，逐字复刻评测端（goal_specs）。"
+                         "★ 第 2 轮只用 description / imagegoal，object 停训")
     ap.add_argument("--no-face-goal-at-end", action="store_true",
                     help="终点沿用行进方向（卡 25 之前的老行为，**只用于对照**）")
     ap.add_argument("--max-view-dist-m", type=float, default=8.0,
@@ -1522,7 +1723,9 @@ def main():
                                      house_id=house_id,
                                      category_priority=category_priority,
                                      expected_width=a.width, expected_height=a.height,
-                                     expected_fov=a.fov)
+                                     expected_fov=a.fov,
+                                     goal_format=a.goal_format,
+                                     assets_root=a.objaverse_dir)
     finally:
         c.stop()
     print("=" * 72)
