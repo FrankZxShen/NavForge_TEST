@@ -176,6 +176,36 @@ abort_parse / abort_setpoint 的 subtask **不进归因池**，但**必须计入
 
 **不许**把 abort 从分母里去掉来美化成功率。
 
+### 4.3 ★ 开训前难度筛（第 2 轮起）【后·有据】
+
+```
+判据    用 π_0 以「与 GRPO rollout 完全相同的采样参数」跑每个候选训练样本 n 次，
+        只保留组内**有分歧**的样本：
+            all_correct (pass_rate = 1)  太简单，无梯度  → 丢
+            all_wrong   (pass_rate = 0)  当前学不动      → 丢
+            mixed                        可学            → 留
+        再按房子限额防集中（top_house_share ≤ 0.35），最后两臂裁到精确相等
+代码    prefilter_difficulty.py:{MIN_KEEP_PER_ARM=300, MAX_TOP_HOUSE_SHARE=0.35,
+                                 TRIM_SEED=47}
+生效    2026-08-16
+依据    ★ 第 1 轮 probe 实测：effective_group_rate D 0.1434 / R 0.0868
+        ⇒ 名义 20 步的**有效步数只有 2.9 / 1.7**，86–91% 算力在恒零梯度上空转。
+        判据本身是 GRPO advantage 的定义（组内奖励全同 ⇒ advantage ≡ 0），
+        不是看结果挑的；等价于 DAPO 的 dynamic sampling。
+```
+
+**添加时机**：看到第 1 轮训练结果之后。**两臂对称执行，用同一个 π_0、同一把尺。**
+
+⚠ 两个必须分开报、不许合成一个数：
+
+```
+keep_rate 的两臂差   = 机制层结果（配方是否产出更多可学决策点）
+裁齐后的 SR 对照     = 任务层结果（预算相等下配方是否更有用）
+```
+
+⚠ **若筛完每臂不足 300**，那是"配方造不出难点"，须回生成端放量或改配方；
+**不许降 `pass_threshold` 或放宽 `MIN_KEEP_PER_ARM` 把简单样本塞回去。**
+
 ---
 
 ## 5 · 闸门（判据写死在代码，跑完不许改）
@@ -194,6 +224,15 @@ abort_parse / abort_setpoint 的 subtask **不进归因池**，但**必须计入
 | D 臂类数 k | 3 ≤ k ≤ 6 | 卡 48 | 【前】 |
 | 双臂可比性 | 8 条全过 | `c48_attribute check-arms` | 【前】 |
 | 每臂成功栋数 | ≥ 20 | `run_round.sh` | 【前】 |
+| **难度筛后每臂样本数** | ≥ 300 | `prefilter_difficulty.py:MIN_KEEP_PER_ARM` | 【后·有据】§4.3 |
+| **难度筛后 top_house_share** | ≤ 0.35 | `prefilter_difficulty.py:MAX_TOP_HOUSE_SHARE` | 【后·有据】§4.3 |
+| **两臂训练样本数** | 精确相等 | `prefilter_difficulty match` | 【后·有据】§4.3 |
+| **训练有效步数** | ≥ 100 | `train_log` 逐步 `effective_group_rate` 累加 | 【后·有据】§4.3 |
+| **评测确定性** | π_0 两跑逐题相同 | `eval_compare noise` → `deterministic` | 【后·有据】`EVAL_PROTOCOL.md` |
+| **ΔSR 可报性** | \|Δ\| > 噪声地板 且 McNemar p<0.05 | `eval_compare compare` → `verdict` | 【后·有据】同上 |
+
+> 后四条为第 1 轮结果暴露的缺口，2026-08-16 加入。**第 1 轮的数不追溯适用** ——
+> 第 1 轮 SR 主表按新闸门判为 `INCONCLUSIVE`，见 `paper/rounds/r1/R1_ANALYSIS.md`。
 
 ---
 
