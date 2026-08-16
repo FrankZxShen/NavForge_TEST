@@ -147,7 +147,7 @@ PY
       # 但判据类失败（房子本身的性质）不重试 —— 重试一百次也一样。
       local try=0 done_ok=0
       while [ $try -le $RETRIES ]; do
-        if python -m tools.stage_a.thor_render_poses --render \
+        if PYTHONUNBUFFERED=1 python -m tools.stage_a.thor_render_poses --render \
              --corpus "$CORPUS" --house "$hpath" \
              --scene-id "${arm}_${hid}" --seed "$seed" \
              --commit-id "$THOR_COMMIT" --objaverse-dir "$ASSETS" \
@@ -156,7 +156,10 @@ PY
              --out-root "$root" >> "$R/render_$arm.log" 2>&1; then
           done_ok=1; break
         fi
-        if tail -40 "$R/render_$arm.log" \
+        # ★ 200 行不是 40 行：python 的 stdout 重定向后是块缓冲、stderr 不缓冲，
+        #   traceback 会先落盘，随后几百行缓冲的 stdout 一次性刷出把它挤出 tail。
+        #   （已同时加 PYTHONUNBUFFERED=1，两道都留着。）
+        if tail -200 "$R/render_$arm.log" \
            | grep -qE '轨迹太短|没有一个候选目标是看得见|正对着都拍不到|同时具备唯一描述|没有任何具备唯一描述的物体|渲不出 image goal'; then
           break
         fi
