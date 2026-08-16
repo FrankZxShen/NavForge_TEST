@@ -21,8 +21,9 @@ GRPO 的 advantage 是**组内**算的：一组 4 条 rollout 若奖励全同，
 为什么组内全同？`acc_given_category` 实测 Frontier 0.853 / Memory 0.867 ——
 **裸模型在我们造的决策点上已经答对 85%**。这些点根本不含它要学的东西。
 
-⇒ 开训前必须先用 π_0 把样本过一遍，只留下**它答得摇摆**的那些。
-   这就是 DAPO 的 dynamic sampling（丢掉 pass_rate ∈ {0, 1} 的 prompt）。
+⇒ 开训前必须先用 π_0 把样本过一遍，只留下**组内 shaped reward
+   有分歧、且不是四条全对**的那些。这与 GRPO 实际计算的 advantage
+   对齐：组内 reward 极差为 0 才是恒零梯度。
 
 # 两臂对称：这件事怎么做才不毁掉对照
 
@@ -37,10 +38,13 @@ GRPO 的 advantage 是**组内**算的：一组 4 条 rollout 若奖励全同，
 
 # 判据
 
-    pass(r)  = reward ≥ --pass-threshold（默认 0.5；nav_v1 答对 +1，格式错 −10）
-    all_correct  n_pass == n     太简单，无梯度   → 丢
-    all_wrong    n_pass == 0     当前学不动       → 丢（并单独计数，别混进"太简单"）
-    mixed        其余            **可学**          → 留
+    pass(r)      = reward ≥ --pass-threshold（默认 0.5，仅用于难度分类）
+    has_gradient = max(reward) - min(reward) > 1e-9
+    keep         = has_gradient and n_pass < n
+
+    all_correct  n_pass == n     已经会了             → 丢（即使措辞分有小方差）
+    all_wrong    n_pass == 0     reward 有分歧就有梯度 → 按 span 决定
+    mixed        其余            reward 必有分歧      → 留
     format_broken 任一 reward ≤ --format-floor（默认 −5）→ 单独报，不算难度
 
 留下之后还要防集中：`top_house_share ≤ 0.35`，超了就按房子限额（与
@@ -74,8 +78,8 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
-import os
 import random
 
 SCHEMA = "navforge.prefilter_difficulty.v1"
@@ -262,16 +266,24 @@ def _gates(rep):
 
 # ---------------------------------------------------------------- 两臂裁齐
 
+def _stable_arm_seed(seed, arm):
+    """从全局 seed + 臂名派生跨进程/跨机器稳定的随机 seed。
+
+    不能用 Python ``hash(arm)``：它受 PYTHONHASHSEED 影响，会让 Mac
+    与 A100 在同样写 ``seed=47`` 时裁掉不同样本。
+    """
+    payload = (str(int(seed)) + ":" + str(arm)).encode("utf-8")
+    return int.from_bytes(hashlib.sha256(payload).digest()[:8], "big")
+
 def match_arms(reps, seed=TRIM_SEED):
     """★ 裁到两臂**精确相等**。多的一臂随机去尾，记录去掉了谁。"""
     arms = sorted(reps)
     n = min(len(reps[a]["keep"]) for a in arms)
-    rng = random.Random(seed)
     out = {"schema": SCHEMA, "kind": "match", "seed": seed,
            "n_per_arm": n, "arms": {}}
     for a in arms:
         keep = sorted(reps[a]["keep"])
-        rng2 = random.Random(seed + hash(a) % 1000)
+        rng2 = random.Random(_stable_arm_seed(seed, a))
         rng2.shuffle(keep)
         sel, drop = sorted(keep[:n]), sorted(keep[n:])
         info = reps[a]["per_sample"]
@@ -447,7 +459,7 @@ def _selftest():
     info = classify(group_rows(rows))
     check("全对 → all_correct", info["a"]["class"] == "all_correct")
     check("全错 → all_wrong", info["b"]["class"] == "all_wrong")
-    check("★ 有分歧 → mixed（唯一可学）", info["c"]["class"] == "mixed")
+    check("★ 有通过/失败分歧 → mixed", info["c"]["class"] == "mixed")
     check("组只有 1 条 → degenerate", info["d"]["class"] == "degenerate")
     check("格式坏单独标记", info["e"]["format_broken"] is True)
     check("格式坏但仍按难度分类", info["e"]["class"] == "mixed", info["e"]["class"])
@@ -530,6 +542,10 @@ def _selftest():
     check("裁齐后闸门全过", all(g["ok"] for g in m["gates"]))
     check("裁齐可复现",
           match_arms({"D": rD, "R": rR})["arms"]["D"]["final"] == m["arms"]["D"]["final"])
+    check("★ 臂 seed 不依赖 Python hash 随机化",
+          _stable_arm_seed(47, "D") == 6045377956293165353
+          and _stable_arm_seed(47, "R") == 8642383477015212535,
+          (_stable_arm_seed(47, "D"), _stable_arm_seed(47, "R")))
     check("裁齐后仍多栋", m["arms"]["D"]["n_houses"] > 10, m["arms"]["D"]["n_houses"])
 
     small = match_arms({"D": big("D", 50, 500), "R": big("R", 40, 500)})

@@ -149,7 +149,9 @@ D 39/272 vs R 21/242    z = 1.99   p ≈ 0.046（双侧）
 ### T2 · 开训前加难度筛（最高杠杆）
 
 用 π_0 以**和 GRPO rollout 完全相同的采样参数**把候选训练集过一遍，
-只保留组内**有分歧**的样本（DAPO 的 dynamic sampling：丢掉 pass_rate ∈ {0,1}）。
+只保留组内 shaped reward **极差 > 1e-9 且非四条全对**的样本。
+四条全错但错得有轻重的组仍有 GRPO advantage，必须保留；
+四条全对即使因答案措辞相似度而有小方差，仍丢弃。
 
 - 两臂同一把尺、同一个 π_0，**对称执行**。
 - `keep_rate` 逐臂报（这就是 §3② 的机制结果）。
@@ -158,7 +160,7 @@ D 39/272 vs R 21/242    z = 1.99   p ≈ 0.046（双侧）
 
 代价只是一次推理（约 2500 样本 × 4），A100 上很便宜。
 
-工具：`tools.stage_a.prefilter_difficulty`（`score` / `filter` / `match`，selftest 30/30）。
+工具：`tools.stage_a.prefilter_difficulty`（`score` / `filter` / `match`，selftest 38/38）。
 
 > ⚠ 若筛完每臂不足 300 —— 那不是工具的问题，是**当前配方造不出难点**。
 > 那时必须回到生成端（放量 / 改配方），**不许降阈值把简单样本塞回去**。
@@ -183,7 +185,11 @@ verl 的 `algorithm.filter_groups.enable=True`（DAPO recipe）作为第二道�
 
 ### T5 · 多 seed
 
-每臂至少 3 个训练 seed。单 seed × 2.9 有效步的结果不构成证据。
+原建议仍是每臂至少 3 个训练 seed，用于最终论文的稳定性声称。
+
+**r1b 执行修订（2026-08-16，PI 指令）**：本轮只跑一个训练 seed，固定为
+`seed=47`，D/R 两臂完全相同。因此 r1b 按**单-seed 对照/先导实验**解读，
+不声称训练稳定性；若后续升格为主论文的训练效果结论，再补多 seed。
 
 ---
 

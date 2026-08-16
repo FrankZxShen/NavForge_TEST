@@ -232,6 +232,8 @@ abort_parse / abort_setpoint 的 subtask **不进归因池**，但**必须计入
         再按房子限额防集中（top_house_share ≤ 0.35），最后两臂裁到精确相等
 代码    prefilter_difficulty.py:{MIN_KEEP_PER_ARM=300, MAX_TOP_HOUSE_SHARE=0.35,
                                  TRIM_SEED=47}
+        裁齐的臂内 seed 由 SHA-256("47:<arm>") 稳定派生，禁用 Python hash()
+        （否则会受 PYTHONHASHSEED 影响，Mac/A100 的 keep-list 不同）
 生效    2026-08-16（判据于 2026-08-16 晚更正，见下）
 依据    ★ 第 1 轮 probe 实测：effective_group_rate D 0.1434 / R 0.0868
         ⇒ 名义 20 步的**有效步数只有 2.9 / 1.7**，86–91% 算力在恒零梯度上空转。
