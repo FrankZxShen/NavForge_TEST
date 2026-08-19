@@ -13,3 +13,6 @@ API_KEY.txt
 .env
 *.key
 secrets/
+
+# 实验产物快照：体积大，移出仓库（见 docs/RECEIPTS_INDEX.md）
+receipts/

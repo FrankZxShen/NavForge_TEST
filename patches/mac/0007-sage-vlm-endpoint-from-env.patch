@@ -1,0 +1,45 @@
+diff --git a/SAGE/src/const.py b/SAGE/src/const.py
+index 1f8b598..6073d3a 100644
+--- a/SAGE/src/const.py
++++ b/SAGE/src/const.py
+@@ -8,9 +8,37 @@ INVALID_SCENE_ID = []
+ # about chatgpt api
+ # END_POINT = ""
+ # OPENAI_KEY = ""
+-openai_api_key = "EMPTY"
+-openai_api_base = "http://localhost:31512/v1"
+-MODEL_NAME = "/path/to/AGENT"
++# ---------------------------------------------------------------------------
++# NavForge patch 0007: make the VLM endpoint overridable by environment.
++#
++# Why: these are module-level constants baked in at import time, so a single
++# checkout can only ever talk to ONE vLLM server. Evaluating two policies
++# concurrently (pi_D and pi_R at the same time, which is what makes the
++# comparison share one machine state) previously required two full SAGE
++# checkouts. Reading the environment removes that.
++#
++# No env var set  ==  exactly the previous values  ==  stock behaviour.
++# ---------------------------------------------------------------------------
++import os as _os
++
++openai_api_key = _os.environ.get("NAVFORGE_VLM_KEY", "EMPTY")
++openai_api_base = _os.environ.get(
++    "NAVFORGE_VLM_BASE", "http://localhost:31512/v1"
++)
++MODEL_NAME = _os.environ.get("NAVFORGE_VLM_MODEL", "/path/to/AGENT")
++
++# Provenance: every run must be able to say which endpoint/model produced it.
++# Dump it per run with:
++#   python -c "from src.const import NAVFORGE_VLM_PROVENANCE as p, json; print(json.dumps(p))"
++# (kept as data, not a log call: this module is imported before logging is set up)
++NAVFORGE_VLM_PROVENANCE = {
++    "openai_api_base": openai_api_base,
++    "MODEL_NAME": MODEL_NAME,
++    "from_env": {
++        k: (k in _os.environ)
++        for k in ("NAVFORGE_VLM_BASE", "NAVFORGE_VLM_MODEL", "NAVFORGE_VLM_KEY")
++    },
++}
+ 
+ 
+ 

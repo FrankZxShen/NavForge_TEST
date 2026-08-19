@@ -1,3 +1,0 @@
-机制 8 条 / 规格 8 条
-闸门问题 1 条：
-  - observable_signature 里用了事后 oracle 量 true_cost_to_goal_m（拿答案定义问题）

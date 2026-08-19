@@ -3,157 +3,266 @@
 > **诊断 → 编译 → 自扩展**：让工具增强的 LLM Agent 从导航策略 π 的真实执行里
 > 诊断 frontier 选择的失败机制，编译成可被仿真器拒绝的世界干预规格，组成自适应训练课程。
 
-本仓库建于 **2026-08-10**，起因是 Ubuntu 计算机掉线后发现**全部工作既无版本控制也无备份**。
-它把散在 `NavForge_TEST_0731/` 里的代码、50 张执行卡、18 份回执产物一次性归拢并纳入 git。
+---
+
+## 一句话
+
+现有工作解决「如何造合法场景」（Holodeck / ProcTHOR / Infinigen）或「用标量 regret 变异环境」（UED）。
+NavForge 押的是第三个问题：**能否在真实物理执行的 grounded 证据上，让 Agent 诊断出 π 的高层决策失败机制，
+并把它编译成可被仿真器验证、能拒绝的世界生成规格。**
+
+生成器、训练器、仿真平台、诊断 LLM **四者皆可替换**；唯一不可替换的是 **grounded verifier 闭环**。
+
+---
+
+## 核心不变式（红线）
+
+1. **失败标签永远来自仿真器执行**，Agent 诊断绝不充当真值标签
+2. **`regret_m` 只能由模拟器 + oracle 算**，不许从答对答错反推
+3. **不许调闸门参数去凑过关**
+4. **闸门数一律由工具从原始产物实算**，不读手写汇总
+5. **对 SAGE 的改动必须具名、可见、可撤、带理由**，放 `patches/` 并记录病症与影响面
+6. **产物一律回传并进 git**；key 不进任何回传文件
+
+---
+
+## 仓库结构
+
+```
+GOALS.md                最终目标 · 要拿出的四个数 · 三机分工 · 红线
+logs/idea.md            研究构想 v7（C1–C5、两次转向、决策记录 D1–D10）
+EVAL_PROTOCOL.md        评测协议（冻结）
+EXCLUSION_RULES.md      排除规则冻结清单
+docs/SAGE_BASELINE.md   ★ SAGE 原版怎么做 vs 我们改了什么
+patches/                SAGE 补丁集（具名、可撤）
+code/tools/stage_a/     98 个工具，57 个带 --selftest
+SAGE/                   训练器 + 评测器（上游代码，见下方「与上游的关系」）
+cards/                  50 张执行卡，按时间顺序即完整工作史
+docs/RECEIPTS_INDEX.md  实验产物清单（内容因体积移出仓库）
+envs/                   三个 conda 环境的 pip freeze
+eval_split.json         discovery 18 / held-out 18 场景划分
+```
+
+---
+
+## 四个要拿出的数
+
+| # | 命题 | 状态 |
+|---|---|---|
+| ① | Agent 产出的机制能过引用闸门 | ✅ 卡 37：n_pass=2 |
+| ② | 按 spec 干预后 π 在被诊断的机制上确实变好 | ❌ 差一轮 |
+| ③ | **诊断课程 > 随机课程** | ❌ 差一轮 |
+| ④ | 旋钮词表是长出来的，不是人钦定的 | ❌ 未开始 |
+
+**①②③ 拿到 = 最小可发表单元。**
+
+③ 是论文的立论，也是 D/R 双臂存在的唯一理由：没有 R 臂，
+SR 涨了说不清是「诊断有用」还是「合成数据本身有用 / 数据变多 / 多训了几步」。
+
+---
+
+## 与上游的关系
+
+`SAGE/` 是上游代码（Genesis / Evolution / Navigation 三部分）。
+**我们的贡献不在 SAGE 里，在 `code/tools/stage_a/` 与 `patches/`。**
+
+对 SAGE 的一切改动都必须走 `patches/`，理由见红线 5。
+`docs/SAGE_BASELINE.md` 逐条记录了「SAGE 原版怎么做」与「我们改了什么、为什么」。
+
+### SAGE 原生用法（照抄其 README）
+
+```bash
+# 评测（单进程即可；--start_ratio/--end_ratio 是 SAGE 官方的切分方式）
+python run_goatbench_evaluation.py -cf cfg/eval_goatbench.yaml
+
+# 训练（入口是 verl.trainer.main，不是 main_ppo）
+cd Evolution && bash examples/qwen3_vl_2b_nav_v3_grpo_mixed.sh
+```
+
+两个 conda 环境：`sagenav`(py3.9, habitat) 跑评测，`sage`(py3.10) 跑训练。
+
+---
+
+## 补丁清单
+
+**两台机器两条独立补丁线,各自编号,不要混用**:
+
+```
+patches/mac/     mac 侧（生成端：造场景、渲 CG-DATA、归因）
+patches/a100/    A100 侧（训练端 + 评测端）★ 当前实验实际部署
+```
+
+同一个号在两边指不同东西（`0006`/`0007`/`0008` 三处冲突），
+说「打了 0008」必须带目录名。完整状态表见 **`patches/README.md`**。
+
+`SAGE/` 目录保持上游原样，**不预先应用任何补丁** —— 每台机器按自己那套 `git apply`。
+
+### A100 侧要点（当前部署）
+
+| 补丁 | 作用 | 状态 |
+|---|---|---|
+| 0002 决策记录器 | 落 `decisions.jsonl` / `episodes.jsonl` | ✅ |
+| 0013 帧落盘 | 候选帧存 256×256（改 `sage_recorder.py`） | ✅ |
+| 0014 可视化容错 | 调试图缺帧不再崩进程 | ✅ |
+| 0016 Memory 延迟一步 | **PI 红线** + 索引修正（`_visible_ids`） | ✅ |
+| 0017 物体裁剪容错 | 物体被去噪删除后不再 KeyError | ✅ |
+| 0006/0008/0009/0011/0012 | 训练侧（预切分、有效步数、难度筛、在线过滤） | ✅ |
+| **0007 贪心解码** | `temperature 1.0 → 0` | ❌ **未应用** |
+| 0015 解析只看第一行 | 防复述示例被误判 | ❌ 未应用 |
+| 0010 `--split 0` | held-out 放量到 1334 题时需要 | ❌ 未应用 |
+
+### 训练侧改动（`Evolution/verl/`）
+
+| 文件 | 改动 |
+|---|---|
+| `trainer/config.py` | 新增 `keep_file` 配置项 |
+| `trainer/data_loader.py` | 预切分目录：绕开 NavDataset 按 md5 重切 |
+| `trainer/ray_trainer.py` | `effective_group_rate` 统计 + `NoGradientLeft` 早停 |
+| `utils/nav_dataset.py` | `keep` 参数：只在难度筛保留的样本上训练 |
+
+---
+
+## ⚠ 已知问题（必读）
+
+### 1. 评测跑在 `temperature=1.0`，噪声地板约 2.2pp
+
+补丁 0007 未应用，`call_openai_api` 仍是 `temperature=1.0, top_p=0.95`。
+
+**实测后果**：同一个 π_0、同一批 139 题，两次评测 43.17% → 41.01%，**差 2.2pp**。
+
+⇒ **任何小于 ~2.2pp 的策略间差异都读不出来，一律标 `INCONCLUSIVE`。**
+
+`EVAL_PROTOCOL.md §1` 要求的确定性验收（π_0 连跑两次逐题按位相同）**从未真正生效过**。
+
+### 2. `keep_file` 静态难度筛传不过去
+
+`NavDataset.__getitem__` 每次重抽干扰项，被筛中「有梯度」的组在训练时**约 72% 没有梯度**。
+r1b 实际用的就是静态 keep-list，故 π_D / π_R 的有效训练量低于预期。
+
+在线过滤（`algorithm.online_filtering`）是第二道防线，但 SAGE 默认 `false`。
+
+### 3. 训练指标不在 stdout
+
+`trainer.logger` 默认 `["file", "wandb"]`，`FileLogger` 把每步 metrics 写进
+`<save_checkpoint_path>/experiment_log.jsonl`。`effective_group_rate` 在那里，**grep 训练日志找不到**。
+
+`save_limit: 3` 只保留最近 3 个 checkpoint —— 盘上只剩某几个 `global_step_*`
+**不能**当作「训练只到那一步」的证据，要看 `experiment_log.jsonl` 的最后一行。
+
+### 4. `save_visualization: false` 会让 SAGE 删掉自己要用的文件
+
+`run_goatbench_evaluation.py` 在每个 subtask / episode 结束时 `rm -r` 自己的输出目录。
+设 `false` 曾导致：决策帧被删、`image_goal.png` 被删（image 类任务直接崩）。
+
+⇒ **保持 SAGE 默认的 `true`**。代价是磁盘（139 题约 8 GB 可视化图，不进回传包）。
+
+### 5. 并发评测的三个坑
+
+曾用 3 worker 并发，踩到：共享 `output_dir` 互相覆盖、EGL 上下文冲突、多路挤同一个 vLLM 服务。
+**已回退到单进程。** SAGE 官方的并行方式是 `--start_ratio/--end_ratio` 切分**独立**跑，不是共享输出目录。
+
+---
+
+## 当前进度（2026-08-20）
+
+**r1b 轮次 · discovery 18 场景 × 139 subtask**
+
+| 策略 | 状态 |
+|---|---|
+| π_0（Qwen3-VL-2B 基座） | ✅ 已评测 |
+| π_D（诊断驱动课程） | 🔄 评测中 |
+| π_R（随机课程对照） | ⬜ 待评测 |
+
+### π_0 结果
+
+| 指标 | 值 |
+|---|---|
+| SR by distance | 41.01% |
+| SPL by distance | 29.59% |
+| SR by snapshot | 18.71% |
+
+按 goal_type：object 52.38% / description 36.73% / image 35.42%
+
+outcome 分布：`success` 48 ｜ `fail_wrong_place` 59 ｜ `abort_parse` 29 ｜ `fail_timeout` 3
+
+**归因包**：74 条决策（25 subtask / 14 场景），`regret_m` 0.48–10.93 米（中位 3.42）。
+最大单 subtask 占比 6.8%，goal_type 分布均衡。
+
+> ⚠ π_0 这份数据跑在「有 0016、但**尚未**有索引修正」的状态下，
+> memory 选择部分可能受索引错位影响，`SR by snapshot` 尤其可疑。
+> π_D / π_R 跑在修正之后 —— **三方可比性需在拿到全部数据后重新评估**。
+
+---
+
+## 复现
+
+### 环境
+
+```bash
+conda env create -f envs/conda-sagenav.yml     # 评测：habitat-sim 0.2.5 headless, py3.9
+conda env create -f envs/conda-szxnzero.yml    # 训练：verl + vLLM, py3.10
+```
+
+`envs/` 下还有实测跑通的 `pip freeze` 快照（`*-mac.freeze.txt` 为 mac 侧，
+`pip-freeze-*.txt` 为 A100 侧），版本对不上时以这些为准。
+
+外部依赖（不在仓库内）见 `SETUP_EXTERNAL.md`：HM3D 场景、Qwen3-VL-2B 权重、
+Holodeck 资产（23 GB objathor）。
+
+### 工具自测
+
+```bash
+cd code
+for t in eval_compare sage_decisions sage_recorder prompt_parity; do
+    python -m tools.stage_a.$t --selftest
+done
+```
+
+### 评测一个策略
+
+```bash
+# 1) 起 vLLM（SAGE 假设服务由你自己起）
+CUDA_VISIBLE_DEVICES=0 python -m vllm.entrypoints.openai.api_server \
+    --model <权重路径> --served-model-name pi0 --port 31512 \
+    --limit-mm-per-prompt '{"image": 128}' --max-model-len 32768
+
+# 2) 跑评测（单进程；决策落盘靠两个环境变量）
+export NAVFORGE_RECORD_DIR=<产物目录>/records
+export NAVFORGE_CODE=<本仓库>/code
+export NAVFORGE_VLM_BASE=http://localhost:31512/v1
+export NAVFORGE_VLM_MODEL=pi0
+cd SAGE && python run_goatbench_evaluation.py -cf <cfg> --split 1
+```
+
+### 出归因包
+
+```bash
+python -m tools.stage_a.sage_decisions export \
+    --records <records 目录> --frames-root <records>/frames \
+    --top 200 --per-subtask-cap 5 --out attrib_pack.json
+```
+
+`--records` 收的是**目录**（内部按 `decisions*.jsonl` / `episodes*.jsonl` 两个 glob 找），不是单个文件。
 
 ---
 
 ## 从哪读起
 
-| 文件 | 内容 | 谁该读 |
-|---|---|---|
-| **`GOALS.md`** | **最终目标、要拿出的四个数、三机分工、红线** | **所有人，先读这个** |
-| `logs/idea.md` | 研究构想 v7（349 行，含 C1–C5、两次转向、D1–D9 决策记录） | 想理解「为什么这么做」 |
-| `WORKFLOW_MAC.md` | mac 上的可执行流程：离线采数 / 导航验证 / 旋钮自扩展 | mac 上干活的 Agent |
-| **`WORKFLOW_A100_2026-08-13.md`** | **★ A100 从这里开始** —— SAGE 评测（GOAT/A-EQA on HM3D）+ 结构化失败采集 → 失败包送 mac | **A100 上干活的 Agent** |
-| **`UBUNTU_START_HERE_2026-08-13.md`** | **★ 渲染/训练机从这里开始** —— 11 步自包含：拉分支 → 渲 CG-DATA → 训 π → 训后诊断 → 回传 recipe | **H100 上干活的 Agent** |
-| **`HANDOFF_UBUNTU_2026-08-12.md`** | **上传包怎么用 + 8 张卡踩过的坑**（与下面那份冲突时**以本份为准**） | **Ubuntu 上干活的 Agent** |
-| **`SETUP_EXTERNAL.md`** | **仓库外部依赖的全部版本与装法**：Holodeck / objathor 23 GB / CLIP+SBERT / THOR commit / API key | **换任何一台新机器，先读这个** |
-| `WORKFLOW_UBUNTU.md` | Ubuntu 工作流 + B0 从零 bootstrap（⚠ 卷首有 2026-08-13 补注：三条已被卡 41/43 推翻） | Ubuntu 上干活的 Agent |
-| `cards/` | 50 张执行卡，按时间顺序就是完整的工作史 | 溯源某个决定 |
-| `receipts/` | 18 份回执解包后的产物（**Ubuntu 上所有实验的唯一存世快照**） | 复核任何数字 |
-| `envs/*.freeze.txt` | 三个 conda env 的完整 `pip freeze`（实测跑通的快照） | 版本对不上时来查 |
-
-### ⚠ 仓库之外还有一个包
-
-```
-navforge_upload_2026-08-13.tar.gz   462 MB   走 scp，不在 git 里
-sha256  271cafb9cd8a7784924daeb73c807a4d6235578ffe37773c1a5f3c606fd17555
-77 栋 Holodeck 场景 + 1073 个 Objaverse 资产 + 失败聚类 + 生成账本
-```
-
-**没有这个包，仓库里的代码跑不出场景。** 场景 JSON 的补档（农场 55 栋 + 卡 44 定向 14 栋）
-在 `receipts/_tarballs/navforge_card45_farm_receipt.tar.gz`，**但只有 JSON、没有资产**。
-
----
-
-## 目录
-
-```
-GOALS.md              最终目标 · 四个数 · 三机分工 · 红线
-SETUP_EXTERNAL.md     ★ 外部依赖全部版本与装法（Holodeck/objathor/CLIP/THOR commit/key）
-HANDOFF_UBUNTU_*.md   ★ 上传包怎么用 + 8 张卡的坑（与 WORKFLOW_UBUNTU 冲突时以它为准）
-WORKFLOW_MAC.md       mac 工作流（A 采数 / C 验证与自扩展 / 栅格线）
-WORKFLOW_UBUNTU.md    Ubuntu 工作流（B 训练）+ B0 从零 bootstrap
-requirements-thor-env.txt    加载场景 / 渲图（ai2thor 5.0.0，另附 commit build 装法）
-requirements-holodeck.txt    生成场景（只有要再生成才需要）
-envs/*.freeze.txt            三个 conda env 的完整快照（holodeck-mac / thor-mac / sagenav-mac）
-code/                 72 个 stage_a 工具 + sim/ue_bridge.py + pipeline/
-  tools/stage_a/      32 个带 --selftest
-  sim/ue_bridge.py    UE5/SPEAR 12 方法 SimEnv 契约（W29 验收 8/8）
-cards/                50 张执行卡 + manifests/（清单与合并声明）
-receipts/             18 份回执产物；_tarballs/ 是原始包
-logs/                 idea.md(v7) + v5/v6 存档 + 周研究日志 + Discussion
-docs/                 早期 handoff / 复现指南 / 决策文档
-data_local/           w3b_holodeck_one_scene.json（mac 上唯一一份实验数据）
-SAGE/                 训练器（含 nav_v1.py 与 data_loader.py，本地完整）
-configs/              Infinigen 等配置
-```
-
----
-
-## 当前状态（2026-08-10）
-
-### 闭环六环
-
-| 环节 | 状态 |
+| 你是谁 | 先读 |
 |---|---|
-| ① π rollout 出 grounded 执行 | ✅ 训过（20 步 / rollout.n=4 / format 1.0） |
-| ② **Agent 诊断失败机制** | ✅ **卡 37 首次进回路**，2 条 semantic 机制过引用闸门 |
-| ③ 编译成干预规格 | 🟡 spec 有了，**还没编译成场景** |
-| ④ 判据反标定 | ⚠ 基座是合成的（RoboTHOR），非真实扫描 |
-| ⑤ 生成→验收→可训样本 | ✅ 910/442，`disjoint=1`，12 条数据闸门全过 |
-| ⑥ 课程控制器→训 π→回① | ❌ **未建 —— 这是剩下三个数的所在** |
-
-### 已确定的场景基座
-
-内环是**配对干预**（同一底座房子开/关旋钮），**两个对等后端，谁先通谁当主力**：
-
-| 基座 | 结论 |
-|---|---|
-| **RoboTHOR + THOR 干预** | ✅ 已跑通一整轮（910/442、12 闸门全过）。起步一条 pip。**但造不出"两卧一卫"** |
-| **Infinigen + SPEAR 干预** | 🟡 平台层已建成（navmesh 1500/1500、契约 8/8）。**参数化房型是它独有的能力**（S2 spec 要的） |
-| ProcTHOR-10k | ❌ **verdict D** —— 3 个 THOR build + `prior.load_dataset` 全部加载失败 |
-| Holodeck | ❌ 物体放置崩了（卡 35 实测 0 栋可用），已有的 5 栋不可再生 |
-| 栅格世界 | ✅ 低成本对照臂。**已证实：栅格里长不出语义旋钮**（无物体类别/房间类型） |
-
-上层不许直接 import 任何仿真器，一律走 `code/tools/stage_a/intervene_api.py`
-的 9 方法契约 —— **换后端 = 换一个 `--backend` 参数**：
-
-```bash
-python3 -m tools.stage_a.intervene_api --backend stub  --conformance   # 离线，10/10
-python3 -m tools.stage_a.intervene_api --backend thor  --scene FloorPlan_Train1_1 --conformance
-python3 -m tools.stage_a.intervene_api --backend spear --scene <infinigen_tag>   --conformance
-```
-
-十条里两条带 ★ 是决定性的：**`spawned_in_semantics`**（spawn 的物体下游看不看得见）、
-**`intervention_changes_geodesic`**（干预改不改变可达性）。
-**先到 10/10 的当主力，另一个当增量实验臂**（顺带支撑 C3 跨基座外部效度 + C5 agnostic）。
+| 想理解「为什么这么做」 | `logs/idea.md`（v7） |
+| 要跑实验 | `GOALS.md` → `docs/SAGE_BASELINE.md` → 本文「已知问题」 |
+| 要改 SAGE | `patches/README.md`（红线 5） |
+| 要复核某个数字 | `cards/` + `docs/RECEIPTS_INDEX.md`（产物需另行索取） |
+| 换新机器 | `SETUP_EXTERNAL.md` |
 
 ---
 
-## 五分钟自检
+## 引用的上游工作
 
-```bash
-export NAVFORGE=$(pwd) SAGE_ROOT=$(pwd)/SAGE
-cd code
-for f in tools/stage_a/*.py; do
-  grep -q -- "--selftest" $f || continue
-  m=$(basename $f .py); [ "$m" = "__init__" ] && continue
-  printf "%-26s " $m; python3 -m tools.stage_a.$m --selftest 2>&1 | tail -1 | cut -c1-56
-done
-```
+- **SAGE** —— 训练器（Evolution，基于 EasyR1/verl）与导航评测器
+- **GOAT-Bench** —— 评测基准（HM3D val_unseen）
+- **HM3D** —— 真实扫描场景
+- **ConceptGraphs** —— 场景图构建（`src/conceptgraph/`）
 
-**mac 基线（2026-08-10 实测）**：`base` 下 21 PASS；换 `sagenav-mac` +3；
-配 `SAGE_ROOT` 再 +3。两个大自测 `selftest_body` **43/43**、`selftest_dsl` **20/20**。
-唯一真错误：`knob_semantic_decoy` 的 `make_generated_world_sensor` import 不到。
-
----
-
-## 纪律工具（每一个都对应一次真实事故）
-
-| 工具 | 挡住什么 | 事故 |
-|---|---|---|
-| `corpus.py` | 内容寻址 / 只追加 / 清单 —— **别再丢现场** | 卡 30 那 16 栋房子永久丢失 |
-| `merge_guard.py` | 我把你们的修改悄悄回退掉 | 卡 30 发生过一次 |
-| `pack_receipt.py` | **闸门读旧产物** | 卡 34/35/36 **连中三次** |
-| `derive_facts.py` | **手写汇总绕过闸门** | 卡 37 一轮里中两次 |
-| `check_receipt.py` | "有产物"当"有能力"（三态 PASS/PARTIAL/FAIL） | 卡 33/34 |
-| `agent_gate_cite.py` | **引用是事后补的** | 卡 19 的 8/8 全过 |
-| `ue_scene_health.py` | 机器人在家具台面上走路 | W26-005d |
-| `procthor_ingest.py` | 0 objects 的房子被计成 success | 卡 35 |
-
-**这些不是论文内容，是"防止自己骗自己"的成本。** 但每一个都拦下过会写进结论的错误。
-
----
-
-## 复现路径
-
-- **只有 mac** → `WORKFLOW_MAC.md`。栅格线完全可跑；A 段需先验 ai2thor 能否在 arm64 起来。
-- **有 Linux + CUDA** → `WORKFLOW_UBUNTU.md` §B0 从零 bootstrap，约一天可追平卡 37。
-- **两台都有** → 按 `GOALS.md` 的三机分工，mac 采数 + 验证，Ubuntu 只训练。
-
----
-
-## 已知丢失
-
-| | 能否重建 |
-|---|---|
-| CG-DATA-RT 910/442 + 2497 张图 | ✅ 重渲约 2.5 h |
-| checkpoint `global_step_20`（50 GB） | ✅ 重训 |
-| corpus 172 栋 ProcTHOR JSON | ✅ 重下 |
-| **corpus 5 栋 Holodeck 房子** | ❌ **生成器已崩** |
-| `c30_houses` 16 栋 | ❌ 卡 34 已确认永久丢失 |
-
-**回执 tarball 保住了全部分析产物**（rollouts / evidence / mechanisms / specs / probe 结果 /
-corpus 清单）。丢的只有可再生的图像与权重。
+各自许可证见 `SAGE/LICENSE` 与 `SAGE/Evolution/LICENSE`。

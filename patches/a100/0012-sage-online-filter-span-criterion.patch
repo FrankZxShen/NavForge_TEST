@@ -1,0 +1,28 @@
+From r1b: online_filtering 改用与 prefilter_difficulty v2 相同的 span 判据。
+旧版按 mean ∈ (filter_low, filter_high) 过滤，会把「四条全错但错得有轻重」
+（mean 为负但 span>0 ⇒ 真有梯度）也丢掉，与难度筛 v2 冲突，导致
+"No sample is kept after filtering"。
+
+diff --git a/SAGE/Evolution/verl/trainer/ray_trainer.py b/SAGE/Evolution/verl/trainer/ray_trainer.py
+--- a/SAGE/Evolution/verl/trainer/ray_trainer.py
++++ b/SAGE/Evolution/verl/trainer/ray_trainer.py
+@@ -545,14 +545,18 @@ class RayPPOTrainer:
+-                uid2mean = {uid: np.mean(scores) for uid, scores in uid2scores.items()}
+                 total_groups += len(uid2scores)
+                 total_eff_groups += sum(
+                     1 for scores in uid2scores.values() if max(scores) - min(scores) > 1e-9
+                 )
+-                kept_uids = [
+-                    uid
+-                    for uid, avg_score in uid2mean.items()
+-                    if avg_score > self.config.algorithm.filter_low and avg_score < self.config.algorithm.filter_high
+-                ]
++                kept_uids = []
++                for uid, scores in uid2scores.items():
++                    span = max(scores) - min(scores)
++                    n_pass = sum(1 for s in scores if s >= 0.5)  # pass_threshold 同 prefilter
++                    if span > 1e-9 and n_pass < len(scores):
++                        kept_uids.append(uid)
+                 kept_sample_idxs = [idx for idx, uid in enumerate(uids) if uid in kept_uids]
+                 if len(kept_sample_idxs) == 0:
+                     raise RuntimeError("No sample is kept after filtering. Please check your data.")

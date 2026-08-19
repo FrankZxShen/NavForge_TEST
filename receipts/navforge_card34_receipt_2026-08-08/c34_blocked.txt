@@ -1,3 +1,0 @@
-A1 :: c30_houses 的 gen_treatment/gen_placebo 不在盘上（卡 30 生成的 16 栋，卡 31 测出 87% stuck 的那批） :: 试了 find 全盘搜索、检查 c30_houses/（只有卡 33 放进去的 holodeck_scene_* 和 procthor train_*）—— 卡 31 测出 87% stuck 的唯一现场已不在
-A2 :: 依赖 A1 的 stuck 轨迹数据（c30 那批房子不在，无法产出真实的 stuck 轨迹图） :: 试了用 holodeck_scene_4 生成 demo 图，但卡上明确说别再拿别的房子替代
-G2 :: success_rate=0.2（<0.5 闸门），floorplan_repair 补丁已写好但因 Holodeck 5min 内部超时未完成端到端验证 :: 试了：(1)修复逻辑在原始 LLM 输出上验证通过(q1 repaired_house.json)；(2)补丁已生成并验证可正常 apply/revert；(3)1 次端到端运行在物体放置阶段超时(>300s)；(4)4/5 query 在 LLM retry 耗尽后仍失败

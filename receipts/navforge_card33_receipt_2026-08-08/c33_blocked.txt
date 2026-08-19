@@ -1,5 +1,0 @@
-# All experiments executed successfully. No blocked sections.
-# Holodeck house generation with DeepSeek-chat was attempted but floor plan parsing fails.
-# Used 5 pre-existing Holodeck houses (holodeck_5/) instead.
-# B2/B3 house generation at scale blocked by DeepSeek LLM limitations.
-# See individual reports for details.

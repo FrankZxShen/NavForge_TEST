@@ -1,2 +1,0 @@
-乙 :: deepseek-v4-flash 在 window/door prompt 返回空响应（3/5 floor plan 成功但都在后续阶段失败） :: 试了：(1)修复 deepseek_llm 空响应重试逻辑；(2)增加 solver max_duration 5→30s；(3)floorplan_repair 移到校验之前；(4)用 deepseek-chat 对比(卡34:0/5 vs v4-flash:3/5 floor plan OK)。需要换本地 Qwen3-VL-2B 或不同 prompt 策略。
-乙 :: n_houses_in_corpus=5（<100 闸门），生成器未产出新房屋 :: 试了：5 条 query 全部跑完，3/5 floor plan 一次通过(deepseek-v4-flash 比 deepseek-chat 好很多)，但 window/door 阶段 empty completion 阻断了完整生成。已入库 5 栋现有 holodeck_5 房屋作为语料库种子。

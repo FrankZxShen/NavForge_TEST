@@ -1,117 +1,85 @@
 # SAGE 补丁集
 
-> `GOALS.md` 红线第 7 条原文是「**不改 SAGE 源码**」。
-> 该红线的目的是**防止我们悄悄改动训练器导致结果不可复现、不可与 SAGE 原版对比**。
-> 因此这里的规矩不是"不许改"，而是：**改动必须具名、可见、可撤、带理由，并经 PI 批准。**
+> `GOALS.md` 红线第 5 条：**对 SAGE 的改动必须具名、可见、可撤、带理由。**
 > 直接埋在 47 MB 的 `SAGE/` 目录里、只有 git diff 才看得见的改动，是被禁止的那一种。
 
-| 补丁 | 状态 | 批准 |
+---
+
+## 两台机器，两条独立补丁线
+
+```
+patches/mac/     mac 侧（生成端：造场景、渲 CG-DATA、归因）
+patches/a100/    A100 侧（训练端 + 评测端）★ 当前实验实际部署的那套
+```
+
+**两边各自独立编号，同一个号指不同东西**，不要混用：
+
+| 号 | `mac/` | `a100/` |
 |---|---|---|
-| `0001-sage-navdataset-global-choice-index.patch` | **已应用** | **PI 2026-08-11 批准** |
-| `0002-sage-decision-recorder.patch` | 待应用（A100） | **PI 2026-08-13 批准** |
-| `0004-sage-navdataset-prompt-parity-with-eval.patch` | 待应用（A100） | **PI 2026-08-16 批准** |
-| `0005-sage-nav-reward-require-object-index.patch` | 待应用（A100） | **PI 2026-08-16 批准** |
+| 0006 | skip-throwaway-step-frames | pre-split-val-ratio |
+| 0007 | vlm-endpoint-from-env | eval-greedy-decoding |
+| 0008 | eval-deterministic-sampling | log-effective-group-rate |
 
-> ⚠ **0004 取代 0001。** 0001 为修「答案恒为 index 0」把候选编号改成了全局，
-> 而评测端用的是各类局部编号 —— 修好了塌缩却换来新的训练/评测错配。
-> 已打 0001 的 checkout 必须先 `git apply -R patches/0001-...` 再打 0004。
-> **0004 与 0005 必须一起打**：0004 让 GT 变成 `Memory Image i, Object j`，
-> 而 0005 才让 reward 认这种格式（否则一律判 −10）。
-> 验收：`python -m tools.stage_a.prompt_parity check --sage-root $SAGE` 退出码 0。
->
-> ★ 编号跳过 0003：早先我把这两个补丁误编成 0002/0003，与既有的
-> `0002-sage-decision-recorder` 撞号。**已重编为 0004/0005，编号不复用。**
+`0001` / `0002` / `0004` / `0005` 两边同名同物（`0004`、`0005` 已验证逐字节相同）。
+
+> 说「打了 0008」必须带上目录名，否则有歧义。
+
+`SAGE/` 目录本身保持上游原样，**不预先应用任何补丁**——
+每台机器按自己那套 `git apply`，可用 `git apply -R` 逐条回退。
 
 ---
 
-## 0002 · 决策记录器（GOAT-Bench 失败采集）
+## `patches/a100/` —— 当前部署状态
 
-**为什么要**：SAGE 原生只把 VLM 响应写进**文本日志**，且完全没有记
-①当时有哪些候选 ②哪个候选才是对的（无 oracle）③决策↔帧文件的对应
-④解析失败被 `break` 掉的 subtask。**事后刨不出来 —— 不打这个 patch，跑一轮等于白跑。**
+2026-08-20 由 A100 实际文件 diff 核实，非手写。
 
-④ 尤其要命：裸 Qwen3-VL-2B 大概率答不出 `Frontier Image i\nReason:` 的格式，
-解析失败直接 `return None` → 主循环 `break`，**subtask 既不算成功也不算失败，凭空消失**。
+| 补丁 | 作用 | 状态 |
+|---|---|---|
+| `0002-sage-decision-recorder` | 5 个钩子，落 `decisions.jsonl` / `episodes.jsonl` | ✅ 已应用 |
+| `0004-sage-navdataset-prompt-parity-with-eval` | 训练 prompt 对齐评测（取代 mac 0001） | 训练侧 |
+| `0005-sage-nav-reward-require-object-index` | reward 认 `Memory Image i, Object j` 格式 | 训练侧，须与 0004 同打 |
+| `0006-sage-pre-split-val-ratio` | `-train` 全当 train、`-val` 全当 val | ✅ 已生效 |
+| **`0007-sage-eval-greedy-decoding`** | `temperature 1.0 → 0` | ❌ **未应用** |
+| `0008-sage-log-effective-group-rate` | 有效步数统计 | ✅ 已生效 |
+| `0009-sage-difficulty-keep-list` | 难度筛 keep-list | ✅ 已生效（⚠ 见下） |
+| `0010-sage-eval-all-episodes` | `--split 0` 跑满 10 ep | ❌ 未应用 |
+| `0011-sage-navdataset-drop-pixel-values-from-return` | 省显存 | ✅ 已生效 |
+| `0012-sage-online-filter-span-criterion` | 在线过滤按 reward span 判 | ✅ 已生效 |
+| `0013-sage-frame-saving` | 候选帧存 256×256（改 `sage_recorder.py`，**不在 SAGE 内**） | ✅ 已应用 |
+| `0014-sage-viz-tolerate-missing-frame` | 调试图缺帧不再崩进程 | ✅ 已应用（2 处） |
+| `0015-sage-choice-parser-first-line-only` | 防小模型复述示例被误判 | ❌ 未应用 |
+| `0016-sage-memory-delay-one-step` | **PI 红线**：本步新建 Memory 本步不可见 **+ 索引修正** | ✅ 已应用 |
+| `0017-sage-viz-tolerate-pruned-objects` | 物体被去噪删除后画图不再 KeyError | ✅ 已应用（2 处） |
 
-**改了什么**（纯附加，不动任何原有逻辑分支）：
+`0016` / `0017` 由实际文件 diff 固化，已验证可对原版 `SAGE/` 干净应用（`git apply --check` 通过）。
 
-```
-run_goatbench_evaluation.py   一段防御式 import + 5 个钩子
-                              （start_subtask / abort×2 / decision / end_subtask）
-src/query_vlm_goatbench.py    _nf_stash()，在 VLM 原始响应被丢弃前存一份
-```
+### ⚠ 两条已知缺陷
 
-**安全性**：
+**`0007` 未应用** ⇒ 评测仍是 `temperature=1.0, top_p=0.95` 的随机采样。
+实测同一个 π_0 两次评测差 **2.2pp**（43.17% → 41.01%）——
+**任何小于 ~2.2pp 的策略间差异都读不出来**，`EVAL_PROTOCOL.md §1` 的确定性验收从未生效。
 
-- 环境变量开关 `NAVFORGE_RECORD_DIR`，**不设就完全不启用**（零侵入）
-- import 失败自动降级成空对象；记录器每个方法整体 try/except —— **不会让评测崩**
-- 实测 `git apply` 与 `git apply -R` 双向干净，反向后 `git status` 无残留
-
-**逻辑本体不在 patch 里**，在 `code/tools/stage_a/sage_recorder.py`（15/15 自测），
-patch 只有钩子，共 126 行。读记录用 `code/tools/stage_a/sage_decisions.py`（21/21 自测）。
-
-> `regret_m` 由记录器调 **habitat pathfinder** 算出，用的是 SAGE 判成败的同一个
-> `calc_agent_subtask_distance` —— **不是从答对答错反推**（红线 2，卡 37 犯过）。
-
-**另需手填三处占位符**（不属于本 patch，但同样要在回执里留 diff）：
-`src/const.py` 的 `MODEL_NAME`、两个 yaml 的 `scene_data_path`。
-
-用法见 `WORKFLOW_A100_2026-08-13.md`。
+**`0009` 传不过去** ⇒ `NavDataset.__getitem__` 每次重抽干扰项，
+被筛中「有梯度」的组在训练时**约 72% 没有梯度**。`0012` 的在线过滤是第二道防线。
 
 ---
 
-## 0001 · NavDataset 全局候选编号
+## `patches/mac/`
 
-### 病症
+| 补丁 | 作用 | 备注 |
+|---|---|---|
+| `0001-sage-navdataset-global-choice-index` | 修「答案恒为 index 0」 | 被 `0004` 取代（改索引口径引入新错配） |
+| `0002-sage-decision-recorder` | 决策记录器 | 与 a100 同物 |
+| `0004` / `0005` | prompt parity + reward | 与 a100 同物，须一起打 |
+| `0006-sage-skip-throwaway-step-frames` | 不写每步 1280×1280 帧 | ⚠ **已废弃** —— 与「`save_visualization` 必须保持 true」冲突 |
+| `0007-sage-vlm-endpoint-from-env` | 端点读环境变量 | 同一意图在 A100 的 `src/const.py` 中已生效 |
+| `0008-sage-eval-deterministic-sampling` | 确定性采样 | 与 a100 的 `0007-eval-greedy-decoding` 同一意图 |
 
-`NavDataset.__getitem__` 先 `random.shuffle(candidates)`，**随后**按 Frontier / Memory
-分组并**各自 `enumerate` 重新从 0 编号**：
+---
 
-```python
-random.shuffle(candidates)                    # 洗牌
-...
-for i, img in enumerate(frontier_imgs):       # ← 组内重新从 0 编号，洗牌被抹掉
-    ... f"Frontier Image {i}" ...
-```
+## 加新补丁的规矩
 
-⇒ **答案若是所在组的唯一成员，展示编号恒为 0。** 前面的 shuffle 完全失效。
-
-### 后果（卡 36–37 的全部异常都由它解释）
-
-| 现象 | 出处 |
-|---|---|
-| `ground_truth` 只有 `Frontier Image 0` / `Memory Image 0` 两种取值，442/442 | 卡 37 |
-| `Memory.gt_index_hist = {0: 221}` 全部落在 0 | 卡 37 |
-| **两个 `lift_given_category` 都是 0.0** —— 类别选对后索引选择与瞎猜一致 | 卡 37 |
-| 最后一轮仍偏斜 `{0:231, 1:151, 2:51, 3:9}`（均匀应各 ~110） | 卡 37 续办⑦ |
-
-**"选哪个 frontier"是本项目唯一要训的东西，而这个 bug 让它恒为第一个选项。**
-在此之前四轮的训练结论因此全部作废。
-
-### 修法
-
-保留 shuffle 的结果作为**全局 0–3 候选 ID**（`choice_index`）；
-分组只改变**展示区块**，不再重新编号。展示与 `ground_truth` 使用**同一个** `choice_index`，
-所以标签与展示不会错位。prompt 的说明文字同步改为
-"the global candidate index printed next to that image"。
-
-### 修后实测（1322 个样本，直接抽样 SAGE 最终 prompt 生成路径）
-
-| GT 索引 | 0 | 1 | 2 | 3 |
-|---|---:|---:|---:|---:|
-| 数量 | 342 | 315 | 356 | 309 |
-| 占比 | .259 | .238 | .269 | .234 |
-
-均匀期望 330.5；`n_distinct_gt = 4`；`top_index_share = 0.2693`。
-
-### 影响面（论文里必须声明）
-
-- **改动范围**：只改展示编号与 prompt 说明文字。**不碰**训练逻辑、reward、样本量、切分。
-- **可比性**：我们的结果**不再与 stock SAGE 逐位可比**，论文需声明使用了带此补丁的 SAGE。
-- **建议**：这是 SAGE 上游的真 bug，值得提 issue / PR。
-
-### 撤销
-
-```bash
-git apply -R patches/0001-sage-navdataset-global-choice-index.patch
-```
+1. 放进对应机器的目录，**不要跨目录复用编号**
+2. 在本文对应表格加一行：**病症 / 改法 / 影响面 / 验收方式**
+3. 验收必须可执行（一条命令，或 `--selftest`）
+4. `git apply --check` 对原版 `SAGE/` 通过才算数

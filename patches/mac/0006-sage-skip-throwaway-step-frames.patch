@@ -1,0 +1,98 @@
+diff --git a/SAGE/cfg/eval_goatbench.yaml b/SAGE/cfg/eval_goatbench.yaml
+index cf1c461..9322433 100644
+--- a/SAGE/cfg/eval_goatbench.yaml
++++ b/SAGE/cfg/eval_goatbench.yaml
+@@ -36,6 +36,10 @@ use_full_obj_list: false
+ 
+ # whether to save visualization (which is slow)
+ save_visualization: true
++# NavForge patch 0006: write per-step RGB frames to disk.
++# true  = stock SAGE behaviour (required for attribution / decision frames)
++# false = skip the writes; only legal when save_visualization is false
++save_step_frames: true
+ 
+ # the image size for prompting gpt-4o
+ prompt_h: 360
+diff --git a/SAGE/run_goatbench_evaluation.py b/SAGE/run_goatbench_evaluation.py
+index 00ccb1b..1ccd7a2 100644
+--- a/SAGE/run_goatbench_evaluation.py
++++ b/SAGE/run_goatbench_evaluation.py
+@@ -42,6 +42,19 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+     img_width = cfg.img_width
+     cam_intr = get_cam_intr(cfg.hfov, img_height, img_width)
+ 
++    # NavForge patch 0006: per-step RGB frames are written to disk on every view of
++    # every step, then `rm -r`-ed at the end of the subtask when save_visualization
++    # is false (see the cleanup blocks below). They are never read back except by
++    # the two visualisation helpers, which are themselves gated on save_visualization.
++    # Runs that only need the score (held-out) can therefore skip the writes.
++    # Default True == stock SAGE behaviour.
++    save_step_frames = bool(cfg.get("save_step_frames", True))
++    if not save_step_frames:
++        assert (
++            not cfg.save_visualization
++        ), "save_step_frames=false requires save_visualization=false"
++        logging.info("[patch0006] per-step frame writing disabled")
++
+     random.seed(cfg.seed)
+     np.random.seed(cfg.seed)
+ 
+@@ -269,15 +282,21 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                             rgb_egocentric_views.append(
+                                 resize_image(rgb, cfg.prompt_h, cfg.prompt_w)
+                             )
+-                            if cfg.save_visualization:
+-                                plt.imsave(
+-                                    os.path.join(eps_snapshot_dir, obs_file_name),
+-                                    annotated_rgb,
+-                                )
+-                            else:
+-                                plt.imsave(
+-                                    os.path.join(eps_snapshot_dir, obs_file_name), rgb
+-                                )
++                            if save_step_frames:
++                                if cfg.save_visualization:
++                                    plt.imsave(
++                                        os.path.join(
++                                            eps_snapshot_dir, obs_file_name
++                                        ),
++                                        annotated_rgb,
++                                    )
++                                else:
++                                    plt.imsave(
++                                        os.path.join(
++                                            eps_snapshot_dir, obs_file_name
++                                        ),
++                                        rgb,
++                                    )
+                             # update the mapping of hm3d object id to our detected object id
+                             for (
+                                 gt_goal_id,
+@@ -445,17 +464,17 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
+                         # we consider the subtask is finished, take an observation and save the chosen target snapshot
+                         obs, _ = scene.get_observation(pts, angle=angle)
+                         rgb = obs["color_sensor"]
+-                        plt.imsave(
+-                            os.path.join(
+-                                logger.subtask_object_observe_dir, f"target.png"
+-                            ),
+-                            rgb,
+-                        )
+-
+                         snapshot_filename = max_point_choice.image.split(".")[0]
+-                        os.system(
+-                            f"cp {os.path.join(eps_snapshot_dir, max_point_choice.image)} {os.path.join(logger.subtask_object_observe_dir, f'snapshot_{snapshot_filename}.png')}"
+-                        )
++                        if save_step_frames:
++                            plt.imsave(
++                                os.path.join(
++                                    logger.subtask_object_observe_dir, f"target.png"
++                                ),
++                                rgb,
++                            )
++                            os.system(
++                                f"cp {os.path.join(eps_snapshot_dir, max_point_choice.image)} {os.path.join(logger.subtask_object_observe_dir, f'snapshot_{snapshot_filename}.png')}"
++                            )
+ 
+                         task_success = True
+                         break

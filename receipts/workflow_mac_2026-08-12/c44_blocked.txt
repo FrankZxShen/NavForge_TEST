@@ -1,2 +1,0 @@
-# No Card 44 step remained blocked for one hour. The single Holodeck floor-plan failure is recorded in c44_generation.jsonl and did not block the remaining jobs.
-
