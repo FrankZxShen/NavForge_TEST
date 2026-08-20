@@ -22,8 +22,11 @@ set -uo pipefail          # 故意不加 -e：单步失败要能落到日志并�
 
 # ============================ 配置区（每轮只改这里）============================
 ROUND="${ROUND:-1}"                       # 轮次
-PACK="${PACK:-$HOME/Documents/Unreal_controller/A100_data+code/A100_RUN_CARD_47_artifacts/c47_attrib_pack_v2.json}"          # A100 来的失败包
-FRAMES_TAR="${FRAMES_TAR:-$HOME/Documents/Unreal_controller/A100_data+code/A100_RUN_CARD_47_artifacts/c47_attrib_frames_v2.tar.gz}"
+# 跨机传输区：默认从本仓库上一级推导（NavForge/repo → NavForge/transfer），
+# 目录搬家不用再改这里。也可用环境变量覆盖：TRANSFER=/别的路径 ./run_round.sh
+TRANSFER="${TRANSFER:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/transfer/A100_data+code}"
+PACK="${PACK:-$TRANSFER/A100_RUN_CARD_47_artifacts/c47_attrib_pack_v2.json}"          # A100 来的失败包
+FRAMES_TAR="${FRAMES_TAR:-$TRANSFER/A100_RUN_CARD_47_artifacts/c47_attrib_frames_v2.tar.gz}"
 
 # 下面这些一般不用动
 K_CLUSTERS="${K_CLUSTERS:-5}"             # D 臂聚几类
@@ -81,8 +84,8 @@ preflight() {
   say "开跑前自检 · 第 $ROUND 轮"
   local bad_n=0
 
-  py c48_attribute --selftest >/dev/null 2>&1 \
-    && ok "c48_attribute 自测" || { bad "c48_attribute 自测"; bad_n=1; }
+  py decision_attribution --selftest >/dev/null 2>&1 \
+    && ok "decision_attribution 自测" || { bad "decision_attribution 自测"; bad_n=1; }
   py recipe_farm    --selftest >/dev/null 2>&1 \
     && ok "recipe_farm 自测"   || { bad "recipe_farm 自测";   bad_n=1; }
   py scene_pack     --selftest >/dev/null 2>&1 \
@@ -140,7 +143,7 @@ PY
 stage_attribute() {
   done_p attribute && { skip_msg attribute; return 0; }
   say "决策级归因（可断点续，中断了重敲同一条命令）"
-  py c48_attribute attribute --pack "$PACK" --frames-dir "$FRAMES" --out "$DEC" \
+  py decision_attribution attribute --pack "$PACK" --frames-dir "$FRAMES" --out "$DEC" \
     || die "归因失败，看 $DEC 和上面的报错"
   # 判据：valid_json 率 ≥ 0.80
   python - "$DEC" <<'PY' || exit 21
@@ -161,7 +164,7 @@ PY
 stage_cluster() {
   done_p cluster && { skip_msg cluster; return 0; }
   say "聚类出 D 臂 recipe"
-  py c48_attribute cluster --decisions "$DEC" --out "$CL_D" --k "$K_CLUSTERS" \
+  py decision_attribution cluster --decisions "$DEC" --out "$CL_D" --k "$K_CLUSTERS" \
     || die "聚类失败"
   python - "$CL_D" <<'PY' || exit 22
 import json, sys
@@ -181,13 +184,13 @@ PY
 stage_random() {
   done_p random && { skip_msg random; return 0; }
   say "★ R 臂 recipe（同模型、同格式、不给看任何失败）"
-  py c48_attribute random-arm --like "$CL_D" --out "$CL_R" || die "R 臂生成失败"
+  py decision_attribution random-arm --like "$CL_D" --out "$CL_R" || die "R 臂生成失败"
   mark random
 }
 
 stage_check() {
   say "★ 双臂可比性核对（硬闸门）"
-  py c48_attribute check-arms --d "$CL_D" --r "$CL_R" --out "$ARMCHK"
+  py decision_attribution check-arms --d "$CL_D" --r "$CL_R" --out "$ARMCHK"
   local rc=$?
   if [ $rc -ne 0 ]; then
     echo

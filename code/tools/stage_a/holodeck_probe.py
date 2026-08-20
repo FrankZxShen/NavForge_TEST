@@ -13,7 +13,7 @@ import time
 import traceback
 from pathlib import Path
 
-from .c41_procthor_bakeoff import QwenClient
+from .procthor_bakeoff import QwenClient
 from .credentials import load_credentials
 from .intervene_api import conformance, get_backend
 

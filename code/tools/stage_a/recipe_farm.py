@@ -43,8 +43,8 @@ import sys
 import tarfile
 import time
 
-_MOD = "tools.stage_a.c43_pipeline"
-#: ledger 里代表"这栋不用再做"的状态。**c43_pipeline 用 generated，不是 ok。**
+_MOD = "tools.stage_a.holodeck_generation_pipeline"
+#: ledger 里代表"这栋不用再做"的状态。**holodeck_generation_pipeline 用 generated，不是 ok。**
 _DONE_STATUS = ("generated", "existing", "ok")
 
 
@@ -95,7 +95,7 @@ def done_jobs(ledger):
                 r = json.loads(line)
             except ValueError:
                 continue
-            # ⚠ c43_pipeline 写的是 "generated"（成功）/ "existing"（已在盘上）/
+            # ⚠ holodeck_generation_pipeline 写的是 "generated"（成功）/ "existing"（已在盘上）/
             #   "failed"。2026-08-12 修：原来只认 "ok"/"existing"，导致 33 栋已生成
             #   的房子在续跑时被判为未完成、整批重做。
             if r.get("kind") == "generation" and r.get("status") in _DONE_STATUS:

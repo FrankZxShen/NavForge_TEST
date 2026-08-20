@@ -41,7 +41,7 @@ PI 的方法问题报告（`NAVFORGE_METHOD_ISSUES_4_8.md`）§8 指出：
 Holodeck 生成过程抛错的 job。**不是排除规则** —— 这些场景从未存在过。
 
 ```
-判据    c43_pipeline 抛异常
+判据    holodeck_generation_pipeline 抛异常
 记录    ledger_<臂>.jsonl 的 status="failed" + failed_stage + raw_error
 第1轮   D 5/50 失败（全为 floor_plan ValueError「房间重叠」）
         R 1/50 失败（同上）
@@ -346,9 +346,9 @@ r1b description+image D 0.420  R 0.397   Δ=+0.024  z=1.10  p=0.272
 | `disjoint` | = 1 | 同上 | 【前】 |
 | `n_val_houses` | > 0 | 同上 | 【前】 |
 | `contradictions` | = `[]` | 同上 | 【前】 |
-| recipe 词数 | ≤ 20 | `c48_attribute.py:MAX_RECIPE_WORDS` | 【前】 |
+| recipe 词数 | ≤ 20 | `decision_attribution.py:MAX_RECIPE_WORDS` | 【前】 |
 | D 臂类数 k | 3 ≤ k ≤ 6 | 卡 48 | 【前】 |
-| 双臂可比性 | 8 条全过 | `c48_attribute check-arms` | 【前】 |
+| 双臂可比性 | 8 条全过 | `decision_attribution check-arms` | 【前】 |
 | 每臂成功栋数 | ≥ 20 | `run_round.sh` | 【前】 |
 | **难度筛后每臂样本数** | ≥ 300 | `prefilter_difficulty.py:MIN_KEEP_PER_ARM` | 【后·有据】§4.3 |
 | **难度筛后 top_house_share** | ≤ 0.35 | `prefilter_difficulty.py:MAX_TOP_HOUSE_SHARE` | 【后·有据】§4.3 |

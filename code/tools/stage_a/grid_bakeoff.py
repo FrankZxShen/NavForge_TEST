@@ -15,8 +15,8 @@ rollout remains observation limited (E1/E2/E3), while this card's local
 
 Usage, from ``code/``::
 
-    python -m tools.stage_a.c40_grid_bakeoff --selftest
-    python -m tools.stage_a.c40_grid_bakeoff --out "$WORK/c40_bakeoff.json"
+    python -m tools.stage_a.grid_bakeoff --selftest
+    python -m tools.stage_a.grid_bakeoff --out "$WORK/c40_bakeoff.json"
 """
 
 from __future__ import annotations

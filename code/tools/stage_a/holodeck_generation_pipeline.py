@@ -25,8 +25,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .c41_holodeck_probe import QwenChatAdapter
-from .c41_procthor_bakeoff import QwenClient
+from .holodeck_probe import QwenChatAdapter
+from .procthor_bakeoff import QwenClient
 from .category_names import canonical_category
 from .corpus import add as corpus_add
 from .credentials import load_credentials
@@ -244,7 +244,7 @@ def _launch_jobs(args, jobs, tag, scene_dir):
         failure_reason = job[2] if len(job) > 2 else ""
         if job_id in done:
             continue
-        cmd = [sys.executable, "-m", "tools.stage_a.c43_pipeline", "generate-one",
+        cmd = [sys.executable, "-m", "tools.stage_a.holodeck_generation_pipeline", "generate-one",
                "--job-id", job_id, "--query", query, "--tag", tag,
                "--scene-dir", scene_dir, "--ledger", args.ledger,
                "--corpus", args.corpus, "--asset-root", args.asset_root,

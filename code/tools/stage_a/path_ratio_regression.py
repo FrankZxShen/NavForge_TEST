@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .c41_procthor_bakeoff import ARMS, _arm_metrics, _safe_json
+from .procthor_bakeoff import ARMS, _arm_metrics, _safe_json
 
 
 EXPECTED = {

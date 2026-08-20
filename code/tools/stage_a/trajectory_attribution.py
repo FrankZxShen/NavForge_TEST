@@ -344,7 +344,7 @@ def generate(args):
         for ri in range(1, args.per_recipe + 1):
             job = "c44_c%02d_r%02d" % (ci, ri)
             if job in jobs_done: continue
-            cmd = [sys.executable, "-m", "tools.stage_a.c43_pipeline", "generate-one", "--job-id", job,
+            cmd = [sys.executable, "-m", "tools.stage_a.holodeck_generation_pipeline", "generate-one", "--job-id", job,
                 "--query", recipe, "--tag", "c44_targeted", "--scene-dir", args.scene_dir, "--ledger", args.ledger,
                 "--corpus", args.corpus, "--asset-root", args.asset_root, "--holodeck-repo", args.holodeck_repo,
                 "--timeout-minutes", str(args.timeout_minutes), "--failure-reason", str(cluster.get("failure_reason") or "")]

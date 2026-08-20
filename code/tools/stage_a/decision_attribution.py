@@ -30,12 +30,12 @@ R 臂由**同一个模型、同样的提示格式**生成，只是**不给它看
 
 # 用法
 
-    python -m tools.stage_a.c48_attribute --selftest
-    python -m tools.stage_a.c48_attribute attribute --pack c47_attrib_pack_v2.json \\
+    python -m tools.stage_a.decision_attribution --selftest
+    python -m tools.stage_a.decision_attribution attribute --pack c47_attrib_pack_v2.json \\
         --frames-dir $WORK/c47_frames --out $WORK/c48_decisions.jsonl
-    python -m tools.stage_a.c48_attribute cluster   --decisions $WORK/c48_decisions.jsonl \\
+    python -m tools.stage_a.decision_attribution cluster   --decisions $WORK/c48_decisions.jsonl \\
         --out $WORK/c48_clusters_D.json
-    python -m tools.stage_a.c48_attribute random-arm --like $WORK/c48_clusters_D.json \\
+    python -m tools.stage_a.decision_attribution random-arm --like $WORK/c48_clusters_D.json \\
         --out $WORK/c48_clusters_R.json
 """
 

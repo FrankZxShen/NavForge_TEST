@@ -72,7 +72,8 @@ say "2 · 论文数据 paper/（每个进论文的数都能在这里溯源）"
 [ "$DRY" = 0 ] && mkdir -p paper/baselines paper/rounds paper/figures
 # 卡 47：π_0 在 GOAT / A-EQA 上的基线 —— 论文表 1 的那一行。
 # A100 产物还在 tar 里，解到 baselines/（帧太大，只解小文件）。
-A100_TAR="${A100_TAR:-$HOME/Documents/Unreal_controller/A100-Train_DATA/A100_RUN_CARD_47_artifacts.tar}"
+TRANSFER="${TRANSFER:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/transfer/A100_data+code}"
+A100_TAR="${A100_TAR:-$TRANSFER/A100_RUN_CARD_47_artifacts.tar}"
 if [ -f "$A100_TAR" ]; then
   if [ "$DRY" = 1 ]; then
     echo "  解 $(basename "$A100_TAR") 的小文件 → paper/baselines/"

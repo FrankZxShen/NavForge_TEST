@@ -227,7 +227,7 @@ NAVFORGE_VLM_MODEL    对应的 served-model-name
 **如实报，不许降 `regret_m` 阈值把不相干的决策塞进来。**
 
 > `regret_m` 由记录器调 habitat pathfinder 算出，**不是从答对答错反推的**。
-> 真正的归因在 **mac 侧**由 `c48_attribute` 做，A100 只负责导出。
+> 真正的归因在 **mac 侧**由 `decision_attribution` 做，A100 只负责导出。
 
 ---
 

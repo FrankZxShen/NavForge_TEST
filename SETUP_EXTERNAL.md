@@ -90,13 +90,13 @@ test -d "$OBJATHOR_ASSETS_BASE_DIR/holodeck/2023_09_23"          && echo PASS ba
 - **Holodeck 的 `constants.py` 自己会拼上 `2023_09_23`** ⇒ 给它 **base** 目录
 - **`scene_pack` / THOR 的 asset hook 要叶子目录** ⇒ 给它 `.../2023_09_23/assets`
 
-`c43_pipeline.py:141-145` 就是在两者之间换算的，接受叶子路径然后往上退两级。
+`holodeck_generation_pipeline.py:141-145` 就是在两者之间换算的，接受叶子路径然后往上退两级。
 自己写脚本时注意别传错，传错的症状是**「资产一个都找不到」而不是报路径错**。
 
 ### 1.4 LLM 换成 Qwen：不改源码
 
 ```python
-# c43_pipeline.py:149-154
+# holodeck_generation_pipeline.py:149-154
 import ai2holodeck.constants as constants
 constants.LLM_MODEL_NAME = cfg["model"]
 import ai2holodeck.generation.holodeck as hd_module
