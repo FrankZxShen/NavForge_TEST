@@ -55,6 +55,12 @@ from pathlib import Path
 
 SCHEMA = "navforge.c48.v1"
 MAX_RECIPE_WORDS = 20          # 和卡 44 一致：短 recipe 生成成功率高一倍
+TARGET_RECIPE_WORDS = 15       # 2026-08-21 r1c：D 臂目标词数。
+                               # 顶到 20 词的 recipe 会把预算烧在材质/颜色细节上，
+                               # 挤掉整屋布局 —— round2 的 45% 单间房就是这么来的。
+SCALE_COHEN_D_MAX = 0.8        # 双臂尺度闸门。取 Cohen 惯例的“大效应”界。
+                               # 实测：round1（两臂对齐）n_rooms d=0.47 / n_objects d=0.18；
+                               #       round2（D 塌成单间房）d=2.93 / 1.84。
 
 
 # --------------------------------------------------------------------------- 客户端
@@ -315,11 +321,23 @@ def cmd_cluster(args):
                  "scene_recipe": r.get("scene_recipe")} for r in rows]
     prompt = (
         "Group these %d navigation failure explanations into %d distinct mechanisms.\n"
-        "For each mechanism return: failure_reason (one sentence), "
-        "scene_recipe (AT MOST %d words, room layout only), and member_ids.\n"
+        "For each mechanism return: failure_reason (one sentence), scene_recipe, "
+        "and member_ids.\n"
+        "\n"
+        "The scene_recipe is fed straight to a 3D HOUSE generator, so it MUST describe "
+        "a COMPLETE RESIDENCE: name AT LEAST THREE different room types and say how "
+        "they connect.\n"
+        "Do NOT describe a single room -- \"a small bathroom with a vanity\" makes the "
+        "generator build a one-room house, which is useless for navigation.\n"
+        "Spend the words on ROOMS AND CONNECTIONS. You may name AT MOST ONE salient "
+        "object, and only when that object is what the agent fixated on; drop every "
+        "other piece of furniture, material, colour and finish.\n"
+        "HARD LIMIT %d words and aim for %d -- a recipe that runs over is truncated "
+        "mid-sentence and becomes unusable, so finish the sentence early.\n"
+        "Layout and room types only, no task wording.\n"
         'Return exactly JSON: {"clusters":[{"failure_reason":"...","scene_recipe":"...",'
         '"member_ids":["..."]}]}\n\n%s'
-        % (len(material), args.k, MAX_RECIPE_WORDS,
+        % (len(material), args.k, MAX_RECIPE_WORDS, TARGET_RECIPE_WORDS,
            json.dumps(material, ensure_ascii=False)))
 
     client = Client(load_credentials())
@@ -447,6 +465,91 @@ def cmd_check_arms(args):
     return 0 if bad == 0 else 2
 
 
+# --------------------------------------------------------------------------- 生成后尺度闸门
+
+def _ledger_scale(path):
+    """ledger_*.jsonl → 成功生成那些房子的 n_rooms / n_objects。"""
+    rooms, objs = [], []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("kind") != "generation" or r.get("status") != "generated":
+                continue
+            if r.get("n_rooms") is not None:
+                rooms.append(r["n_rooms"])
+            if r.get("n_objects") is not None:
+                objs.append(r["n_objects"])
+    return rooms, objs
+
+
+def _cohen_d(a, b):
+    """合并标准差版 Cohen's d。任一臂 <2 栋或方差为 0 时返回 None（判不了）。"""
+    if len(a) < 2 or len(b) < 2:
+        return None
+    sa, sb = statistics.pstdev(a), statistics.pstdev(b)
+    pooled = (((len(a) - 1) * sa ** 2 + (len(b) - 1) * sb ** 2)
+              / (len(a) + len(b) - 2)) ** 0.5
+    if pooled == 0:
+        return None
+    return abs(statistics.mean(a) - statistics.mean(b)) / pooled
+
+
+def cmd_check_scale(args):
+    """★ **生成之后**核对两臂房子尺度是否可比。不过不许进 package。
+
+    为什么必须放在生成后：r1c 试过用「recipe 点名几种房间类型」当生成前的代理，
+    **实测不成立** —— round1 D 和 round2 D 都是均值 2.20 种，却分别造出
+    4.31 房 和 1.66 房。真正的差别是单数特指 vs 复数泛指的措辞，正则抓不住。
+    所以唯一可靠的判据是产物上的 n_rooms / n_objects。
+    """
+    dr, do = _ledger_scale(args.d_ledger)
+    rr, ro = _ledger_scale(args.r_ledger)
+    checks = []
+
+    def add(name, ok, val):
+        checks.append((name, bool(ok), val))
+
+    add("D 有成功场景", len(dr) > 0, len(dr))
+    add("R 有成功场景", len(rr) > 0, len(rr))
+    for key, a, b in (("n_rooms", dr, rr), ("n_objects", do, ro)):
+        d = _cohen_d(a, b)
+        if d is None:
+            add("★ %s Cohen d ≤ %.1f" % (key, SCALE_COHEN_D_MAX), False, "样本不足，判不了")
+            continue
+        add("★ %s Cohen d ≤ %.1f" % (key, SCALE_COHEN_D_MAX), d <= SCALE_COHEN_D_MAX,
+            "d=%.2f  (D %.2f vs R %.2f)" % (d, statistics.mean(a), statistics.mean(b)))
+    for arm, rooms in (("D", dr), ("R", rr)):
+        frac = (sum(1 for x in rooms if x <= 1) / len(rooms)) if rooms else 1.0
+        add("%s 臂单间房占比 ≤ 15%%" % arm, frac <= 0.15, "%.0f%%" % (frac * 100))
+
+    bad = 0
+    print("=" * 60)
+    for name, ok, val in checks:
+        print("  [%s] %-30s %s" % ("OK  " if ok else "FAIL", name, val))
+        bad += (not ok)
+    print("=" * 60)
+    res = {"schema": SCHEMA, "kind": "scale_check", "derived": True,
+           "n_d": len(dr), "n_r": len(rr),
+           "d_mean_rooms": round(statistics.mean(dr), 2) if dr else None,
+           "r_mean_rooms": round(statistics.mean(rr), 2) if rr else None,
+           "d_mean_objects": round(statistics.mean(do), 1) if do else None,
+           "r_mean_objects": round(statistics.mean(ro), 1) if ro else None,
+           "cohen_d_max": SCALE_COHEN_D_MAX,
+           "checks": [{"name": n, "ok": bool(o), "value": str(v)} for n, o, v in checks],
+           "pass": bad == 0}
+    if args.out:
+        json.dump(res, open(args.out, "w", encoding="utf-8"),
+                  ensure_ascii=False, indent=2)
+    print("★ 双臂尺度：%s" % ("PASS" if bad == 0 else "FAIL（不许进 package）"))
+    return 0 if bad == 0 else 2
+
+
 # --------------------------------------------------------------------------- 自测
 
 def _selftest():
@@ -555,6 +658,11 @@ def main():
     k.add_argument("--r", required=True)
     k.add_argument("--out", default="")
 
+    sc = sub.add_parser("check-scale", help="★ 生成后核对两臂房子尺度（不过不许 package）")
+    sc.add_argument("--d-ledger", required=True)
+    sc.add_argument("--r-ledger", required=True)
+    sc.add_argument("--out", default="")
+
     args = ap.parse_args()
     if args.selftest:
         return _selftest()
@@ -562,7 +670,8 @@ def main():
         ap.print_help()
         return 1
     return {"attribute": cmd_attribute, "cluster": cmd_cluster,
-            "random-arm": cmd_random_arm, "check-arms": cmd_check_arms}[args.cmd](args)
+            "random-arm": cmd_random_arm, "check-arms": cmd_check_arms,
+            "check-scale": cmd_check_scale}[args.cmd](args)
 
 
 if __name__ == "__main__":

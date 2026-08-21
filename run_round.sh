@@ -266,6 +266,23 @@ if min(n.values()) > 0:
         bad = 1
 sys.exit(bad)
 PY
+
+  # ★ 尺度闸门（2026-08-21 r1c 补）。round2 踩过：D 臂 recipe 写成单个房间的特写，
+  #   Holodeck 照字面造出 45% 单间房，D 1.66 房 vs R 3.79 房 —— 两臂尺度差 Cohen d=2.9，
+  #   任何 π_D vs π_R 的差别都可以被“房子大小不同”解释掉，整个对照作废。
+  #   生成前没有可靠代理（recipe 点名的房间类型数在好坏两轮都是 2.20），只能在产物上判。
+  say "★ 双臂尺度闸门"
+  if ! py decision_attribution check-scale \
+      --d-ledger "$R/ledger_D.jsonl" --r-ledger "$R/ledger_R.jsonl" \
+      --out "$R/scale_check.json"; then
+    # recipe_farm 每臂跑完会自己打一个 tar。闸门没过时那个 tar 必须显式作废 ——
+    # 否则它躺在盘上和好的长得一模一样，随时会被误传到 A100。闸门被绕过两次都是这么来的。
+    for t in "$R"/navforge_r*_[DR].tar.gz; do
+      [ -e "$t" ] || continue
+      mv "$t" "$t.REJECTED_BY_SCALE_GATE" && echo "  已作废 $t"
+    done
+    exit 27
+  fi
   mark generate
 }
 
