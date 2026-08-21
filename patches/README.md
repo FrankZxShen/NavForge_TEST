@@ -50,6 +50,24 @@ patches/a100/    A100 侧（训练端 + 评测端）★ 当前实验实际部署
 | `0015-sage-choice-parser-first-line-only` | 防小模型复述示例被误判 | ❌ 未应用 |
 | `0016-sage-memory-delay-one-step` | **PI 红线**：本步新建 Memory 本步不可见 **+ 索引修正** | ✅ 已应用 |
 | `0017-sage-viz-tolerate-pruned-objects` | 物体被去噪删除后画图不再 KeyError | ✅ 已应用（2 处） |
+| **`0018-verl-match-effective-steps`** | `trainer.target_effective_steps`：累计有效步数达标即停 | ❌ **未应用** |
+
+### `0018` 的两条前置（2026-08-21 实测）
+
+改的是 `SAGE/Evolution/verl/trainer/{config,ray_trainer}.py`。**对原版 `SAGE/` 打不上**，
+`git apply --check` 报 `patch does not apply`，原因有二：
+
+1. **依赖 `0008`** —— 第一处 hunk 的上下文 `metrics["train/effective_group_rate"] = …`
+   由 `0008` 引入。本地先打 `0008` 后，这一处就过了。
+2. **依赖 A100 上一处没有补丁的改动** —— 第三处 hunk 的上下文含 `print(f"[early-stop] {e}")`
+   和 `release_rollout_engine()`。`early-stop` 在原版 SAGE 里**零命中**，
+   `patches/a100/` 里也**没有任何补丁产生它**。它是 A100 上的一处未记录改动。
+
+⇒ **`0018` 只能在 A100 上应用**，且必须先 `git apply --check` 确认。
+⚠ 那处 `[early-stop]` 违反红线第 5 条（改动必须具名可见），应当补一个补丁把它固化下来。
+
+**验收**：`grep -n target_effective_steps SAGE/Evolution/verl/trainer/config.py` 有命中；
+训练日志出现 `train/cum_effective_steps`；达标时打印 `[r1c] 累计有效步数 … 停止训练`。
 
 `0016` / `0017` 由实际文件 diff 固化，已验证可对原版 `SAGE/` 干净应用（`git apply --check` 通过）。
 

@@ -1,0 +1,56 @@
+--- a/SAGE/Evolution/verl/trainer/config.py
++++ b/SAGE/Evolution/verl/trainer/config.py
+@@ -108,6 +108,14 @@
+     """total epochs for training"""
+     max_steps: Optional[int] = None
+     """max steps for training, if specified, total_epochs is ignored"""
++    target_effective_steps: Optional[float] = None
++    """★ r1c: 训到「累计有效步数」达标即停，用于跨臂对齐真实梯度预算。
++
++    有效步数 = Σ_step effective_group_rate（组内奖励非全同的组占比）。
++    名义步数相同不等于梯度预算相同：r1b 实测 D 臂 0.159 vs R 臂 0.199，
++    同样 30 名义步下 D 只拿到 4.8 有效步、R 拿到 6.0，差 25%。
++    GOALS 的 ③ 判据要求「同预算」，对齐的应当是这个数而非名义步数。
++    None = 不启用（保持原行为）。需 algorithm.online_filtering=true 才有意义。"""
+     project_name: str = "easy_r1"
+     """project name for logger"""
+     experiment_name: str = "demo"
+--- a/SAGE/Evolution/verl/trainer/ray_trainer.py
++++ b/SAGE/Evolution/verl/trainer/ray_trainer.py
+@@ -589,7 +589,11 @@
+                 print(f"{current_batch_size=} >= {rollout_batch_size=}. Finish generating.")
+                 if self.config.algorithm.online_filtering:
+                     metrics.update({f"reward/{k}": v for k, v in reduce_metrics(all_metrics).items()})
+-                    metrics["train/effective_group_rate"] = total_eff_groups / max(total_groups, 1)
++                    _egr = total_eff_groups / max(total_groups, 1)
++                    metrics["train/effective_group_rate"] = _egr
++                    # ★ r1c: 累计有效步数（跨臂对齐梯度预算用）
++                    self.cum_effective_steps += _egr
++                    metrics["train/cum_effective_steps"] = self.cum_effective_steps
+ 
+                 return batch[: self.config.data.rollout_batch_size * self.config.worker.rollout.n]
+ 
+@@ -601,6 +605,7 @@
+         """
+         self.logger = Tracker(loggers=self.config.trainer.logger, config=self.config.to_dict())
+         self.global_step = 0
++        self.cum_effective_steps = 0.0   # ★ r1c: 累计有效步数
+         main_tqdm = tqdm(range(self.training_steps), desc="Running step", position=0)
+         val_metrics: Optional[dict[str, Any]] = None
+ 
+@@ -650,6 +655,15 @@
+                             print(f"[early-stop] {e}")
+                             break
+                         self.actor_rollout_ref_wg.release_rollout_engine()
++
++                    # ★ r1c: 累计有效步数达标就停 —— 让两臂拿到相同的真实梯度预算。
++                    #   放在 batch 生成之后、参数更新之前，保证「达标那一步」也被训到，
++                    #   两臂的停止条件因此完全一致（都是「刚跨过阈值」）。
++                    _tgt = getattr(self.config.trainer, "target_effective_steps", None)
++                    if _tgt is not None and self.cum_effective_steps >= _tgt:
++                        print(f"[r1c] 累计有效步数 {self.cum_effective_steps:.2f} >= 目标 {_tgt}，停止训练")
++                        self._save_checkpoint()
++                        break
+ 
+                     self._balance_batch(batch, metrics=metrics)
+ 
