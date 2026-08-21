@@ -68,6 +68,45 @@ OUTCOME_FAIL_TIMEOUT = "fail_timeout"           # 撞满 num_step
 OUTCOME_ABORT_PARSE = "abort_parse"             # ★ VLM 输出格式解析失败
 OUTCOME_ABORT_SETPOINT = "abort_setpoint"       # set_next_navigation_point 失败
 
+_LAST_FRAME_ERROR = [None]
+
+
+def _save_frame(src, save_path):
+    """把候选的像素存成 256x256 PNG。失败返回 None，不抛。
+
+    ★ src 必须是**像素**（ndarray / tensor），不是文件名字符串：
+      Frontier.image / SnapShot.image 都是 SAGE 内部的文件名
+      （tsdf_planner.py:427 的 f"{cnt_step}_{i}.png"），对它 b64decode 必然失败。
+      frontier 的像素在 .feature；snapshot 的像素要从 scene.all_observations 取。
+      仍兼容 base64 字符串输入。
+    """
+    if src is None or not save_path:
+        return None
+    try:
+        import base64
+        from io import BytesIO
+        import numpy as np
+        from PIL import Image
+
+        if isinstance(src, str):
+            image = Image.open(BytesIO(base64.b64decode(src)))
+        else:
+            arr = src.detach().cpu().numpy() if hasattr(src, "detach") else np.asarray(src)
+            if arr.dtype != np.uint8:
+                arr = np.clip(arr, 0, 255).astype(np.uint8)
+            if arr.ndim == 3 and arr.shape[2] == 4:
+                arr = arr[:, :, :3]
+            image = Image.fromarray(arr)
+
+        image = image.convert("RGB").resize((256, 256), Image.BICUBIC)
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
+        image.save(save_path, format="PNG")
+        return save_path
+    except Exception as exc:
+        _LAST_FRAME_ERROR[0] = repr(exc)
+        return None
+
+
 
 def _jsonable(value):
     """numpy / torch / Path 一律转成能进 json 的东西。失败就给 None，不抛。"""
@@ -121,6 +160,7 @@ class DecisionRecorder:
             self.out_dir = out_dir
             self.decisions_path = os.path.join(out_dir, f"decisions{suffix}.jsonl")
             self.episodes_path = os.path.join(out_dir, f"episodes{suffix}.jsonl")
+            self.frames_dir = os.path.join(out_dir, "frames")
             self.enabled = True
         except Exception:
             self.enabled = False
@@ -170,6 +210,34 @@ class DecisionRecorder:
                 def pos_normal_to_habitat(pts):
                     return np.dot(pts, np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]]))
             return pos_normal_to_habitat(normal)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _snapshot_world_pos(snapshot, objects):
+        """快照的世界坐标 = 其 cluster 内物体 bbox 中心的均值（habitat 帧）。
+
+        ★ r1c 新增。与 `tsdf_planner.set_next_navigation_point` 对 SnapShot 的
+          做法同源（那里取 cluster 物体中心的均值作 snapshot_center），
+          区别只是这里不转体素、直接留在 habitat 世界坐标，好让
+          `calc_agent_subtask_distance` 直接用。
+        """
+        try:
+            import numpy as np
+
+            cluster = list(getattr(snapshot, "cluster", []) or [])
+            pts = []
+            for obj_id in cluster:
+                obj = (objects or {}).get(obj_id)
+                if obj is None:
+                    continue
+                center = getattr(obj.get("bbox", None), "center", None)
+                if center is None:
+                    continue
+                pts.append(np.asarray(center, dtype=float))
+            if not pts:
+                return None
+            return np.mean(np.stack(pts), axis=0)
         except Exception:
             return None
 
@@ -254,12 +322,23 @@ class DecisionRecorder:
             #   —— eval_utils_gpt_goatbench.py:244 `f"Frontier Image {i}"` 按 enumerate 走，
             #      而 query_vlm_goatbench.py 传的是 `tsdf_planner.frontiers` 原序。
             frontiers = list(getattr(tsdf_planner, "frontiers", []) or [])
+            sid_frames = (self._cur or {}).get("subtask_id", "")
             for i, fr in enumerate(frontiers):
                 world = self._frontier_world_pos(tsdf_planner, fr, agent_pts)
+                # 像素在 .feature；.image 只是 SAGE 内部文件名（跨 episode 重名）
+                rel = None
+                px = getattr(fr, "feature", None)
+                if px is not None and sid_frames:
+                    rel = f"{sid_frames}/frontier/{int(cnt_step):03d}_{i}.png"
+                    if _save_frame(px, os.path.join(self.frames_dir, rel)) is None:
+                        rel = None
                 candidates.append({
                     "kind": "frontier",
                     "idx": i,
-                    "image": _jsonable(getattr(fr, "image", None)),
+                    "image": rel,
+                    "image_name": _jsonable(getattr(fr, "image", None)),
+                    "image_save_failed": rel is None,
+                    "save_error": _LAST_FRAME_ERROR[0] if rel is None else None,
                     "pos": _jsonable(world),
                     "geodesic_to_goal": self._geodesic(world, viewpoints, pathfinder),
                 })
@@ -272,14 +351,55 @@ class DecisionRecorder:
             chosen_kind = type(chosen).__name__ if chosen is not None else None
             is_frontier_choice = chosen_kind == "Frontier"
 
-            # oracle：候选里测地距离最小的那个
+            # ★ r1c：把 Memory 快照也列成候选。
+            #   旧版只列 frontier ⇒ 选 Memory 时 regret_m 恒为 None ⇒ 归因包
+            #   （筛选条件 regret_m>0）把「误判收口」整类失败 100% 排除掉。
+            #   实测 π_0 有 72% 的失败属于这一类（在中位 5.93 m 外宣告找到），
+            #   却从未被诊断过。见 docs/STATUS.md §5。
+            chosen_pos = chosen_idx          # 选中项在 candidates 列表里的下标
+            snapshots = dict(getattr(scene, "snapshots", {}) or {})
+            objects = getattr(scene, "objects", {}) or {}
+            # query_vlm_for_response 返回的是**新构造**的 SnapShot，只有 .image
+            # 与 scene.snapshots 的键一致，所以按 image 匹配。
+            chosen_snap_id = (getattr(chosen, "image", None)
+                              if chosen_kind == "SnapShot" else None)
+            for j, (snap_id, snap) in enumerate(snapshots.items()):
+                world = self._snapshot_world_pos(snap, objects)
+                # ★ r1c: 快照也要落帧 —— 归因「为什么以为找到了」看的正是这张图。
+                #   像素在 scene.all_observations[snap_id]（内存里的原始观测）。
+                rel_s = None
+                obs = getattr(scene, "all_observations", None) or {}
+                px_s = obs.get(snap_id)
+                if px_s is not None and sid_frames:
+                    safe = str(snap_id).replace("/", "_")
+                    rel_s = f"{sid_frames}/snapshot/{int(cnt_step):03d}_{safe}"
+                    if not rel_s.endswith(".png"):
+                        rel_s += ".png"
+                    if _save_frame(px_s, os.path.join(self.frames_dir, rel_s)) is None:
+                        rel_s = None
+                candidates.append({
+                    "kind": "snapshot",
+                    "idx": j,
+                    "image": rel_s,
+                    "image_name": _jsonable(snap_id),
+                    "image_save_failed": rel_s is None,
+                    "save_error": _LAST_FRAME_ERROR[0] if rel_s is None else None,
+                    "pos": _jsonable(world),
+                    "geodesic_to_goal": self._geodesic(world, viewpoints, pathfinder),
+                    "n_objects": len(list(getattr(snap, "cluster", []) or [])),
+                })
+                if chosen_snap_id is not None and snap_id == chosen_snap_id:
+                    chosen_idx = j                    # 类内下标
+                    chosen_pos = len(candidates) - 1  # 列表内位置
+
+            # oracle：所有候选（frontier + snapshot）里测地距离最小的那个
             usable = [c for c in candidates if c["geodesic_to_goal"] is not None]
             oracle_best, regret_m = None, None
             if usable:
                 best = min(usable, key=lambda c: c["geodesic_to_goal"])
                 oracle_best = {"kind": best["kind"], "idx": best["idx"]}
-                if is_frontier_choice and chosen_idx is not None:
-                    d_chosen = candidates[chosen_idx]["geodesic_to_goal"]
+                if chosen_pos is not None and 0 <= chosen_pos < len(candidates):
+                    d_chosen = candidates[chosen_pos]["geodesic_to_goal"]
                     if d_chosen is not None:
                         regret_m = round(d_chosen - best["geodesic_to_goal"], 4)
 
@@ -296,6 +416,7 @@ class DecisionRecorder:
                 "agent_geodesic_to_goal": agent_d,
                 "n_candidates": len(candidates),
                 "n_frontiers": len(frontiers),
+                "n_snapshot_candidates": len(snapshots),
                 "n_snapshots": len(getattr(scene, "snapshots", {}) or {}),
                 "candidates": candidates,
                 "chosen": {"kind": chosen_kind, "idx": chosen_idx},
@@ -478,10 +599,76 @@ def _selftest():
         rows = [json.loads(x) for x in open(os.path.join(d, "decisions.jsonl"))]
         last = rows[-1]
         check("记下两个候选", last["n_candidates"] == 2)
-        check("候选带 image 文件名", last["candidates"][0]["image"] == "f0.png")
+        # image 现在是**落帧相对路径**（无 feature 就是 None）；
+        # SAGE 内部文件名挪到 image_name
+        check("候选保留 SAGE 文件名", last["candidates"][0]["image_name"] == "f0.png")
+        check("无 feature 时不落帧", last["candidates"][0]["image"] is None)
         check("oracle 选中更近的那个", last["oracle_best"]["idx"] == 1)
         check("regret_m = 10 - 1 = 9", abs(last["regret_m"] - 9.0) < 1e-6)
         check("chosen 索引正确", last["chosen"]["idx"] == 0)
+
+        # 3c) ★ r1c：选 Memory 时也要算出 regret（旧版恒为 None）
+        class SnapShot:                      # 类名必须叫 SnapShot
+            def __init__(self, image, cluster):
+                self.image, self.cluster = image, cluster
+
+        class _Box:
+            def __init__(self, c): self.center = c
+
+        import numpy as _np
+        # 两个快照：near 在 x=1（离目标近），far 在 x=20（远）
+        snaps = {"near.png": SnapShot("near.png", [1]), "far.png": SnapShot("far.png", [2])}
+        objs = {1: {"bbox": _Box(_np.array([1.0, 0.0, 0.0]))},
+                2: {"bbox": _Box(_np.array([20.0, 0.0, 0.0]))}}
+
+        class _Scene:
+            snapshots = snaps
+            objects = objs
+            pathfinder = None
+
+        planner3 = _Planner([])              # 没有 frontier，只有快照候选
+        orig3 = DecisionRecorder._geodesic
+        DecisionRecorder._geodesic = staticmethod(
+            lambda world_pos, vp, pf: None if world_pos is None else abs(float(world_pos[0])))
+        try:
+            r.start_subtask(subtask_id="s_snap", num_step=50)
+            # 选了远的那个 far.png ⇒ regret 应为 20 − 1 = 19
+            r.record_decision(cnt_step=2, agent_pts=[0.0, 0.0, 0.0], tsdf_planner=planner3,
+                              scene=_Scene(), subtask_metadata={"viewpoints": []},
+                              chosen=SnapShot("far.png", [2]))
+        finally:
+            DecisionRecorder._geodesic = orig3
+        rowsS = [json.loads(x) for x in open(os.path.join(d, "decisions.jsonl"))]
+        lastS = rowsS[-1]
+        check("快照进了候选列表", lastS["n_snapshot_candidates"] == 2)
+        # ★ 快照落帧：给 _Scene 挂 all_observations 才会存图
+        import numpy as _np4
+        class _Scene2:
+            snapshots = snaps
+            objects = objs
+            pathfinder = None
+            all_observations = {"near.png": (_np4.random.rand(360,360,4)*255).astype("uint8"),
+                                "far.png":  (_np4.random.rand(360,360,4)*255).astype("uint8")}
+        orig4 = DecisionRecorder._geodesic
+        DecisionRecorder._geodesic = staticmethod(
+            lambda world_pos, vp, pf: None if world_pos is None else abs(float(world_pos[0])))
+        try:
+            r.start_subtask(subtask_id="s_snapframe", num_step=50)
+            r.record_decision(cnt_step=5, agent_pts=[0.0,0.0,0.0], tsdf_planner=planner3,
+                              scene=_Scene2(), subtask_metadata={"viewpoints": []},
+                              chosen=SnapShot("far.png", [2]))
+        finally:
+            DecisionRecorder._geodesic = orig4
+        rw = [json.loads(x) for x in open(os.path.join(d, "decisions.jsonl"))][-1]
+        sc = [c for c in rw["candidates"] if c["kind"] == "snapshot"]
+        check("快照帧落盘成功", all(not c["image_save_failed"] for c in sc))
+        check("快照帧路径含 subtask", sc[0]["image"].startswith("s_snapframe/snapshot/"))
+        check("快照帧文件存在", os.path.isfile(os.path.join(d, "frames", sc[0]["image"])))
+        check("保留 SAGE 原文件名", sc[0]["image_name"] in ("near.png", "far.png"))
+        check("选 Memory 也算出 regret", lastS["regret_m"] is not None)
+        check("regret = 20 - 1 = 19", abs((lastS["regret_m"] or 0) - 19.0) < 1e-6)
+        check("oracle 指向更近的快照", (lastS["oracle_best"] or {}).get("idx") == 0)
+        check("chose_snapshot 标记正确", lastS["chose_snapshot"] is True)
 
         # 4) abort 要留痕，且 outcome 由它决定
         r.start_subtask(subtask_id="s2", num_step=50)
