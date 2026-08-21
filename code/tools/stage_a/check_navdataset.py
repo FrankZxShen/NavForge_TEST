@@ -272,6 +272,12 @@ def report(n_train, n_val, rep, max_show=5, split_by="eps"):
     ]
     for lab, good, got in checks:
         print("[%s] %-52s got=%s" % ("PASS" if good else "FAIL", lab, got))
+        # 2026-08-21 修：原来对**所有**条目都 ok &= good，把上面那条自己标着
+        # 「只报不拦 …… 由 PI 决定要不要剔」的也算进了退出码 —— 注释与实现自相矛盾，
+        # r1c 的 R-train（0.3269）就是被它拦住的。
+        # ★ 阈值 0.30 一个字没动，超标照旧打 FAIL 印出来，只是不再拦训练。
+        if "只报不拦" in lab:
+            continue
         ok &= bool(good)
     for key, title in (("bad_center", "答案图不是正前视角"),
                        ("bad_target", "终点不在目标旁"),
