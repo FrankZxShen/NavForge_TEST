@@ -1,0 +1,77 @@
+--- a/SAGE/src/query_vlm_goatbench.py
++++ b/SAGE/src/query_vlm_goatbench.py
+@@ -8,7 +8,21 @@
+ from src.tsdf_planner import TSDFPlanner, SnapShot, Frontier
+ from src.scene_goatbench import Scene
+ 
++def _snapshot_creation_step(rgb_id: str):
++    try:
++        return int(rgb_id.split("-view_", 1)[0])
++    except (ValueError, IndexError):
++        return None
++# --- NavForge 决策记录器（patches/0002）------------------------------------
++def _nf_stash(outputs, reason, parse_ok):
++    """把 VLM 原始输出交给记录器。记录器没启用/import 失败时是空操作。"""
++    try:
++        from tools.stage_a.sage_recorder import get_recorder
+ 
++        get_recorder().stash_vlm_io(outputs=outputs, reason=reason, parse_ok=parse_ok)
++    except Exception:
++        pass
++# ---------------------------------------------------------------------------
+ def query_vlm_for_response(
+     subtask_metadata: dict,
+     scene: Scene,
+@@ -16,6 +30,7 @@
+     rgb_egocentric_views: list,
+     cfg,
+     verbose: bool = False,
++    global_step: int = None,
+ ) -> Optional[Tuple[Union[SnapShot, Frontier], int]]:
+     # prepare input for vlm
+     step_dict = {}
+@@ -30,6 +45,10 @@
+     step_dict["snapshot_imgs"] = {}
+     step_dict["use_full_obj_list"] = cfg.use_full_obj_list
+     for rgb_id, snapshot in scene.snapshots.items():
++        if global_step is not None:
++            created_at = _snapshot_creation_step(rgb_id)
++            if created_at is not None and created_at >= global_step:
++                continue
+         resized_rgb = resize_image(
+             scene.all_observations[rgb_id], cfg.prompt_h, cfg.prompt_w
+         )
+@@ -111,8 +130,10 @@
+     try:
+         target_type, target_index = outputs.split(",")[0].strip().split(" ")
+         logging.info(f"Prediction: {target_type}, {target_index}")
++        _nf_stash(outputs, reason, True)      # NavForge：原始响应到此为止就丢了
+     except:
+         logging.info(f"Wrong output format, failed!")
++        _nf_stash(outputs, reason, False)     # ★ 格式失败也要留原文，才知道它答了啥
+         return None
+ 
+     if target_type not in ["snapshot", "frontier"]:
+@@ -128,15 +149,18 @@
+         target_index = snapshot_id_mapping[int(target_index)]
+         logging.info(f"The index of target snapshot {target_index}")
+ 
+-        # get the target snapshot
+-        if target_index < 0 or target_index >= len(scene.snapshots):
++        # patch0016 修正：VLM 看到的是**过滤后**的 memory 列表，
++        # 解析必须按同一份列表来，不能按 scene.snapshots 全量下标取，
++        # 否则会取到被过滤掉的快照 → snapshot_crop_mapping KeyError
++        _visible_ids = list(step_dict["snapshot_imgs"].keys())
++        if target_index < 0 or target_index >= len(_visible_ids):
+             logging.info(
+                 f"Predicted snapshot target index out of range: {target_index}, failed!"
+             )
+             return None
+ 
+-        pred_target_snapshot = list(scene.snapshots.values())[target_index]
+-        pred_target_snapshot_id = list(scene.snapshots.keys())[target_index]
++        pred_target_snapshot_id = _visible_ids[target_index]
++        pred_target_snapshot = scene.snapshots[pred_target_snapshot_id]
+         logging.info(f"Next choice: Snapshot of {pred_target_snapshot.image}")
+ 
+         # get the object choice

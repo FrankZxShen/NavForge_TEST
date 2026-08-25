@@ -1,0 +1,12 @@
+{
+  "knob_id": "room_type_confusion_toilet",
+  "target_object": "toilet",
+  "correct_room": "bathroom",
+  "distractor_room": "bedroom",
+  "n_correct": 1,
+  "n_distractor": 3,
+  "filler_rooms": ["kitchen", "hallway"],
+  "geometry_arm": "record",
+  "prediction_metric": "SPL",
+  "expected_direction": "down"
+}

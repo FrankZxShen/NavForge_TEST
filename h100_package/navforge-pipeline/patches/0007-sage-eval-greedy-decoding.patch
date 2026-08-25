@@ -1,0 +1,16 @@
+diff --git a/SAGE/src/eval_utils_gpt_goatbench.py b/SAGE/src/eval_utils_gpt_goatbench.py
+index 7596813..54dacec 100644
+--- a/SAGE/src/eval_utils_gpt_goatbench.py
++++ b/SAGE/src/eval_utils_gpt_goatbench.py
+@@ -53,9 +53,9 @@ def call_openai_api(sys_prompt, contents) -> Optional[str]:
+             completion = client.chat.completions.create(
+                 model=MODEL_NAME,  # model = "deployment_name"
+                 messages=message_text,
+-                temperature=1.0,
++                temperature=0.0,   # ★ r1b: greedy decoding (was 1.0 — that was the noise floor)
+                 max_tokens=256,
+-                top_p=0.95,
++                top_p=1.0,
+                 frequency_penalty=0,
+                 presence_penalty=0,
+                 stop=None,

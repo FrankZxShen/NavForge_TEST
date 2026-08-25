@@ -1,0 +1,20 @@
+From r1b: run the full 10 episodes per scene when --split <= 0, so held-out
+evaluates 1334 subtasks instead of 139 (EVAL_PROTOCOL §3). --split >= 1 keeps the
+old single-episode behaviour.
+
+diff --git a/SAGE/run_goatbench_evaluation.py b/SAGE/run_goatbench_evaluation.py
+--- a/SAGE/run_goatbench_evaluation.py
++++ b/SAGE/run_goatbench_evaluation.py
+@@ -119,7 +119,11 @@
+         )
+
+         # selecat the episodes according to the split
+-        scene_data["episodes"] = scene_data["episodes"][split - 1 : split]
++        # ★ r1b: split<=0 表示跑满全部 10 个 episode（放量到 1334 题，见 EVAL_PROTOCOL §3）
++        if split <= 0:
++            scene_data["episodes"] = scene_data["episodes"]
++        else:
++            scene_data["episodes"] = scene_data["episodes"][split - 1 : split]
+         total_episodes = len(scene_data["episodes"])
+
+         all_navigation_goals = scene_data[

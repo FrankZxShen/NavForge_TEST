@@ -1,0 +1,95 @@
+From 0013: 在决策记录器中添加帧图片保存功能。
+
+sage_recorder.py 的 record_decision 方法现在会：
+1. 把每个候选的 frontier 图片保存到 frames/<subtask_id>/frontier/<step>_<idx>.png
+2. 记录里的 image 字段使用相对 frames/ 的路径
+
+这是 FULL_RUN_A100.md §3.2 要求的决策级落盘功能。
+
+diff --git a/code/tools/stage_a/sage_recorder.py b/code/tools/stage_a/sage_recorder.py
+--- a/code/tools/stage_a/sage_recorder.py
++++ b/code/tools/stage_a/sage_recorder.py
+@@ -53,6 +53,7 @@ from __future__ import annotations
+
+ import json
+ import os
++import base64
+ import threading
+ import time
+
+@@ -100,6 +101,35 @@ def _finite(value):
+         return None
+
+
++def _save_frame(base64_str, save_path):
++    """保存 base64 编码的图片到文件。失败返回 None，不抛。"""
++    if not base64_str or not save_path:
++        return None
++    try:
++        import base64
++        from io import BytesIO
++        from PIL import Image
++
++        image_data = base64.b64decode(base64_str)
++        image = Image.open(BytesIO(image_data))
++
++        # 确保目录存在
++        os.makedirs(os.path.dirname(save_path), exist_ok=True)
++
++        # 保存为 256x256 PNG
++        image = image.resize((256, 256), Image.BICUBIC)
++        image.save(save_path, format="PNG")
++        return save_path
++    except Exception:
++        return None
++
++
+ class SageRecorder:
+     """SAGE 决策记录器。"""
+
+@@ -130,6 +160,9 @@ class SageRecorder:
+         self.decisions_path = os.path.join(record_dir, "decisions.jsonl")
+         self.episodes_path = os.path.join(record_dir, "episodes.jsonl")
+
++        # 帧保存目录
++        self.frames_dir = os.path.join(record_dir, "frames")
++
+         # 线程局部存储（VLM 原始响应在另一个线程里产生）
+         self._tls = threading.local()
+
+@@ -239,7 +272,7 @@ class SageRecorder:
+     def record_decision(self, cnt_step=-1, global_step=-1, agent_pts=None,
+                         tsdf_planner=None, scene=None, subtask_metadata=None,
+                         chosen=None):
+-        """★ 核心：把候选列表 + 选择 + oracle + regret_m 记下来。"""
++        """★ 核心：把候选列表 + 选择 + oracle + regret_m 记下来，并保存帧图片。"""
+         if not self.enabled:
+             return
+         try:
+@@ -254,12 +287,26 @@ class SageRecorder:
+             #   —— eval_utils_gpt_goatbench.py:244 `f"Frontier Image {i}"` 按 enumerate 走，
+             #      而 query_vlm_goatbench.py 传的是 `tsdf_planner.frontiers` 原序。
+             frontiers = list(getattr(tsdf_planner, "frontiers", []) or [])
++            subtask_id = (self._cur or {}).get("subtask_id", "")
+             for i, fr in enumerate(frontiers):
+                 world = self._frontier_world_pos(tsdf_planner, fr, agent_pts)
++                fr_image = _jsonable(getattr(fr, "image", None))
++
++                # 保存帧图片
++                frame_rel_path = None
++                if fr_image and subtask_id:
++                    frame_rel_path = f"{subtask_id}/frontier/{cnt_step:03d}_{i}.png"
++                    frame_abs_path = os.path.join(self.frames_dir, frame_rel_path)
++                    saved = _save_frame(fr_image, frame_abs_path)
++                    if saved is None:
++                        frame_rel_path = None  # 保存失败则不记录路径
++
+                 candidates.append({
+                     "kind": "frontier",
+                     "idx": i,
+-                    "image": _jsonable(getattr(fr, "image", None)),
++                    "image": frame_rel_path,  # 相对 frames/ 的路径
++                    "image_base64": fr_image if frame_rel_path is None else None,  # 保存失败时保留 base64
+                     "pos": _jsonable(world),
+                     "geodesic_to_goal": self._geodesic(world, viewpoints, pathfinder),
+                 })
