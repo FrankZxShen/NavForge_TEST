@@ -61,27 +61,16 @@ def _build_dataset(
     split: str,
 ) -> torch.utils.data.Dataset:
     if "CG-DATA" in data_path:
-        # ★ 预切分目录：-train 目录要全部当 train、-val 目录要全部当 val。
-        # NavDataset 会按 eps 目录 md5 用 val_ratio 重新切分（默认 0.2），
-        # 会把 -train 的 ~20% 丢进 val、-val 的 ~80% 丢回 train。
-        # README_A100 §2：拆两个目录分别实例化（train→0.0 / val→1.0）绕开，
-        # 不动 SAGE 的 NavDataset 逻辑。
-        nav_val_ratio = 0.0 if split == "train" else 1.0
-        keep = None
-        if getattr(config, "keep_file", None) and split == "train":
-            with open(config.keep_file) as f:
-                keep = [int(line.strip()) for line in f if line.strip()]
         return NavDataset(
             data_path=data_path,
             tokenizer=tokenizer,
             processor=processor,
             max_prompt_length=config.max_prompt_length,
             split=split,
-            val_ratio=nav_val_ratio,
+            val_ratio=config.val_ratio,
             rollout_ratio=config.rollout_ratio,
             usage_ratio=config.usage_ratio,
             use_three_images=config.use_three_images,
-            keep=keep,
         )
 
     return RLHFDataset(

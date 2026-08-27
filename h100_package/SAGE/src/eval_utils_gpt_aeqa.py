@@ -52,9 +52,9 @@ def call_openai_api(sys_prompt, contents) -> Optional[str]:
             completion = client.chat.completions.create(
                 model=MODEL_NAME,  # model = "deployment_name"
                 messages=message_text,
-                temperature=0.0,   # ★ r1b: 贪心解码，与 GOAT 评测一致（治噪声地板）
+                temperature=1.0,
                 max_tokens=256,
-                top_p=1.0,
+                top_p=0.95,
                 frequency_penalty=0,
                 presence_penalty=0,
                 stop=None,

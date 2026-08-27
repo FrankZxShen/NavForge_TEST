@@ -53,9 +53,9 @@ def call_openai_api(sys_prompt, contents) -> Optional[str]:
             completion = client.chat.completions.create(
                 model=MODEL_NAME,  # model = "deployment_name"
                 messages=message_text,
-                temperature=0.0,   # ★ r1b: greedy decoding (was 1.0 — that was the noise floor)
+                temperature=1.0,
                 max_tokens=256,
-                top_p=1.0,
+                top_p=0.95,
                 frequency_penalty=0,
                 presence_penalty=0,
                 stop=None,
@@ -355,7 +355,7 @@ def get_step_info(step, verbose=False):
     if step.get("use_prefiltering") is True:
         use_full_obj_list = step["use_full_obj_list"]
         n_prev_snapshot = len(snapshot_full_imgs)
-        snapshot_classes, keep_index, keep_index_snapshot = prefiltering(
+        snapshot_classes, keep_index, keep_index_snapshot, _selected_classes = prefiltering(
             question,
             snapshot_classes,
             snapshot_clusters,
@@ -365,6 +365,8 @@ def get_step_info(step, verbose=False):
             use_full_obj_list,
             verbose=verbose,
         )
+        # ★ 保存 selected_classes 供截断钩子使用
+        step["_selected_classes"] = list(_selected_classes)
         snapshot_full_imgs = {
             rgb_id: snapshot_full_imgs[rgb_id] for rgb_id in keep_index_snapshot.keys()
         }
@@ -376,6 +378,86 @@ def get_step_info(step, verbose=False):
             logging.info(
                 f"Prefiltering snapshot: {n_prev_snapshot} -> {len(snapshot_full_imgs)}"
             )
+
+    # ★ 记忆图截断（默认不启用）
+    # 用 prefilter 已经输出的类别排序，不新增任何模型调用。
+    # 启用条件：环境变量 NAVFORGE_MEMORY_GRAPH_K 设为正整数。
+    # 见 memory_graph_truncation.py 的截断规则。
+    _mg_k = os.environ.get("NAVFORGE_MEMORY_GRAPH_K", "")
+    if _mg_k.isdigit() and int(_mg_k) > 0:
+        try:
+            _mg_m = int(os.environ.get("NAVFORGE_MEMORY_GRAPH_M", "0")) or None
+            _mg_max = int(os.environ.get("NAVFORGE_MEMORY_GRAPH_MAX", "0")) or None
+            _sel = list(step.get("_selected_classes", []))
+            if _sel:
+                _snap_cats = {rid: list(cats) for rid, cats in snapshot_classes.items()}
+                # --- 内联截断（不依赖外部 import） ---
+                # 1. 每张记忆图排名 = 含有类别里在 _sel 中最高的那个
+                _ranked = []
+                for _rid, _cats in _snap_cats.items():
+                    _rank = float("inf")
+                    for _c in _cats:
+                        if _c in _sel:
+                            _idx = _sel.index(_c)
+                            if _idx < _rank:
+                                _rank = _idx
+                    _ranked.append((_rank, _rid, _cats))
+                # 5. 并列时按 rgb_id 确定性排序
+                _ranked.sort(key=lambda x: (x[0], x[1]))
+                # 2. 保留前 K 张
+                _kept = _ranked[:int(_mg_k)]
+                _kept_ids = [x[1] for x in _kept]
+                # 3. 每张图内只保留类别在选中列表里的裁图，最多 m 个
+                _kept_crops = {}
+                for _, _rid, _cats in _kept:
+                    _valid = [c for c in _cats if c in _sel]
+                    _valid.sort(key=lambda c: _sel.index(c))
+                    if _mg_m is not None:
+                        _valid = _valid[:_mg_m]
+                    _kept_crops[_rid] = _valid
+                # 4. 总图片数硬上限
+                if _mg_max is not None:
+                    _total = sum(len(v) for v in _kept_crops.values())
+                    if _total > _mg_max:
+                        _flat = []
+                        for _, _rid, _cats in _kept:
+                            for _c in _kept_crops.get(_rid, []):
+                                _cr = _sel.index(_c) if _c in _sel else float("inf")
+                                _flat.append((_cr, _rid, _c))
+                        _flat.sort(key=lambda x: (x[0], x[1]))
+                        _flat = _flat[:_mg_max]
+                        _new = {}
+                        for _, _rid, _c in _flat:
+                            _new.setdefault(_rid, []).append(_c)
+                        _kept_crops = _new
+                        _kept_ids = [r for r in _kept_ids if r in _kept_crops]
+                # 应用截断
+                snapshot_full_imgs = {
+                    rid: snapshot_full_imgs[rid] for rid in _kept_ids
+                    if rid in snapshot_full_imgs
+                }
+                snapshot_classes = {
+                    rid: snapshot_classes[rid] for rid in _kept_ids
+                    if rid in snapshot_classes
+                }
+                snapshot_crops = {
+                    rid: [snapshot_crops[rid][i] for i, c in enumerate(snapshot_crops.get(rid, []))
+                          if c in _kept_crops.get(rid, [])]
+                    for rid in _kept_ids
+                    if rid in snapshot_crops
+                }
+                keep_index = [i for i, rid in enumerate(list(snapshot_classes.keys()))
+                              if rid in _kept_ids]
+                keep_index_snapshot = {
+                    rid: list(range(len(snapshot_crops.get(rid, []))))
+                    for rid in _kept_ids if rid in snapshot_crops
+                }
+                if verbose:
+                    logging.info(
+                        f"Memory graph truncation K={_mg_k}: "
+                        f"{n_prev_snapshot} -> {len(snapshot_full_imgs)} snapshots")
+        except Exception as _e:
+            logging.warning(f"Memory graph truncation failed: {_e}")
 
     return (
         question,
@@ -547,6 +629,41 @@ def prefiltering(
     if verbose:
         logging.info(f"Prefiltering selected classes: {selected_classes}")
 
+    # ★ 只读日志：记录 prefilter 结果，用于记忆图截断分析。
+    # 不改任何行为，只往 stderr 写一行 JSON。
+    # 格式见 memory_graph_truncation.py 的 log_prefilter_step()。
+    try:
+        import json as _json
+        import sys as _sys
+        _n_before = len(snapshot_clusters)
+        _n_crops_before = sum(len(v) for v in snapshot_classes.values())
+        # 先算 keep_index（下面马上就算了，这里提前用）
+        _keep_idx = [
+            i
+            for i, k in enumerate(snapshot_clusters.keys())
+            if len(set(snapshot_clusters[k]) & set(selected_classes)) > 0
+        ]
+        _keep_ids = [list(snapshot_classes.keys())[i] for i in _keep_idx]
+        _n_crops_after = sum(
+            sum(1 for c in snapshot_classes[rid] if c in selected_classes)
+            for rid in _keep_ids
+        )
+        _log_row = {
+            "__log_type": "prefilter_step",
+            "n_snapshots_total": _n_before,
+            "n_snapshots_kept": len(_keep_idx),
+            "n_crops_total": _n_crops_before,
+            "n_crops_kept": _n_crops_after,
+            "selected_classes": list(selected_classes),
+            "snapshot_categories": {
+                rid: list(snapshot_classes[rid])
+                for rid in list(snapshot_clusters.keys())
+            },
+        }
+        print(_json.dumps(_log_row, ensure_ascii=False), file=_sys.stderr)
+    except Exception:
+        pass  # 日志失败不许影响评测
+
     keep_index = [
         i
         for i, k in enumerate(snapshot_clusters.keys())
@@ -566,7 +683,7 @@ def prefiltering(
             snapshot_classes[rgb_id][i] for i in keep_index_snapshot[rgb_id]
         ]
 
-    return snapshot_classes, keep_index, keep_index_snapshot
+    return snapshot_classes, keep_index, keep_index_snapshot, selected_classes
 
 
 def explore_step(step, cfg, verbose=False):

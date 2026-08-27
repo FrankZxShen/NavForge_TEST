@@ -1,6 +1,16 @@
-# Source Code for *SAGE*
+# SAGE: Plan in Sandbox, Navigate in Open Worlds
 
+[![ICML 2026](https://img.shields.io/badge/ICML-2026-blue)](https://icml.cc/Conferences/2026)
+[![arXiv](https://img.shields.io/badge/arXiv-2605.10118-b31b1b)](https://arxiv.org/abs/2605.10118)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+Official source code for the ICML 2026 paper:
+
+**Plan in Sandbox, Navigate in Open Worlds: Learning Physics-Grounded Abstracted Experience for Embodied Navigation**
+
+SAGE (Sandbox-Abstracted Grounded Experience) learns embodied navigation behavior from physics-grounded semantic abstractions instead of relying only on photorealistic simulation. The codebase follows the paper's three-stage pipeline: **Genesis** for sandbox task and experience synthesis, **Evolution** for reinforcement-learning-based policy distillation, and **Navigation** for open-world embodied evaluation.
+
+> Before an embodied agent steps into the open world, SAGE lets it rehearse: not in a perfect digital twin, but in a compact sandbox where physics, semantics, and experience can be distilled into useful navigation priors.
 
 ## Preparations
 
@@ -100,3 +110,19 @@ python run_goatbench_evaluation.py -cf cfg/eval_goatbench.yaml
 The results will be saved and printed after the script finishes. You can also split the task similarly by adding `--start_ratio` and `--end_ratio`.
 Note that GOAT-Bench provides 10 explore episodes for each scene, and by default we only test the first episode due to the time and resource constraints.
 You can also specify the episode to evaluate for each scene by setting `--split`.
+
+
+
+## Citation
+
+If you find *SAGE* useful for embodied navigation, sandbox experience synthesis, or open-world planning research, please cite our ICML 2026 paper:
+
+```bibtex
+@inproceedings{shen2026sage,
+  title     = {Plan in Sandbox, Navigate in Open Worlds: Learning Physics-Grounded Abstracted Experience for Embodied Navigation},
+  author    = {Shen, Zhixuan and Du, Jiawei and Guo, Ziyu and Luo, Han and Peng, Lilan and Zhou, Joey Tianyi and Luo, Haonan and Li, Tianrui},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
+  year      = {2026},
+  note      = {ICML 2026}
+}
+```

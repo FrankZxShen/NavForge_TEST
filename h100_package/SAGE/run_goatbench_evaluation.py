@@ -32,29 +32,6 @@ from src.goatbench_utils import prepare_goatbench_navigation_goals
 from src.query_vlm_goatbench import query_vlm_for_response
 from src.logger_goatbench import Logger
 
-# --- NavForge 决策记录器（patches/0002）------------------------------------
-# 不设 NAVFORGE_RECORD_DIR 就完全不启用；import 失败也不影响原流程。
-try:
-    import sys as _nf_sys, os as _nf_os
-    _nf_sys.path.insert(0, _nf_os.environ.get(
-        "NAVFORGE_CODE", _nf_os.path.join(_nf_os.path.dirname(
-            _nf_os.path.dirname(_nf_os.path.abspath(__file__))), "code")))
-    from tools.stage_a.sage_recorder import (
-        get_recorder as _nf_get_recorder,
-        OUTCOME_ABORT_PARSE as _NF_ABORT_PARSE,
-        OUTCOME_ABORT_SETPOINT as _NF_ABORT_SETPOINT,
-    )
-    _nf_rec = _nf_get_recorder()
-except Exception:                                        # pragma: no cover
-    class _NFNull:
-        enabled = False
-
-        def __getattr__(self, _name):
-            return lambda *a, **k: None
-    _nf_rec = _NFNull()
-    _NF_ABORT_PARSE, _NF_ABORT_SETPOINT = "abort_parse", "abort_setpoint"
-# ---------------------------------------------------------------------------
-
 
 def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
     # load the default concept graph config
@@ -206,11 +183,6 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
                     pts=pts,
                     scene=scene,
                     tsdf_planner=tsdf_planner,
-                )
-                _nf_rec.start_subtask(                       # NavForge 钩子 1/5
-                    subtask_id=subtask_id, scene_id=scene_id, episode_id=episode_id,
-                    subtask_idx=subtask_idx, goal_type=goal_type,
-                    subtask_metadata=subtask_metadata, num_step=num_step,
                 )
 
                 # mapping from the obj id in habitat to the id assigned by concept graph
@@ -399,25 +371,14 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
                             rgb_egocentric_views=rgb_egocentric_views,
                             cfg=cfg,
                             verbose=True,
-                            # global_step=global_step,
                         )
                         if vlm_response is None:
                             logging.info(
                                 f"Subtask id {subtask_id} invalid: query_vlm_for_response failed!"
                             )
-                            # NavForge 钩子 2/5 —— ★ 被 break 掉的 subtask 必须留痕，
-                            # 否则它既不算成功也不算失败，凭空消失。
-                            _nf_rec.record_abort(
-                                cnt_step=cnt_step, outcome=_NF_ABORT_PARSE,
-                                detail="query_vlm_for_response returned None")
                             break
 
                         max_point_choice, n_filtered_snapshots = vlm_response
-
-                        _nf_rec.record_decision(                 # NavForge 钩子 3/5
-                            cnt_step=cnt_step, global_step=global_step, agent_pts=pts,
-                            tsdf_planner=tsdf_planner, scene=scene,
-                            subtask_metadata=subtask_metadata, chosen=max_point_choice)
 
                         # set the vlm choice as the navigation target
                         update_success = tsdf_planner.set_next_navigation_point(
@@ -431,9 +392,6 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
                             logging.info(
                                 f"Subtask id {subtask_id} invalid: set_next_navigation_point failed!"
                             )
-                            _nf_rec.record_abort(                # NavForge 钩子 4/5
-                                cnt_step=cnt_step, outcome=_NF_ABORT_SETPOINT,
-                                detail="set_next_navigation_point failed")
                             break
 
                     # (5) Agent navigate to the target point for one step
@@ -543,12 +501,6 @@ def main(cfg, start_ratio=0.0, end_ratio=1.0, split=1):
                     n_total_snapshots=len(scene.snapshots),
                     n_total_frames=len(scene.frames),
                 )
-                _nf_rec.end_subtask(                             # NavForge 钩子 5/5
-                    success_by_distance=success_by_distance,
-                    success_by_snapshot=success_by_snapshot,
-                    agent_subtask_distance=agent_subtask_distance,
-                    n_steps=cnt_step, n_snapshots=len(scene.snapshots),
-                    n_frames=len(scene.frames))
 
                 logging.info(f"Scene graph of question {subtask_id}:")
                 logging.info(f"Question: {subtask_metadata['question']}")

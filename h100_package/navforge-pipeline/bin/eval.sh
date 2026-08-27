@@ -42,6 +42,8 @@ resolve_ckpt() {
     # ⚠ `ls a b` 只要有一个不存在就返回非零 —— 即使另一个列出来了。
     #    所以两种权重文件必须分开判，不能写在同一条 ls 里。
     _hasw() {
+        # ★ 必须有 config.json：vLLM 认的是"HF 模型目录"，光有权重文件不算。
+        [ -f "$1/config.json" ] || return 1
         ls "$1"/*.safetensors      >/dev/null 2>&1 && return 0
         ls "$1"/pytorch_model*.bin >/dev/null 2>&1 && return 0
         return 1
@@ -58,10 +60,10 @@ resolve_ckpt() {
         if [ -n "$best_step" ]; then
             local best_hf="$base/global_step_${best_step}/actor/huggingface"
             if [ -d "$best_hf" ] && _hasw "$best_hf"; then
-                log "★ 选 best checkpoint: global_step_${best_step}（val reward 最高）"
+                log "★ 选 best checkpoint: global_step_${best_step}（val reward 最高）" >&2
                 echo "$best_hf"; return
             else
-                log "⚠ best_global_step=${best_step} 的 checkpoint 没有权重，fallback 到步数最大"
+                log "⚠ best_global_step=${best_step} 的 checkpoint 没有权重，fallback 到步数最大" >&2
             fi
         fi
     fi
@@ -70,7 +72,7 @@ resolve_ckpt() {
     for d in "$base"/global_step_*; do
         [ -d "$d" ] || continue
         n="${d##*global_step_}"
-        case "$n" in ''|*[!-9]*) continue ;; esac
+        case "$n" in ''|*[!0-9]*) continue ;; esac
         hf="$d/actor/huggingface"
         _hasw "$hf" || continue
         [ "$n" -gt "$bestn" ] && { bestn="$n"; best="$hf"; }
@@ -86,6 +88,10 @@ case "$POLICY" in
     *)   die "未知策略: $POLICY" ;;
 esac
 [ -d "$MODEL_DIR" ] || die "权重不存在: $MODEL_DIR"
+# ★ 起 vLLM 要几十秒才会报错，这里先把它要的东西查掉，省得白等
+[ -f "$MODEL_DIR/config.json" ] || die "$MODEL_DIR 里没有 config.json —— vLLM 会报
+  'Invalid repository ID or local directory specified'。
+  它要的是 HF 模型目录（形如 .../global_step_N/actor/huggingface），不是 ckpt/<policy> 那一层。"
 log "权重: $MODEL_DIR"
 case "$GROUP" in discovery|heldout) ;; *) die "未知组: $GROUP" ;; esac
 

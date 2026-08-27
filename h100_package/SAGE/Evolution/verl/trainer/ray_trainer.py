@@ -39,10 +39,6 @@ from ..single_controller.ray import RayClassWithInitArgs, RayResourcePool, RayWo
 from ..single_controller.ray.base import create_colocated_worker_cls
 from ..utils import torch_functional as VF
 from ..utils.checkpoint import CHECKPOINT_TRACKER, find_latest_ckpt, remove_obsolete_ckpt
-
-
-class NoGradientLeft(Exception):
-    """r1b：online_filtering 连续多个 batch 全部无梯度 ⇒ 数据已被学完，早停。"""
 from ..utils.logger import Tracker
 from ..utils.py_functional import convert_dict_to_str, timer, unflatten_dict
 from ..utils.seqlen_balancing import get_seqlen_balanced_partitions, log_seqlen_unbalance
@@ -484,8 +480,6 @@ class RayPPOTrainer:
         batch = None
         all_metrics = defaultdict(list)
         num_try_make_batch = 0
-        total_groups = 0
-        total_eff_groups = 0
         print("Start generating batch...")
         while True:
             num_try_make_batch += 1
@@ -546,30 +540,15 @@ class RayPPOTrainer:
                 for uid, score in zip(uids, filter_scores):
                     uid2scores[uid].append(score)
 
-                # ★ r1b: 留 = 组内奖励极差 > 0 且非全对（与 prefilter_difficulty v2 同判据）。
-                # 旧的 mean ∈ (filter_low, filter_high) 会把「四条全错但错得有轻重」
-                # （mean 为负但 span>0 ⇒ 真有梯度）也丢掉，与难度筛 v2 冲突。
-                total_groups += len(uid2scores)
-                total_eff_groups += sum(
-                    1 for scores in uid2scores.values() if max(scores) - min(scores) > 1e-9
-                )
-                kept_uids = []
-                for uid, scores in uid2scores.items():
-                    span = max(scores) - min(scores)
-                    n_pass = sum(1 for s in scores if s >= 0.5)  # pass_threshold 同 prefilter
-                    if span > 1e-9 and n_pass < len(scores):
-                        kept_uids.append(uid)
+                uid2mean = {uid: np.mean(scores) for uid, scores in uid2scores.items()}
+                kept_uids = [
+                    uid
+                    for uid, avg_score in uid2mean.items()
+                    if avg_score > self.config.algorithm.filter_low and avg_score < self.config.algorithm.filter_high
+                ]
                 kept_sample_idxs = [idx for idx, uid in enumerate(uids) if uid in kept_uids]
                 if len(kept_sample_idxs) == 0:
-                    # ★ r1b: 这一 mini-batch 全部无梯度（组内奖励全同或全对）。
-                    # 训练越久样本越会变「全会/全同」，单批全无梯度是正常现象，
-                    # 不该 raise —— 跳过它继续生成下一批，直到累计满 rollout_batch_size。
-                    max_try = self.config.trainer.max_try_make_batch
-                    if max_try <= 0 or num_try_make_batch < max_try:
-                        continue
-                    raise NoGradientLeft(
-                        f"{num_try_make_batch} 个 batch 全部无梯度：数据已被学完，早停。"
-                    )
+                    raise RuntimeError("No sample is kept after filtering. Please check your data.")
 
                 new_batch = new_batch[kept_sample_idxs]
 
@@ -589,11 +568,6 @@ class RayPPOTrainer:
                 print(f"{current_batch_size=} >= {rollout_batch_size=}. Finish generating.")
                 if self.config.algorithm.online_filtering:
                     metrics.update({f"reward/{k}": v for k, v in reduce_metrics(all_metrics).items()})
-                    _egr = total_eff_groups / max(total_groups, 1)
-                    metrics["train/effective_group_rate"] = _egr
-                    # ★ r1c: 累计有效步数（跨臂对齐梯度预算用）
-                    self.cum_effective_steps += _egr
-                    metrics["train/cum_effective_steps"] = self.cum_effective_steps
 
                 return batch[: self.config.data.rollout_batch_size * self.config.worker.rollout.n]
 
@@ -605,7 +579,6 @@ class RayPPOTrainer:
         """
         self.logger = Tracker(loggers=self.config.trainer.logger, config=self.config.to_dict())
         self.global_step = 0
-        self.cum_effective_steps = 0.0   # ★ r1c: 累计有效步数
         main_tqdm = tqdm(range(self.training_steps), desc="Running step", position=0)
         val_metrics: Optional[dict[str, Any]] = None
 
@@ -647,22 +620,8 @@ class RayPPOTrainer:
                 with timer("step", timing_raw):
                     with timer("gen", timing_raw):
                         self.actor_rollout_ref_wg.prepare_rollout_engine()
-                        try:
-                            batch = self._make_batch_data(metrics=metrics)
-                        except NoGradientLeft as e:
-                            # ★ r1b：数据已学完（无梯度），早停。
-                            self.actor_rollout_ref_wg.release_rollout_engine()
-                            print(f"[early-stop] {e}")
-                            break
+                        batch = self._make_batch_data(metrics=metrics)
                         self.actor_rollout_ref_wg.release_rollout_engine()
-
-                    # ★ r1c: 累计有效步数达标就停 —— 让两臂拿到相同的真实梯度预算。
-                    #   放在 batch 生成之后、参数更新之前，保证「达标那一步」也被训到。
-                    _tgt = getattr(self.config.trainer, "target_effective_steps", None)
-                    if _tgt is not None and self.cum_effective_steps >= _tgt:
-                        print(f"[r1c] 累计有效步数 {self.cum_effective_steps:.2f} >= 目标 {_tgt}，停止训练")
-                        self._save_checkpoint()
-                        break
 
                     self._balance_batch(batch, metrics=metrics)
 

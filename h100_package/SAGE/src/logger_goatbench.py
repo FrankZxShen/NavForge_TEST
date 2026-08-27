@@ -601,11 +601,7 @@ class Logger:
                     img_path = os.path.join(
                         episode_frontier_dir, tsdf_planner.frontiers[i].image
                     )
-                    try:
-                        img = matplotlib.image.imread(img_path)
-                    except (FileNotFoundError, OSError) as exc:
-                        logging.warning(f"[patch0014] frontier viz missing {img_path}: {exc}")
-                        continue
+                    img = matplotlib.image.imread(img_path)
                     axs[h_idx, w_idx].imshow(img)
                     if (
                         type(max_point_choice) == Frontier
@@ -616,11 +612,7 @@ class Logger:
                     img_path = os.path.join(
                         episode_snapshot_dir, max_point_choice.image
                     )
-                    try:
-                        img = matplotlib.image.imread(img_path)
-                    except (FileNotFoundError, OSError) as exc:
-                        logging.warning(f"[patch0014] snapshot viz missing {img_path}: {exc}")
-                        continue
+                    img = matplotlib.image.imread(img_path)
                     axs[h_idx, w_idx].imshow(img)
                     axs[h_idx, w_idx].set_title("Snapshot Chosen")
         fig.suptitle(global_caption, fontsize=16)

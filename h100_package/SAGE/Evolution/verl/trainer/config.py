@@ -59,7 +59,6 @@ class DataConfig:
     usage_ratio: float = 1.0  # Ratio of data to use (randomly sampled)
     val_ratio: float = 0.2
     use_three_images: bool = False
-    keep_file: Optional[str] = None  # ★ r1b: 难度筛保留的样本下标文件（每行一个 int）
     dynamic_rollout_ratio_enable: bool = False
     dynamic_rollout_ratio_target: float = 1.5
     dynamic_rollout_ratio_min: float = 0.0
@@ -108,12 +107,6 @@ class TrainerConfig:
     """total epochs for training"""
     max_steps: Optional[int] = None
     """max steps for training, if specified, total_epochs is ignored"""
-    target_effective_steps: Optional[float] = None
-    """★ r1c: 训到「累计有效步数」达标即停，用于跨臂对齐真实梯度预算。
-
-    有效步数 = Σ_step effective_group_rate（组内奖励非全同的组占比）。
-    名义步数相同不等于梯度预算相同：r1b 实测 D 臂 0.159 vs R 臂 0.199。
-    None = 不启用（保持原行为）。需 algorithm.online_filtering=true 才有意义。"""
     project_name: str = "easy_r1"
     """project name for logger"""
     experiment_name: str = "demo"
@@ -124,7 +117,7 @@ class TrainerConfig:
     """number of nodes for training"""
     n_gpus_per_node: int = 8
     """number of gpus per node for training"""
-    max_try_make_batch: int = 60
+    max_try_make_batch: int = 20
     """max number of generations for online filtering, -1 means no limit"""
     critic_warmup: int = 0
     """critic warmup steps"""
@@ -138,14 +131,6 @@ class TrainerConfig:
     """number of generations to log for validation"""
     save_freq: int = -1
     """save frequency, -1 means no saving"""
-    save_step_freq: int = -1
-    """按步保存的频率；-1 ⇒ 回落到 save_freq。
-
-    ray_trainer.py 引用了它但 TrainerConfig 从来没定义 —— 2026-08-21 补。
-    -1 使 `save_step_freq if save_step_freq > 0 else save_freq` 走 else，
-    行为与该字段本该有的语义一致。"""
-    disable_save_limit: bool = False
-    """True ⇒ 不按 save_limit 清理旧 checkpoint。同上，补的是缺失定义。"""
     save_limit: int = -1
     """max number of checkpoints to save, -1 means no limit"""
     save_model_only: bool = False

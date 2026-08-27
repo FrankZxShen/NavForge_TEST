@@ -166,6 +166,19 @@ def compute_stats(decisions, episodes):
     return stats
 
 
+def _oracle_coverage(decisions):
+    """非 abort 的决策里，有多少条真的带了 `oracle_best`。
+
+    这是 `regret_m` / `failure_mode` / 一切 oracle 判断的地基。
+    缺了它下游**不会报错**，只会静默把所有失败判成 frontier 类。
+    """
+    real = [d for d in decisions if not d.get("aborted")]
+    have = sum(1 for d in real if (d.get("oracle_best") or {}).get("kind"))
+    return {"n_decisions": len(real), "n_with_oracle": have,
+            "frac": round(have / len(real), 4) if real else None,
+            "degenerate": bool(real and len(real) >= 20 and have / len(real) < 0.5)}
+
+
 def _oracle_kind(d):
     return str(((d.get("oracle_best") or {}).get("kind") or "")).lower()
 
@@ -282,6 +295,18 @@ def build_attrib_pack(decisions, episodes, frames_root="", top=200,
             if _epdir:                           # 旧布局兜底
                 return os.path.join(frames_root, _epdir, sub, name)
             return os.path.join(frames_root, name)
+        # ★ 2026-08-25 修：kind 比较必须大小写无关。
+        #   SAGE 落盘的 `chosen.kind` 是 "Frontier"/"SnapShot"（首字母大写，见
+        #   sage_recorder），而 `candidates[].kind` 是 "frontier"/"snapshot"（小写）。
+        #   原来这里直接用 `==`，于是 **is_chosen 永远为 False** —— 盘上 r1/r1c/piD/
+        #   r2b/r2c 五份包命中数全是 0。后果不是报错而是静默降级：
+        #   `decision_attribution._decision_prompt` 里 chosen 恒为 None，
+        #   标着「CHOSEN by the agent (wrong)」的那张图从来没进过 prompt，
+        #   「选了 A 其实该选 B」的对照从未真正送到模型面前。
+        #   `oracle_best.kind` 恰好是小写才一直是对的 —— 这也是它没被发现的原因。
+        def _same_kind(ref, kind):
+            return str((ref or {}).get("kind") or "").lower() == str(kind or "").lower()
+
         imgs = []
         for c in d.get("candidates", []):
             name = c.get("image")
@@ -292,9 +317,9 @@ def build_attrib_pack(decisions, episodes, frames_root="", top=200,
                 "path": _frame_path(name, c.get("kind")),
                 "geodesic_to_goal": c.get("geodesic_to_goal"),
                 "is_chosen": c.get("idx") == (d.get("chosen") or {}).get("idx")
-                             and (d.get("chosen") or {}).get("kind") == c.get("kind"),
+                             and _same_kind(d.get("chosen"), c.get("kind")),
                 "is_oracle_best": c.get("idx") == (d.get("oracle_best") or {}).get("idx")
-                                  and (d.get("oracle_best") or {}).get("kind") == c.get("kind"),
+                                  and _same_kind(d.get("oracle_best"), c.get("kind")),
             })
         items.append({
             "subtask_id": d["subtask_id"],
@@ -325,6 +350,14 @@ def build_attrib_pack(decisions, episodes, frames_root="", top=200,
         "top": top,
         "per_subtask_cap": per_subtask_cap,
         "focus": focus,
+        # ★ 2026-08-23：直接量**病因**，不靠组成比例这个代理。
+        #   `_failure_mode` 在 `oracle_best` 缺失时 ok="" ⇒ 掉到最后一支 ⇒ 判成
+        #   frontier_bad（chose_snapshot 为真的则判 commit_wrong）。
+        #   r1b 的 piD 实测 703/703 全 frontier_bad。
+        #   一开始我用「单一模式占 100%」当指纹，实测抹掉 oracle 得到的是
+        #   93.7% + 6.3%，判据根本不触发 —— 代理量不可靠，所以改成直接数
+        #   有多少条决策带得动 oracle_best。它是 regret/oracle 一切判断的地基。
+        "oracle_coverage": _oracle_coverage(decisions),
         # ★ 过滤**之前**的组成 —— 「本次诊断丢掉了哪些机制」必须留痕，
         #   否则下一轮读这个包的人无法判断配方为什么只覆盖一种失败。
         "composition_before_focus": dict(composition),
@@ -377,7 +410,11 @@ def _selftest():
         row = {"subtask_id": f"{SC}_0_{sid}", "scene_id": SC, "step": step,
                "n_candidates": ncand, "parse_ok": parse_ok, "regret_m": regret,
                "chose_snapshot": snap, "question": "find toilet",
-               "chosen": {"kind": "frontier", "idx": 0},
+               # ★ 用 SAGE 真实落盘的大小写（"Frontier"，首字母大写）。
+               #   原 fixture 写的是小写，于是下面「标出实际选择」那条 check
+               #   在 is_chosen 恒为 False 的情况下依然通过 —— fixture 不复现生产，
+               #   缺陷就一路带到了 r1/r1c/piD/r2b/r2c 五轮产物里。
+               "chosen": {"kind": "Frontier", "idx": 0},
                "oracle_best": {"kind": "frontier", "idx": 1},
                "candidates": [
                    {"kind": "frontier", "idx": 0, "image": f"{step}_0.png",
@@ -439,6 +476,29 @@ def _selftest():
     check("按 regret 降序", pack["items"][0]["regret_m"] >= pack["items"][-1]["regret_m"])
     check("标出 oracle 最优", any(im["is_oracle_best"] for im in pack["items"][0]["candidate_images"]))
     check("标出实际选择", any(im["is_chosen"] for im in pack["items"][0]["candidate_images"]))
+    # ★ 回归：kind 大小写不一致时仍须命中，且必须命中**正确那一张**。
+    #   这条是 2026-08-25 补的——原来只有上面那句，而 fixture 用小写 kind，
+    #   所以 is_chosen 恒 False 的缺陷能一路通过自测。
+    _ci = pack["items"][0]["candidate_images"]
+    _chosen = [im for im in _ci if im["is_chosen"]]
+    check("★ chosen.kind 大小写不一致时仍命中", len(_chosen) == 1)
+    check("★ 命中的是 chosen.idx 那一张",
+          bool(_chosen) and _chosen[0]["idx"] == 0 and _chosen[0]["kind"] == "frontier")
+    check("★ chosen 与 oracle 不是同一张",
+          bool(_chosen) and not _chosen[0]["is_oracle_best"])
+    # SnapShot（驼峰）同样要命中
+    _snap = build_attrib_pack(
+        [{"subtask_id": f"{SC}_0_z", "scene_id": SC, "step": 0, "n_candidates": 2,
+          "parse_ok": True, "regret_m": 4.0, "chose_snapshot": True, "question": "q",
+          "chosen": {"kind": "SnapShot", "idx": 1},
+          "oracle_best": {"kind": "frontier", "idx": 0},
+          "candidates": [{"kind": "frontier", "idx": 0, "image": "0_0.png",
+                          "geodesic_to_goal": 9.0},
+                         {"kind": "snapshot", "idx": 1, "image": "0_1.png",
+                          "geodesic_to_goal": 3.0}]}],
+        [ep("z", "fail_wrong_place")], frames_root="/frames", top=200)
+    check("★ SnapShot（驼峰）也命中",
+          sum(1 for im in _snap["items"][0]["candidate_images"] if im["is_chosen"]) == 1)
     check("帧路径含 episode 目录 + frontier/",
           pack["items"][0]["candidate_images"][0]["path"]
           == f"/frames/{SC}_ep_0/frontier/" + pack["items"][0]["candidate_images"][0]["image"])

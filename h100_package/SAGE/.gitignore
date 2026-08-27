@@ -1,7 +1,17 @@
 results/
+data/
+outputs/
+logs/
+checkpoints/
+wandb/
 *.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
 *.pyc
 *.xml
+.DS_Store
 .idea/
 
 # Byte-compiled / optimized / DLL files

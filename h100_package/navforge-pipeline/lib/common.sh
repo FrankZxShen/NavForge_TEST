@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ROOT
 
-log()  { echo "[$(date '+%H:%M:%S')] $*"; }
+log()  { echo "[$(date '+%H:%M:%S')] $*" >&2; }
 die()  { echo "[$(date '+%H:%M:%S')] ❌ $*" >&2; exit 1; }
 
 load_setup() {

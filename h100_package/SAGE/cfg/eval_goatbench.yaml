@@ -3,7 +3,7 @@ seed: 77
 exp_name: "exp_eval_goatbench"
 output_parent_dir: "results"
 scene_dataset_config_path: "data/hm3d_annotated_basis.scene_dataset_config.json"
-scene_data_path: "/workdir/szx/nav_data/data/scene_datasets/hm3d_v0.2"
+scene_data_path: "YOUR_HM3D_PATH"
 test_data_dir: "data/goat_bench/val_unseen/content/"
 
 concept_graph_config_path: "cfg/concept_graph_default.yaml"
@@ -36,7 +36,6 @@ use_full_obj_list: false
 
 # whether to save visualization (which is slow)
 save_visualization: true
-save_step_frames: true   # NavForge: write per-step frames for attribution
 
 # the image size for prompting gpt-4o
 prompt_h: 360

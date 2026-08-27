@@ -14,164 +14,8 @@ from PIL import Image
 from collections import defaultdict
 import hashlib
 
-
-# ---------------------------------------------------------------------------
-# Prompt builder -- must stay byte-identical to the evaluation prompt.
-#
-# The live eval builder is
-#   SAGE/src/eval_utils_gpt_goatbench.py :: format_explore_prompt_evolver
-# (called by explore_step; format_explore_prompt is commented out).
-#
-# Round 1 shipped a training prompt that differed from it in four ways:
-#   1. global candidate indices          vs  per-category enumerate()
-#   2. "Memory Image i"                  vs  "Memory Image i, Object j"
-#   3. no per-object crops under Memory  vs  "Object j: <class>" + crop
-#   4. no slot for the image goal        vs  goal image right after Question
-# The probe therefore showed a well-trained policy while eval SR did not move:
-# the policy was answering a differently formatted question.
-#
-# Any edit here must be mirrored in the eval builder and re-checked with
-#   python -m tools.stage_a.prompt_parity check --sage-root <SAGE>
-# ---------------------------------------------------------------------------
-
-NAV_SYS_PROMPT = (
-    "Task: You are an intelligent robot navigating in an indoor scene. "
-    "Your task is to select a Frontier Image for further exploration or a "
-    "Memory Image + Object for answering the given Question.\n\n"
-)
-
-NAV_DEFINITIONS = (
-    "Definitions:\n"
-    "1. Frontier Image: An observation of unexplored areas that may provide new clues for answering the Question. Selecting a Frontier Image means that you will further explore that direction. If you choose a Frontier Image, you need to explain why you would like to choose that direction to explore.\n"
-    "2. Memory Image: A focused observation of several objects. Selecting a Memory Image means that you have found the relevant area and should choose ONE object within that memory image as the navigation target to answer the Question.\n"
-    "Candidate Images:\n"
-)
-
-
-def nav_instruction(question):
-    return (
-        "\nInstruction for Reasoning or Answer:\n"
-        f"1. Find visual evidence for \"{question}\" considering <EXP>.\n"
-        "2. Response constraints:\n"
-        "   - The Reason or Answer must be a simple, direct, natural sentence understandable by others. NO meta-words (e.g., 'this image').\n"
-        "   - You should always choose the ONE most relevant Memory/Frontier index (and ONE object index if choosing a Memory Image).\n"
-        "3. Provide your response in the following strict format:\n"
-        "   - If you choose a Frontier Image (for reasoning/exploration), return:\n"
-        "     \"Frontier Image i\\nReason: [Reason]\"\n"
-        "   - If you choose a Memory Image (for answering), return:\n"
-        "     \"Memory Image i, Object j\\nAnswer: [Answer]\"\n"
-        "   (Where i is the chosen image index and j is the object index within the chosen Memory Image)\n"
-        "4. Examples:\n"
-        "Frontier Image 0\nReason: The hallway likely leads to the living room.\n"
-        "Memory Image 1, Object 2\nAnswer: The mug is on the kitchen counter.\n"
-        "Now return your response\n"
-    )
-
-
-def resolve_object_crops(memory_imgs):
-    """Fill in object_crop_path / object_name from the view metadata.
-
-    The renderer writes the crop as a bare filename next to the view image
-    (`point_3_obj0.png` beside `point_3.png`), so resolve it against that
-    image's directory and drop it if the file is missing -- a memory image
-    with no crop falls back to the [Detected Objects] branch, which is what
-    the eval builder does for a snapshot without crops.
-    """
-    for img in memory_imgs:
-        meta = img.get("meta") or {}
-        crop = img.get("object_crop_path") or meta.get("object_crop")
-        if crop and not os.path.isabs(crop):
-            crop = os.path.join(os.path.dirname(img.get("path", "")), crop)
-        if crop and not os.path.exists(crop):
-            crop = None
-        img["object_crop_path"] = crop
-        if crop and not img.get("object_name"):
-            img["object_name"] = meta.get("object_name", "")
-    return memory_imgs
-
-
-def build_nav_prompt(question, frontier_imgs, memory_imgs, answer,
-                     exp_section="", image_goal_path=None):
-    """Build the training prompt.
-
-    frontier_imgs / memory_imgs: list of dicts with
-        path        image file
-        is_answer   bool
-        meta        {"labels": "..."} (only used in the no-crop fallback)
-        object_crop_path / object_name   memory only; produces "Object 0: <name>"
-
-    Returns (sys_prompt, content, images_list, ground_truth).  `content` entries
-    are {"type": "text"|"image", ...}; `images_list` is in the same order as the
-    image entries, which is what keeps <image> placeholders aligned.
-    """
-    content = []
-    images_list = []
-    ground_truth = ""
-
-    # Question (+ goal image, exactly where eval puts it: before <EXP>)
-    if image_goal_path:
-        content.append({"type": "text", "text": f"Question:\n{question}"})
-        content.append({"type": "image", "image": image_goal_path})
-        images_list.append(image_goal_path)
-        content.append({"type": "text", "text": "\n\n"})
-    else:
-        content.append({"type": "text", "text": f"Question:\n{question}\n\n"})
-
-    if exp_section:
-        content.append({"type": "text", "text": exp_section})
-
-    content.append({"type": "text", "text": NAV_DEFINITIONS})
-
-    # Frontier images.  explore_step passes frontier_classes=None, so eval never
-    # prints [Detected Objects] for frontiers -- training must not either.
-    content.append({"type": "text", "text": "\n[Frontier Images]\n"})
-    if frontier_imgs:
-        for i, img in enumerate(frontier_imgs):
-            content.append({"type": "text", "text": f"Frontier Image {i}: "})
-            content.append({"type": "image", "image": img["path"]})
-            images_list.append(img["path"])
-            content.append({"type": "text", "text": "\n"})
-            if img.get("is_answer"):
-                ground_truth = f"Frontier Image {i}\nReason: {answer or 'Unknown'}"
-    else:
-        content.append({"type": "text", "text": "\nNo Frontier Images available.\n"})
-
-    # Memory images, each with exactly one object crop (Object 0).
-    content.append({"type": "text", "text": "\n[Memory Images]\n"})
-    if memory_imgs:
-        for i, img in enumerate(memory_imgs):
-            content.append({"type": "text", "text": f"Memory Image {i}: "})
-            content.append({"type": "image", "image": img["path"]})
-            images_list.append(img["path"])
-            meta = img.get("meta") or {}
-            # Path resolution and existence checks belong to the caller
-            # (resolve_object_crops); this builder is a pure function of its
-            # inputs so prompt_parity can diff it against the eval builder.
-            crop = img.get("object_crop_path")
-            if crop:
-                name = img.get("object_name") or meta.get("object_name", "")
-                content.append({"type": "text", "text": f"Object 0: {name}"})
-                content.append({"type": "image", "image": crop})
-                images_list.append(crop)
-                content.append({"type": "text", "text": "\n"})
-            else:
-                # Same fallback branch the eval builder takes when a snapshot has
-                # no crops: list the classes instead.  Data with crops is required
-                # for memory-answer samples; see EXCLUSION_RULES.
-                labels_text = meta.get("labels", "None")
-                content.append({"type": "text",
-                                "text": f"\n[Detected Objects]: {labels_text}\n"})
-            if img.get("is_answer"):
-                ground_truth = f"Memory Image {i}, Object 0\nAnswer: {answer}"
-    else:
-        content.append({"type": "text", "text": "\nNo Memory Images available.\n"})
-
-    content.append({"type": "text", "text": nav_instruction(question)})
-    return NAV_SYS_PROMPT, content, images_list, ground_truth
-
-
 class NavDataset(Dataset):
-    def __init__(self, data_path, tokenizer, processor, max_prompt_length=1024, split='train', val_ratio=0.2, rollout_ratio=0.5, usage_ratio=1.0, use_three_images: bool = False, keep=None):
+    def __init__(self, data_path, tokenizer, processor, max_prompt_length=1024, split='train', val_ratio=0.2, rollout_ratio=0.5, usage_ratio=1.0, use_three_images: bool = False):
         self.data_path = data_path
         self.tokenizer = tokenizer
         self.processor = processor
@@ -182,11 +26,6 @@ class NavDataset(Dataset):
         self.usage_ratio = usage_ratio
         self.use_three_images = use_three_images
         self.samples = self._load_samples()
-        # ★ r1b: 难度筛 keep-list（样本下标集合）。prefilter_difficulty 保留的
-        # "mixed" 样本下标，训练只在这些有梯度的样本上跑。
-        if keep is not None:
-            keep = set(keep)
-            self.samples = [s for i, s in enumerate(self.samples) if i in keep]
 
     def _load_samples(self):
         samples = []
@@ -386,27 +225,11 @@ class NavDataset(Dataset):
                         else:
                             answer = data.get("answer", "")
 
-                        # Image-goal episodes carry a rendered view of the target.
-                        # Eval puts it right after the Question; so must training.
-                        # Relative paths resolve against the episode directory.
-                        # The renderer writes image_goal.png into the seed dir
-                        # (one goal view per path_seed), so resolve there first.
-                        image_goal_path = data.get("image_goal") or None
-                        if image_goal_path and not os.path.isabs(image_goal_path):
-                            for _base in (seed_path, eps_path):
-                                _p = os.path.join(_base, image_goal_path)
-                                if os.path.exists(_p):
-                                    image_goal_path = _p
-                                    break
-                        if image_goal_path and not os.path.exists(image_goal_path):
-                            image_goal_path = None
-
                         sample = {
                             "eps_path": eps_path,
                             "seed_path": seed_path,
                             "generated_question": goal_text,
                             "answer": answer,
-                            "image_goal_path": image_goal_path,
                             "retrieved_experience": retrieved_experience,
                             "y_idx": idx_y,
                             "target_idx": target_idx,
@@ -559,13 +382,9 @@ class NavDataset(Dataset):
                 drop_idx = random.choice(non_answer_indices)
                 candidates.pop(drop_idx)
         
-        # Shuffle.  Grouping below preserves this relative order, so the answer's
-        # position *within its own category* is already random.  The card-37
-        # collapse ("always index 0") happens only when the answer is the sole
-        # member of its category -- that is a data property, reported as
-        # gt_alone_in_category, not something to paper over by renumbering.
+        # Shuffle
         random.shuffle(candidates)
-
+        
         # Split into categories for prompt display
         frontier_imgs = []
         memory_imgs = []
@@ -574,16 +393,20 @@ class NavDataset(Dataset):
                 frontier_imgs.append(c)
             else:
                 memory_imgs.append(c)
-
-        # Indices are LOCAL to each category -- this mirrors the evaluation prompt
-        # (eval_utils_gpt_goatbench.format_explore_prompt_evolver, which does
-        # `for i, img in enumerate(frontier_imgs)` / `enumerate(snapshot_imgs)`).
-        # Train and eval must use the same index convention or the policy learns
-        # a mapping the benchmark never asks for.
-
-        # Construct Prompt -- delegated to the module-level build_nav_prompt() so
-        # tools.stage_a.prompt_parity can call it and diff it against the eval
-        # builder without instantiating a tokenizer/processor.
+        
+        # Reconstruct display order: Frontier then Memory
+        # The indices i in "Frontier Image i" and "Memory Image i" are local to the list.
+        # But we need to track where the answer is.
+        
+        ground_truth = ""
+        
+        # Construct Prompt
+        # "Problem:\nGiven the following scene image:\nimage 0:<img0>,\nimage 1:<img1>,\nimage 2:<img2>,\nimage 3:<img3>,\nyour task is to select a scene image that can answer this question:\n<generated_questions>\nThe image you choose must either answer this question or be closer to answering it than the given image.\n \nAnswer:\n"
+        
+        # In Qwen-VL, <image> tokens are used. 
+        # We will construct a message list for the processor.
+        
+        # Modified Prompt
         retrieved_experience = sample.get('retrieved_experience', 'None')
 
         # Logic to determine add_exp based on rollout_ratio
@@ -600,22 +423,76 @@ class NavDataset(Dataset):
         else:
              exp_section = ""
 
-        sys_prompt, content, images_list, ground_truth = build_nav_prompt(
-            question=sample['generated_question'],
-            frontier_imgs=frontier_imgs,
-            memory_imgs=resolve_object_crops(memory_imgs),
-            answer=sample.get('answer', ''),
-            exp_section=exp_section,
-            image_goal_path=sample.get('image_goal_path'),
+        prompt_intro = (
+            "Task: You are an intelligent robot navigating in an indoor scene. Your task is to select a Frontier Image for further exploration or a Memory Image for answering the given Question.\n\n"
+            # "Context:\n"
+            # "- You have access to images and their semantic parsings (objects).\n"
+            # "- You have access to a \"Navigation Experience\" derived from past successful behaviors.\n\n"
+            f"Question:\n{sample['generated_question']}\n\n"
+            f"{exp_section}"
+            "Definitions:\n"
+            "1. Frontier Image: An observation of unexplored areas that may provide new clues for answering the Question. Selecting a Frontier Image means that you will further explore that direction. If you choose a Frontier image, you need to explain why you would like to choose that direction to explore.\n"
+            "2. Memory Image: An observation of several known objects. Selecting a Memory Image means that you have found the final destination to answer the Question. If you choose a Memory Image, you need to directly give an answer to the question. If you don't have enough information to give an answer, then don't choose a Memory Image.\n"
+            "Candidate Images:\n"
         )
+        content = [{"type": "text", "text": prompt_intro}]
 
-        # Prepare conversation.  The eval side (call_openai_api) sends sys_prompt
-        # as a real system message, so training must too.
+        images_list = []
+        
+        # List Frontier Images
+        if frontier_imgs:
+            content.append({"type": "text", "text": "\n[Frontier Images]\n"})
+            for i, img in enumerate(frontier_imgs):
+                content.append({"type": "text", "text": f"Frontier Image {i}: "})
+                content.append({"type": "image", "image": img["path"]})
+                labels_text = img["meta"].get("labels", "None")
+                content.append({"type": "text", "text": f"\n[Detected Objects]: {labels_text}\n"})
+                images_list.append(img["path"])
+                
+                if img["is_answer"]:
+                    ground_truth = f"Frontier Image {i}\nReason: {sample.get('answer', 'Unknown')}"
+        else:
+            content.append({"type": "text", "text": "\n[Frontier Images]\n"})
+            content.append({"type": "text", "text": "\nNo Frontier Images available.\n"})
+
+        # List Memory Images
+        if memory_imgs:
+            content.append({"type": "text", "text": "\n[Memory Images]\n"})
+            for i, img in enumerate(memory_imgs):
+                content.append({"type": "text", "text": f"Memory Image {i}: "})
+                content.append({"type": "image", "image": img["path"]})
+                labels_text = img["meta"].get("labels", "None")
+                content.append({"type": "text", "text": f"\n[Detected Objects]: {labels_text}\n"})
+                images_list.append(img["path"])
+                
+                if img["is_answer"]:
+                    ground_truth = f"Memory Image {i}\nAnswer: {sample.get('answer', '')}"
+        else:
+            content.append({"type": "text", "text": "\n[Memory Images]\n"})
+            content.append({"type": "text", "text": "\nNo Memory Images available.\n"})
+            
+        prompt_instruction = (
+            "\nInstruction for Reasoning or Answer:\n"
+            f"1. Find visual evidence for \"{sample['generated_question']}\" considering <EXP>.\n"
+            "2. Response constraints:\n"
+            "   - The Reason or Answer must be a simple, direct, natural sentence understandable by others. NO meta-words (e.g., 'memory', 'this image').\n"
+            "   - You should always choose the ONE most relevant Memory/Frontier index, even if you used multiple images to infer the information.\n"
+            "3. Provide your response in the following strict format:\n"
+            "   - If you choose a Frontier Image (for reasoning/exploration), return: \"Frontier Image i\nReason: [Reason]\"\n"
+            "   - If you choose a Memory Image (for answering), return: \"Memory Image i\nAnswer: [Answer]\"\n"
+            "   (Where i is the index of the chosen image within its category)\n"
+            "4. Examples:\n"
+            "Frontier Image 0\nReason: The hallway likely leads to the living room.\n"
+            "Memory Image 1\nAnswer: The red apple is on the white counter.\n"
+            "Now return your response\n"
+        )
+        content.append({"type": "text", "text": prompt_instruction})
+        
+        # Prepare conversation
         messages = [
-            {"role": "system", "content": [{"type": "text", "text": sys_prompt}]},
-            {"role": "user", "content": content},
+            {"role": "user", "content": content}
         ]
-
+        
         # Apply template
         prompt = self.processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
         # Load images
@@ -779,17 +656,14 @@ class NavDataset(Dataset):
         
         exp_mask = 1.0 if should_add_exp else 0.0
 
-        # ★ r1b: 不返回 pixel_values / image_grid_thw。样本的图像数量可变
-        # （description 4 张 vs imagegoal 5 张，memory 裁图再叠加），直接返回会让
-        # collate_fn 的 torch.stack 因形状不一致崩溃（[1280,1536] vs [1024,1536]）。
-        # 与 RLHFDataset 一致：actor 的 _process_multi_modal_inputs 会从
-        # multi_modal_data 重新算 pixel_values/image_grid_thw，无需数据集返回。
         return {
             "input_ids": input_ids,
             "attention_mask": attention_mask,
             "position_ids": position_ids,
             "raw_prompt_ids": raw_prompt_ids,
             "ground_truth": ground_truth,
+            "pixel_values": pixel_values,
+            "image_grid_thw": image_grid_thw,
             "multi_modal_data": {"images": processed_images},
             "eps_path": sample['eps_path'],
             "seed_path": sample['seed_path'],
