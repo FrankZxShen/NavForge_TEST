@@ -1,0 +1,28 @@
+From r1b: NavDataset.__getitem__ 不再返回 pixel_values / image_grid_thw。
+0004 引入了可变图像数量（description 4 张 vs imagegoal 5 张，memory 裁图再叠加），
+直接返回会让 collate_fn 的 torch.stack 因形状不一致崩溃
+（[1280,1536] vs [1024,1536]）。与 RLHFDataset 一致：actor 的
+_process_multi_modal_inputs 会从 multi_modal_data 重算 pixel_values/image_grid_thw。
+
+diff --git a/SAGE/Evolution/verl/utils/nav_dataset.py b/SAGE/Evolution/verl/utils/nav_dataset.py
+--- a/SAGE/Evolution/verl/utils/nav_dataset.py
++++ b/SAGE/Evolution/verl/utils/nav_dataset.py
+@@ -782,17 +782,20 @@ class NavDataset(Dataset):
+         exp_mask = 1.0 if should_add_exp else 0.0
+
+         return {
+             "input_ids": input_ids,
+             "attention_mask": attention_mask,
+             "position_ids": position_ids,
+             "raw_prompt_ids": raw_prompt_ids,
+             "ground_truth": ground_truth,
+-            "pixel_values": pixel_values,
+-            "image_grid_thw": image_grid_thw,
++            # ★ r1b: 不返回 pixel_values / image_grid_thw（可变图像数量会让
++            # collate 的 torch.stack 崩溃）。actor 从 multi_modal_data 重算。
+             "multi_modal_data": {"images": processed_images},
+             "eps_path": sample['eps_path'],
+             "seed_path": sample['seed_path'],
+             "y_idx": sample['y_idx'],
+             "exp_mask": torch.tensor([exp_mask], dtype=torch.float32)
+         }

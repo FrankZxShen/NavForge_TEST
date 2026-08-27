@@ -1,0 +1,35 @@
+diff --git a/SAGE/src/eval_utils_gpt_goatbench.py b/SAGE/src/eval_utils_gpt_goatbench.py
+index 7596813..8054170 100644
+--- a/SAGE/src/eval_utils_gpt_goatbench.py
++++ b/SAGE/src/eval_utils_gpt_goatbench.py
+@@ -632,12 +632,27 @@ def explore_step(step, cfg, verbose=False):
+         is_evolver_format = False
+         import re
+ 
++        # NavForge patch 0015: the prompt contract says the choice is always
++        # the FIRST line ("Frontier Image i\nReason: ...", "Memory Image i,
++        # Object j\nAnswer: ..."); Reason/Answer is free text on the lines
++        # after it. The three patterns below used to search the whole
++        # `full_response`, so if the model echoed the system prompt's
++        # few-shot example (a common small-model failure mode -- both
++        # "Frontier Image 0" and "Memory Image 1, Object 2" appear verbatim
++        # in that example) or just described an object in its free-text
++        # reasoning ("... near Object 2 ..."), the match could come from
++        # prose that was never the model's actual choice. Same three
++        # patterns, same priority, same downstream logic -- only the search
++        # scope changes: first line only, matching what the prompt actually
++        # promises.
++        choice_line = full_response.split("\n", 1)[0]
++
+         snapshot_match = re.search(
+-            r"(?:Snapshot|Memory Image)\s+(\d+)", full_response, re.IGNORECASE
++            r"(?:Snapshot|Memory Image)\s+(\d+)", choice_line, re.IGNORECASE
+         )
+-        object_match = re.search(r"Object\s+(\d+)", full_response, re.IGNORECASE)
++        object_match = re.search(r"Object\s+(\d+)", choice_line, re.IGNORECASE)
+         frontier_match = re.search(
+-            r"Frontier(?:\s+Image)?\s+(\d+)", full_response, re.IGNORECASE
++            r"Frontier(?:\s+Image)?\s+(\d+)", choice_line, re.IGNORECASE
+         )
+ 
+         if snapshot_match and object_match:

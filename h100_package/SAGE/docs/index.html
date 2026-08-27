@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="SAGE learns embodied navigation from physics-grounded semantic sandboxes, bridging the gap between simulation and open-world deployment.">
+  <meta name="keywords" content="SAGE, embodied navigation, physics-grounded, sandbox, reinforcement learning, VLM, ICML 2026">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAGE: Plan in Sandbox, Navigate in Open Worlds</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+
+  <style>
+    body {
+      font-family: 'Noto Sans', sans-serif;
+    }
+
+    .publication-title {
+      font-family: 'Google Sans', sans-serif;
+    }
+
+    .publication-authors {
+      font-family: 'Google Sans', sans-serif;
+    }
+
+    .publication-authors a {
+      color: hsl(204, 86%, 53%) !important;
+    }
+
+    .publication-venue {
+      color: #555;
+      font-weight: bold;
+    }
+
+    .teaser-img {
+      border-radius: 10px;
+      width: 100%;
+      display: block;
+    }
+
+    .teaser-caption {
+      margin-top: 1rem;
+    }
+
+    /* Method intro */
+    .method-description {
+      font-size: 1.1rem;
+      line-height: 1.8;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    /* Stage cards */
+    .stage-card {
+      background: #fafafa;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 1.5rem;
+      height: 100%;
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+
+    .stage-card:hover {
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      transform: translateY(-2px);
+    }
+
+    .stage-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: hsl(204, 86%, 45%);
+      margin-bottom: 0.25rem;
+    }
+
+    .stage-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-style: italic;
+      margin-bottom: 0.75rem;
+      font-family: 'Google Sans', sans-serif;
+    }
+
+    .stage-icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Result cards */
+    .result-card {
+      background: #fafafa;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 1.5rem 2rem;
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-value {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #1a1a1a;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-family: 'Google Sans', sans-serif;
+    }
+
+    .result-delta {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #16a34a;
+    }
+
+    .footer .icon-link {
+      color: #000;
+      font-size: 1.25rem;
+      margin: 0 0.25rem;
+    }
+  </style>
+</head>
+<body>
+
+
+<nav class="navbar" role="navigation" aria-label="main navigation">
+  <div class="navbar-brand">
+    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </a>
+  </div>
+  <div class="navbar-menu">
+    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+      <div class="navbar-item has-dropdown is-hoverable">
+        <a class="navbar-link">Sections</a>
+        <div class="navbar-dropdown">
+          <a class="navbar-item" href="#abstract">Abstract</a>
+          <a class="navbar-item" href="#method">Method</a>
+          <a class="navbar-item" href="#results">Results</a>
+          <a class="navbar-item" href="#BibTeX">BibTeX</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ── Hero ──────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+
+          <h1 class="title is-1 publication-title">
+            Plan in Sandbox, Navigate in Open Worlds:
+            Learning Physics-Grounded Abstracted Experience
+            for Embodied Navigation
+          </h1>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><a href="#">Zhixuan Shen</a>,</span>
+            <span class="author-block"><a href="#">Jiawei Du</a>,</span>
+            <span class="author-block"><a href="#">Ziyu Guo</a>,</span>
+            <span class="author-block"><a href="#">Han Luo</a>,</span>
+            <span class="author-block"><a href="#">Lilan Peng</a>,</span>
+            <span class="author-block"><a href="#">Joey Tianyi Zhou</a>,</span>
+            <span class="author-block"><a href="#">Haonan Luo</a>,</span>
+            <span class="author-block"><a href="#">Tianrui Li</a></span>
+          </div>
+
+          <div class="is-size-5 publication-venue mt-2">
+            ICML 2026
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2605.10118"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span>
+                  <span>arXiv</span>
+                </a>
+              </span>
+
+              <span class="link-block">
+                <a href="https://github.com/FrankZxShen/SAGE"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-github"></i></span>
+                  <span>Code</span>
+                </a>
+              </span>
+
+              <span class="link-block">
+                <a href="https://arxiv.org/pdf/2605.10118"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                  <span>Paper</span>
+                </a>
+              </span>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── Teaser ────────────────────────────────────────────────────────── -->
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <img src="assets/main_pipeline.png"
+           class="teaser-img"
+           alt="SAGE pipeline overview"/>
+      <h2 class="subtitle has-text-centered teaser-caption">
+        <strong>SAGE</strong> utilizes a physics-grounded sandbox for self-evolving data generation
+        and policy optimization, enabling the agent to bridge the gap between sandbox and open-world.
+      </h2>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── Abstract ──────────────────────────────────────────────────────── -->
+<section class="section" id="abstract">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Vision-Language Models exhibit strong reasoning abilities, yet their application to
+            embodied navigation is limited by insufficient paired data linking visual perception to
+            robot control. While simulators offer cost-effective data generation, photorealistic
+            environments often fail to transfer well to real-world deployment.
+          </p>
+          <p>
+            We propose <strong>SAGE</strong> (Sandbox-Abstracted Grounded Experience), a framework
+            enabling agents to learn from physics-constrained semantic environments rather than
+            photorealistic simulations — mirroring how humans mentally rehearse plans using
+            simplified physical models before acting. The approach comprises three phases:
+            <em>Genesis</em> constructs diverse physics-constrained semantic environments for
+            initial experience; <em>Evolution</em> refines experiences through reinforcement
+            learning with a novel asymmetric adaptive clipping mechanism; and
+            <em>Navigation</em> bridges the abstract policy to real-world control.
+          </p>
+          <p>
+            Results demonstrate significant improvements, achieving
+            <strong>53.21% LLM-Match Success Rate on A-EQA</strong> (+9.7% over baseline) while
+            demonstrating promising transfer to physical indoor robot deployment.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── Method ────────────────────────────────────────────────────────── -->
+<section class="section" id="method">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Method</h2>
+
+    <p class="method-description">
+      Our <strong><em>SAGE</em></strong> framework utilizes a physics-grounded sandbox for
+      self-evolving data generation and policy optimization, enabling the agent to bridge
+      the gap between sandbox and open-world.
+    </p>
+
+    <div class="columns is-centered">
+
+      <div class="column">
+        <div class="stage-card">
+          <div class="stage-icon">🌱</div>
+          <div class="stage-num">Stage I</div>
+          <div class="stage-name">Genesis</div>
+          <p>
+            Constructs diverse physics-constrained semantic environments from HM3D and InteriorGS
+            scenes, synthesizing sandbox navigation tasks and grounded experience without
+            photorealistic rendering.
+          </p>
+        </div>
+      </div>
+
+      <div class="column">
+        <div class="stage-card">
+          <div class="stage-icon">⚗️</div>
+          <div class="stage-num">Stage II</div>
+          <div class="stage-name">Evolution</div>
+          <p>
+            Refines navigation policies through reinforcement learning with an asymmetric adaptive
+            clipping (AAC) mechanism, distilling physics-grounded priors into a compact VLM-based
+            agent.
+          </p>
+        </div>
+      </div>
+
+      <div class="column">
+        <div class="stage-card">
+          <div class="stage-icon">🧭</div>
+          <div class="stage-num">Stage III</div>
+          <div class="stage-name">Navigation</div>
+          <p>
+            Bridges the abstract sandbox policy to open-world robot control, enabling zero-shot
+            transfer across A-EQA, GOAT-Bench, and physical indoor robot deployments.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ── Results ───────────────────────────────────────────────────────── -->
+<section class="section" id="results">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Results</h2>
+
+    <div class="columns is-centered mb-5">
+      <div class="column is-5">
+        <div class="result-card">
+          <div class="result-label">A-EQA — LLM-Match Success Rate</div>
+          <div class="result-value">53.21<span style="font-size:1.1rem;font-weight:400;color:#888">%</span></div>
+          <span class="result-delta">↑ +9.7% over baseline</span>
+        </div>
+      </div>
+      <div class="column is-5">
+        <div class="result-card">
+          <div class="result-label">Policy Model Size</div>
+          <div class="result-value">2<span style="font-size:1.1rem;font-weight:400;color:#888">B</span></div>
+          <span class="result-delta">Qwen3-VL backbone</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered">
+      <div class="column is-four-fifths">
+        <div class="content has-text-justified">
+          <p>
+            SAGE is evaluated on <strong>A-EQA</strong> (Augmented Embodied Question Answering) and
+            <strong>GOAT-Bench</strong>, two challenging embodied navigation benchmarks covering
+            object goal navigation, spatial reasoning, and multi-step question answering. Beyond
+            simulation, SAGE demonstrates transfer to physical indoor robot deployment, validating
+            the sim-to-real potential of physics-grounded abstracted experience.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ── BibTeX ────────────────────────────────────────────────────────── -->
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@inproceedings{shen2026sage,
+  title     = {Plan in Sandbox, Navigate in Open Worlds: Learning
+               Physics-Grounded Abstracted Experience for Embodied Navigation},
+  author    = {Shen, Zhixuan and Du, Jiawei and Guo, Ziyu and Luo, Han
+               and Peng, Lilan and Zhou, Joey Tianyi and Luo, Haonan
+               and Li, Tianrui},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
+  year      = {2026},
+  note      = {ICML 2026}
+}</code></pre>
+  </div>
+</section>
+
+
+<!-- ── Footer ────────────────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <a class="icon-link" href="https://arxiv.org/pdf/2605.10118" target="_blank">
+        <i class="fas fa-file-pdf"></i>
+      </a>
+      <a class="icon-link" href="https://github.com/FrankZxShen/SAGE" target="_blank">
+        <i class="fab fa-github"></i>
+      </a>
+    </div>
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content has-text-centered">
+          <p>
+            This website is based on the
+            <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> template,
+            licensed under
+            <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+<script>
+  // Navbar burger toggle
+  const burger = document.querySelector('.navbar-burger');
+  const menu = document.querySelector('.navbar-menu');
+  burger.addEventListener('click', () => {
+    burger.classList.toggle('is-active');
+    menu.classList.toggle('is-active');
+  });
+</script>
+
+</body>
+</html>

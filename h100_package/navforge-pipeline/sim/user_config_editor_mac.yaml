@@ -1,0 +1,26 @@
+SPEAR:
+  LAUNCH_MODE: "editor"
+  ENVIRONMENT_VARS: {}
+  INSTANCE:
+    EDITOR_EXECUTABLE: "/Users/Shared/Epic Games/UE_5.5/Engine/Binaries/Mac/UnrealEditor.app"
+    EDITOR_UPROJECT: "/Users/zxshen/Documents/Unreal_controller/NavForge/archive/ue5_era/spear/cpp/unreal_projects/SpearSim/SpearSim.uproject"
+    EDITOR_LAUNCH_MODE: "game"
+    COMMAND_LINE_ARGS:
+      resx: 512
+      resy: 512
+      nosound: null
+      stdout: null
+      fullstdoutlogoutput: null
+      nologtimes: null
+      renderoffscreen: null
+    CLIENT_INTERNAL_TIMEOUT_SECONDS: 180.0
+    INITIALIZE_CLIENT_MAX_TIME_SECONDS: 300.0
+SP_SERVICES:
+  WORLD_REGISTRY_SERVICE:
+    OVERRIDE_GAME_PAUSED: False
+    GAME_PAUSED: False
+  INITIALIZE_ENGINE_SERVICE:
+    OVERRIDE_GAME_DEFAULT_MAP: True
+    GAME_DEFAULT_MAP: "/Game/Maps/InfinigenM1"
+    OVERRIDE_EDITOR_STARTUP_MAP: True
+    EDITOR_STARTUP_MAP: "/Game/Maps/InfinigenM1"
