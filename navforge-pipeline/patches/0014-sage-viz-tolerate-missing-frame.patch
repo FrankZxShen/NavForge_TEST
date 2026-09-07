@@ -1,0 +1,54 @@
+diff --git a/SAGE/src/logger_goatbench.py b/SAGE/src/logger_goatbench.py
+index fb3a7b0..cfd5904 100644
+--- a/SAGE/src/logger_goatbench.py
++++ b/SAGE/src/logger_goatbench.py
+@@ -591,6 +591,19 @@ class Logger:
+         side_length = int(np.sqrt(num_images)) + 1
+         side_length = max(2, side_length)
+         fig, axs = plt.subplots(side_length, side_length, figsize=(20, 20))
++        # NavForge patch 0014: this grid is a debug visualization only -- it
++        # feeds nothing back into the decision, the score, or decisions.jsonl
++        # (those come from the recorder hooks and logger.save_results(), a
++        # separate code path). A single missing frame here used to crash the
++        # entire subtask/process via an uncaught FileNotFoundError. Root cause
++        # not fully isolated: `max_point` (and therefore `max_point_choice`) is
++        # only reset for Frontier choices (see the `choose_every_step` block in
++        # run_goatbench_evaluation.py), so once a Memory Image target is picked
++        # the agent keeps walking toward it across many steps without
++        # re-querying the VLM -- by itself that looks like intended "persist
++        # until arrival" behaviour, not a bug. What's missing is a written PNG
++        # for that stale target under the current episode's snapshot dir.
++        # Until that's root-caused, skip the missing cell instead of crashing.
+         for h_idx in range(side_length):
+             for w_idx in range(side_length):
+                 axs[h_idx, w_idx].axis("off")
+@@ -601,7 +614,13 @@ class Logger:
+                     img_path = os.path.join(
+                         episode_frontier_dir, tsdf_planner.frontiers[i].image
+                     )
+-                    img = matplotlib.image.imread(img_path)
++                    try:
++                        img = matplotlib.image.imread(img_path)
++                    except (FileNotFoundError, OSError) as exc:
++                        logging.warning(
++                            f"[patch0014] frontier viz missing {img_path}: {exc}"
++                        )
++                        continue
+                     axs[h_idx, w_idx].imshow(img)
+                     if (
+                         type(max_point_choice) == Frontier
+@@ -612,7 +631,13 @@ class Logger:
+                     img_path = os.path.join(
+                         episode_snapshot_dir, max_point_choice.image
+                     )
+-                    img = matplotlib.image.imread(img_path)
++                    try:
++                        img = matplotlib.image.imread(img_path)
++                    except (FileNotFoundError, OSError) as exc:
++                        logging.warning(
++                            f"[patch0014] snapshot viz missing {img_path}: {exc}"
++                        )
++                        continue
+                     axs[h_idx, w_idx].imshow(img)
+                     axs[h_idx, w_idx].set_title("Snapshot Chosen")
+         fig.suptitle(global_caption, fontsize=16)

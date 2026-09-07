@@ -1,0 +1,61 @@
+From r1b: feed the difficulty-screen keep-list (sample indices) into training.
+The prefilter keeps only "mixed" samples; NavDataset learns a `keep` index set,
+DataConfig learns `keep_file`, and the CG-DATA dataloader reads it for the train split.
+
+diff --git a/SAGE/Evolution/verl/utils/nav_dataset.py b/SAGE/Evolution/verl/utils/nav_dataset.py
+--- a/SAGE/Evolution/verl/utils/nav_dataset.py
++++ b/SAGE/Evolution/verl/utils/nav_dataset.py
+@@ -173,8 +173,8 @@ def build_nav_prompt(question, frontier_imgs, memory_imgs, answer,
+
+
+ class NavDataset(Dataset):
+-    def __init__(self, data_path, tokenizer, processor, max_prompt_length=1024, split='train', val_ratio=0.2, rollout_ratio=0.5, usage_ratio=1.0, use_three_images: bool = False):
++    def __init__(self, data_path, tokenizer, processor, max_prompt_length=1024, split='train', val_ratio=0.2, rollout_ratio=0.5, usage_ratio=1.0, use_three_images: bool = False, keep=None):
+         self.data_path = data_path
+         self.tokenizer = tokenizer
+         self.processor = processor
+@@ -184,6 +184,11 @@ class NavDataset(Dataset):
+         self.usage_ratio = usage_ratio
+         self.use_three_images = use_three_images
+         self.samples = self._load_samples()
++        # ★ r1b: 难度筛 keep-list（样本下标集合）。prefilter_difficulty 保留的
++        # "mixed" 样本下标，训练只在这些有梯度的样本上跑。
++        if keep is not None:
++            keep = set(keep)
++            self.samples = [s for i, s in enumerate(self.samples) if i in keep]
+
+     def _load_samples(self):
+         samples = []
+
+diff --git a/SAGE/Evolution/verl/trainer/config.py b/SAGE/Evolution/verl/trainer/config.py
+--- a/SAGE/Evolution/verl/trainer/config.py
++++ b/SAGE/Evolution/verl/trainer/config.py
+@@ -60,6 +60,7 @@ class DataConfig:
+     usage_ratio: float = 1.0  # Ratio of data to use (randomly sampled)
+     val_ratio: float = 0.2
+     use_three_images: bool = False
++    keep_file: Optional[str] = None  # ★ r1b: 难度筛保留的样本下标文件（每行一个 int）
+     dynamic_rollout_ratio_enable: bool = False
+     dynamic_rollout_ratio_target: float = 1.5
+     dynamic_rollout_ratio_min: float = 0.0
+
+diff --git a/SAGE/Evolution/verl/trainer/data_loader.py b/SAGE/Evolution/verl/trainer/data_loader.py
+--- a/SAGE/Evolution/verl/trainer/data_loader.py
++++ b/SAGE/Evolution/verl/trainer/data_loader.py
+@@ -67,6 +67,11 @@ def _build_dataset(
+         # README_A100 §2：拆两个目录分别实例化（train→0.0 / val→1.0）绕开，
+         # 不动 SAGE 的 NavDataset 逻辑。
+         nav_val_ratio = 0.0 if split == "train" else 1.0
++        keep = None
++        if getattr(config, "keep_file", None) and split == "train":
++            with open(config.keep_file) as f:
++                keep = [int(line.strip()) for line in f if line.strip()]
+         return NavDataset(
+             data_path=data_path,
+             tokenizer=tokenizer,
+@@ -77,6 +82,7 @@ def _build_dataset(
+             rollout_ratio=config.rollout_ratio,
+             usage_ratio=config.usage_ratio,
+             use_three_images=config.use_three_images,
++            keep=keep,
+         )

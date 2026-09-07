@@ -4,3 +4,9 @@ __pycache__/
 .DS_Store
 results/
 *.tar.gz
+
+# Keep the audited research snapshot bundled with the H100 pipeline.
+!navforge-pipeline/r2_analysis.tar.gz
+
+# Generated package metadata is reproducible and should not be versioned.
+*.egg-info/

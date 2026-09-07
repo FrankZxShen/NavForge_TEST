@@ -1,0 +1,38 @@
+--- a/SAGE/src/tsdf_planner.py
++++ b/SAGE/src/tsdf_planner.py
+@@ -753,9 +753,18 @@
+ 
+             for key, snapshot in snapshots.items():
+                 obs_point = snapshot.obs_point[:2]
++                # patch0017: obj ids can be pruned/merged away by denoise_objects
++                # /merge_objects between the step a snapshot was built and the
++                # step this debug plot is drawn; skip ids no longer present
++                # instead of KeyError-ing the whole process. Cosmetic only --
++                # does not touch navigation (agent_step's actual path-following
++                # above this block never reads `objects`) or scoring.
++                live_cluster = [obj_id for obj_id in snapshot.cluster if obj_id in objects]
++                if not live_cluster:
++                    continue
+                 obj_points = [
+                     self.habitat2voxel(objects[obj_id]["bbox"].center)[:2]
+-                    for obj_id in snapshot.cluster
++                    for obj_id in live_cluster
+                 ]
+                 obj_center = np.mean(obj_points, axis=0)
+                 view_direction = obj_center - obs_point
+@@ -806,12 +815,14 @@
+ 
+                 ax1.add_patch(wedge)
+ 
+-                for obj_id in snapshot.cluster:
++                for obj_id in live_cluster:
+                     obj_vox = self.habitat2voxel(objects[obj_id]["bbox"].center)
+                     ax1.scatter(obj_vox[1], obj_vox[0], color=snapshot.color, s=30)
+ 
+             if type(self.max_point) == SnapShot:
+                 for obj_id in self.max_point.cluster:
++                    if obj_id not in objects:  # patch0017
++                        continue
+                     obj_vox = self.habitat2voxel(objects[obj_id]["bbox"].center)
+                     ax1.scatter(obj_vox[1], obj_vox[0], color="r", s=30)
+ 
